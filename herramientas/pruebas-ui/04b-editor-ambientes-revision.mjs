@@ -930,6 +930,100 @@ export default ({
       );
     }
   );
+  prueba(
+    "Pasos del diseño: el panel dice qué falta y en qué planta, lo elige en el plano y abre la ventana que lo resuelve",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
+      // Dos plantas: en la primera, TG con C-1 (luminaria «a» y su interruptor) y un tomacorriente sin circuito; en la
+      // segunda, una luminaria de C-1 con la letra «b», sin interruptor y sin montante que llegue a ella
+      await J(`(() => {
+    const X = ${OX}, Y = ${OY}, u = 1 / EPL.f,
+      s = (k, x, y, o = {}) => dsAgregar({ t: "sim", k, x: X + x * u, y: Y + y * u, r: 0, capa: DS_SIS[DS_CAT[k].s].capa, ...o });
+    EPL.plantas = [{ n: "1er piso", x0: X - u, y0: Y - u, x1: X + 11 * u, y1: Y + 8 * u }, { n: "2do piso", x0: X + 12 * u, y0: Y - u, x1: X + 24 * u, y1: Y + 8 * u }];
+    plPreparar();
+    const tb = s("tab", 1, 1, { nom: "TG", nc: 1, ct: ["al"] }), c1 = { tab: tb.id, cir: "C-1" };
+    s("luz", 3, 3, { ...c1, enc: "a" });
+    s("int", 7, 6, { ...c1, enc: "a" });
+    s("luz", 16, 3, { ...c1, enc: "b" });
+    s("toma", 4, 0.2);
+    edCambio(); edVivo();
+    return 1;
+  })()`);
+      await esperar(300);
+      const pasos = await J("[...document.querySelectorAll('#cdPasos .pd-paso')].map(p => p.dataset.cdp)");
+      ok(
+        pasos.join() === "plano,amb,lux,sal,tab,tub,rev,res" && /de 8/.test(await ev("$('cdN').textContent")),
+        `ocho pasos en el orden del trabajo (${pasos.join(", ")})`
+      );
+      ok(/Diseño \d\/8/.test(await ev("$('edAvance').textContent")), "el avance en la barra de estado cuenta los 8");
+      // Se abre solo el primer paso con algo por resolver: Salidas (los ambientes son opcionales sin áreas marcadas)
+      const ab = await J("document.querySelector('#cdPasos .pd-paso.ab').dataset.cdp");
+      const sal = await ev("document.querySelector('#cdPasos [data-cdp=\"sal\"]').textContent");
+      ok(ab === "sal", `se abre el paso en que se va: Salidas (${ab})`);
+      ok(
+        /1 luminaria sin interruptor/.test(sal) && /2do piso: 1/.test(sal),
+        "dice qué falta y en qué planta: la luminaria «b» del 2do piso no tiene interruptor"
+      );
+      ok(
+        await J('!!document.querySelector(\'#cdPasos [data-cdp="sal"] [data-cda="itauto"].def\')'),
+        "resalta el botón que lo resuelve: «Colocar interruptores»"
+      );
+      await clic('#cdPasos [data-cdp="sal"] [data-cdel]');
+      ok(
+        await J("DS_SEL.size === 1 && dsD().els.find(e => DS_SEL.has(e.id)).enc === 'b'"),
+        "«Elegir» elige en el plano la luminaria que falta"
+      );
+      // Tableros: el tomacorriente sin circuito; un clic en otro paso lo abre
+      await clic('#cdPasos [data-cdk="tab"]');
+      await esperar(100);
+      ok(
+        /1 salida sin circuito/.test(await ev("document.querySelector('#cdPasos [data-cdp=\"tab\"]').textContent")) &&
+          (await J("document.querySelectorAll('#cdPasos .pd-paso.ab').length")) === 1,
+        "un clic en Tableros y circuitos lo abre (uno a la vez): 1 salida sin circuito"
+      );
+      await clic('#cdPasos [data-cda="acauto"]');
+      ok(!(await J("$('acDlg').hidden")), "«Asignar circuitos» abre su ventana");
+      await ev("ASC.cerrar(false); 1");
+      // Tuberías: la planta a la que no llega el montante
+      await clic('#cdPasos [data-cdk="tub"]');
+      await esperar(100);
+      ok(
+        /2do piso: falta el montante desde TG/.test(
+          await ev("document.querySelector('#cdPasos [data-cdp=\"tub\"]').textContent")
+        ),
+        "Tuberías y montantes avisa que al 2do piso no llega un montante desde el TG"
+      );
+      await clic('#cdPasos [data-cdk="tub"]');
+      await esperar(100);
+      ok(
+        (await J("document.querySelectorAll('#cdPasos .pd-paso.ab').length")) === 0,
+        "un clic en el paso abierto lo cierra"
+      );
+      // El último paso lleva el cálculo en vivo
+      await clic('#cdPasos [data-cdk="res"]');
+      await esperar(100);
+      ok(
+        await J("$('edVivo').closest('.pd-paso')?.dataset.cdp === 'res' && !!$('edVivoE').closest('.pd-cab')"),
+        "Cálculo y láminas muestra el cálculo en vivo"
+      );
+      // Panel oculto: «Diseño x/8» de la barra de estado lo muestra con los pasos
+      await ev("plPanel.oculto = true; plPanel(); 1");
+      await clic("#edAvance");
+      await esperar(150);
+      ok(
+        await J(
+          "!plPanel.oculto && !document.querySelector('#plLado [data-sec=\"pasos\"]').classList.contains('cerrada') && $('cdPasos').offsetHeight > 0"
+        ),
+        "«Diseño x/8» en la barra de estado muestra el panel con los pasos"
+      );
+      await clic('[data-ed="cancelar"]');
+      await ev(
+        "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
+      );
+    }
+  );
   prueba("Editor de diseño: la tubería llega justo al dibujo de cada artefacto (sin espacio)", async ok => {
     await ejemplo("uni");
     await abrirPlano();

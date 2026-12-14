@@ -91,7 +91,9 @@
 :root[data-theme="dark"] .pla-h,
 :root[data-theme="dark"] .rev-it small,
 :root[data-theme="dark"] .bi-s small,
-:root[data-theme="dark"] .rb-paso small,
+:root[data-theme="dark"] .pd-d,
+:root[data-theme="dark"] .pd-det,
+:root[data-theme="dark"] .pd-falta small,
 :root[data-theme="dark"] .rev-c.cero,
 :root[data-theme="dark"] .rev-dato {
   color: var(--dl-ink2);
@@ -106,7 +108,7 @@
 :root[data-theme="dark"] .lx-est,
 :root[data-theme="dark"] .il-ok .il-est,
 :root[data-theme="dark"] .lx-uso,
-:root[data-theme="dark"] .rb-paso.ok small,
+:root[data-theme="dark"] .pd-paso.ok .pd-d,
 :root[data-theme="dark"] .rev-dato .ok,
 :root[data-theme="dark"] #edVivoE .ok {
   color: #7fd19a;
@@ -128,7 +130,8 @@
 :root[data-theme="dark"] .ds-aviso,
 :root[data-theme="dark"] .dc-k.bad b,
 :root[data-theme="dark"] .lux-crit,
-:root[data-theme="dark"] .rb-paso.av small,
+:root[data-theme="dark"] .pd-paso.av .pd-d,
+:root[data-theme="dark"] .pd-falta,
 :root[data-theme="dark"] .ed-vivo .pend,
 :root[data-theme="dark"] .rev-dato .w {
   color: #f0b96a;

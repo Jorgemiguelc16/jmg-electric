@@ -265,99 +265,16 @@ function dpSobre(g, q, d) {
 }
 
 /* ---------- Pasos del diseño y cálculo en vivo ----------
-   Barra de pasos bajo la cinta del editor (el orden de trabajo con el plano: plano, ambientes, tableros, artefactos,
-   tuberías, revisión y resultados), cada uno con su estado y un clic que lleva a su herramienta; y, en el panel
-   izquierdo, el resultado del cálculo del proyecto, que se actualiza con el autoguardado del diseño. */
-const ED_PASOS = [
-  ["plano", "Plano y escala"],
-  ["amb", "Ambientes"],
-  ["tab", "Tableros"],
-  ["art", "Artefactos"],
-  ["tub", "Tuberías"],
-  ["rev", "Revisión"],
-  ["res", "Resultados"]
-];
-// Estado de cada paso: ok (hecho), av (con algo por resolver), opc (opcional, sin hacer), no (por hacer)
-function edPasosEstado() {
-  const D = dsD(),
-    els = D ? D.els : [],
-    E = {};
-  const hayPlano = !!(EPL && PL_MOD);
-  E.plano = hayPlano
-    ? {
-        st: "ok",
-        d: `${plNomUnidad(EPL.f)}${EPL.plantas.length ? ` · ${EPL.plantas.length} planta${EPL.plantas.length > 1 ? "s" : ""}` : ""}`
-      }
-    : { st: "no", d: "Abra el DXF" };
-  const amb = els.filter(e => e.ar && e.ar.amb).length;
-  E.amb = amb ? { st: "ok", d: `${amb} marcados` } : { st: "opc", d: "Opcional" };
-  const tabs = els.filter(e => e.k === "tab"),
-    conC = tabs.filter(e => e.nc > 0 || e.gen);
-  E.tab = !tabs.length
-    ? { st: "no", d: "Coloque el TG" }
-    : conC.length < tabs.length
-      ? { st: "av", d: `${tabs.length - conC.length} sin circuitos` }
-      : { st: "ok", d: `${tabs.length} tablero${tabs.length > 1 ? "s" : ""}` };
-  const arts = els.filter(e => e.t === "sim" && e.k !== "tab" && plArt(e.k)[0]),
-    sinCir = arts.filter(e => !e.cir);
-  E.art = !arts.length
-    ? { st: "no", d: "Salidas y cargas" }
-    : sinCir.length
-      ? { st: "av", d: `${sinCir.length} sin circuito` }
-      : { st: "ok", d: `${arts.length} salidas` };
-  const tubs = els.filter(e => e.t === "tub"),
-    sl = D ? dsSueltos() : { sims: [] };
-  E.tub = !tubs.length
-    ? { st: "no", d: "Una los circuitos" }
-    : sl.sims.length
-      ? { st: "av", d: `${sl.sims.length} sin tubería` }
-      : { st: "ok", d: `${tubs.length} tuberías` };
-  const R = D && els.length ? dsVerificar() : [],
-    sg = R.filter(o => o.nivel === "seg").length,
-    av = R.filter(o => o.nivel === "aviso").length;
-  E.rev = !els.length
-    ? { st: "no", d: "Sin diseño" }
-    : sg
-      ? { st: "av", d: `${sg} de seguridad` }
-      : av
-        ? { st: "av", d: `${av} aviso${av > 1 ? "s" : ""}` }
-        : { st: "ok", d: "Sin avisos" };
-  E.rev.n = { sg, av, nt: R.length - sg - av };
-  const r = LAST,
-    ok = r && r.alims.every(a => a.ok) && r.circ.every(q => q.ok);
-  E.res =
-    PROY.calPlano !== "1"
-      ? { st: "no", d: "Con datos escritos" }
-      : !r
-        ? { st: "no", d: "Faltan datos" }
-        : ok
-          ? { st: "ok", d: "Conforme" }
-          : { st: "av", d: "Revisar" };
-  return E;
-}
-// Íconos de los pasos (como los de la cinta: trazo azul y detalle cobre)
-const ED_PASO_ICO = {
-  plano:
-    '<rect x="3" y="4" width="18" height="16"/><path d="M3 12h8v8M11 8h10"/><path d="M15 16h3" stroke="#c77d2e" stroke-width="2"/>',
-  amb: '<path d="M3 4h18v16H3zM12 4v7M12 15v5M3 11h5"/><path d="M14 13h5v5h-5z" stroke="#c77d2e" stroke-dasharray="2 1.5"/>',
-  tab: '<rect x="4" y="5" width="16" height="14"/><path d="M4 19 20 5v14z" fill="#14304f"/><path d="M8 19v2M12 19v2M16 19v2" stroke="#c77d2e"/>',
-  art: '<circle cx="12" cy="10" r="5"/><path d="M12 2v3M12 15v6M4 10h3M17 10h3"/><path d="M9 21h6" stroke="#c77d2e" stroke-width="2"/>',
-  tub: '<path d="M4 18V9a3 3 0 0 1 3-3h10"/><circle cx="4" cy="19" r="1.8" fill="#c77d2e" stroke="#c77d2e"/><circle cx="19" cy="6" r="1.8" fill="#c77d2e" stroke="#c77d2e"/><path d="m7 11 2-2M7 14l2-2"/>',
-  rev: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#c77d2e" stroke-width="2"/>',
-  res: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6" stroke="#c77d2e" stroke-width="2.4"/>'
-};
-// Pestaña Revisión de la cinta: el avance del diseño por pasos, la revisión y el cálculo; y su resumen abajo
+   Los pasos del diseño (ED_PASOS y su estado, edPasosEstado) y su panel están en js/editor/revision/pasos-diseno.js;
+   aquí, la pestaña Revisión de la cinta, el avance en la barra de estado y el cálculo del proyecto (#edVivo, que se
+   muestra en el último paso), que se actualiza con el autoguardado del diseño. */
+// Pestaña Revisión de la cinta: la revisión y el cálculo; el panel de los pasos y su resumen en la barra de estado
 function edRevCinta(E) {
-  const ic = { ok: "✓", av: "!", opc: "" },
-    r = LAST,
+  const r = LAST,
     hechos = ED_PASOS.filter(([k]) => E[k].st === "ok").length,
     pend = ED_PASOS.filter(([k]) => E[k].st === "av").length,
     svg = k =>
       `<svg viewBox="0 0 24 24" fill="none" stroke="#14304f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ED_PASO_ICO[k]}</svg>`;
-  const pasos = ED_PASOS.map(
-    ([k, t], i) =>
-      `<button type="button" class="rb rb-paso ${E[k].st}" data-paso="${k}" title="${esc(`${i + 1}. ${t}: ${E[k].d || ""}`)}"><span class="rb-ico">${svg(k)}<i>${ic[E[k].st] || i + 1}</i></span><span>${t}</span><small>${esc(E[k].d || "")}</small></button>`
-  ).join("");
   const n = E.rev.n || { sg: 0, av: 0, nt: 0 },
     fila = (cl, t, v) =>
       `<button type="button" class="rs rev-c ${cl}${v ? "" : " cero"}" data-paso="rev"><b>${v}</b>${t}</button>`;
@@ -372,7 +289,6 @@ function edRevCinta(E) {
     calc = `<div class="col rev-calc"><span class="rev-dato">Máxima demanda ${md === null ? '<b class="w">pendiente</b>' : `<b>${fmt(md / 1000, 2)} kW</b>`}</span><span class="rev-dato">ΔV máxima ${dv === null ? '<b class="w">pendiente</b>' : `<b${dv > DV_TOT ? ' class="bad"' : ""}>${fmt(dv, 2)} %</b>`}</span><span class="rev-dato">Estado ${r.prelim ? `<b class="w" title="Calculado con lo que el diseño tiene; faltan ${r.prelim.length} datos">Preliminar</b>` : `<b class="${ok ? "ok" : "bad"}">${ok ? "Conforme" : "Revisar"}</b>`}</span></div>`;
   }
   $("edRevRib").innerHTML =
-    `<div class="rgrp"><div class="gi">${pasos}</div><div class="gl">Avance del diseño · ${hechos} de ${ED_PASOS.length}</div></div>` +
     `<div class="rgrp"><div class="gi"><button type="button" class="rb" data-paso="rev" title="Lista de observaciones del diseño, con «Ver» para cada una">${svg("rev")}<span>Revisar<br>diseño</span></button><div class="col">${fila("seg", "de seguridad", n.sg)}${fila("av", n.av === 1 ? "aviso" : "avisos", n.av)}${fila("nt", n.nt === 1 ? "nota" : "notas", n.nt)}</div></div><div class="gl">Revisión</div></div>` +
     `<div class="rgrp last"><div class="gi"><button type="button" class="rb" data-paso="res" title="Guarda el diseño y muestra los resultados del proyecto">${svg("res")}<span>Ver<br>resultados</span></button>${calc}</div><div class="gl">Cálculo</div></div>`;
   // Número en la pestaña y resumen en la barra de estado
@@ -394,18 +310,20 @@ const ED_PISTA = {
 const edPistaLi = x => `<li>${esc(x.l)}${ED_PISTA[x.id] ? `<small>${ED_PISTA[x.id]}</small>` : ""}</li>`;
 function edVivo() {
   if (!ED.abierto) return;
-  edRevCinta(edPasosEstado());
+  const E = edPasosEstado();
+  edRevCinta(E);
+  cdPintar(E);
   // Cálculo en vivo
   const r = LAST,
     v = $("edVivo");
   if (PROY.calPlano !== "1") {
-    $("edVivoE").textContent = "";
+    $("edVivoE").textContent = "Con datos escritos";
     v.innerHTML = `<p>El proyecto se calcula con los <b>datos escritos</b>; el diseño no cambia el cálculo.</p><button type="button" class="vw-btn def" data-vivo="calplano">Calcular con el diseño</button>`;
     return;
   }
   if (!r) {
     const F = faltantes(estado());
-    $("edVivoE").textContent = F.length ? `${F.length} pendiente${F.length > 1 ? "s" : ""}` : "";
+    $("edVivoE").textContent = F.length ? `${F.length} dato${F.length > 1 ? "s" : ""} por escribir` : "Faltan datos";
     v.innerHTML = `<p class="pend">Para calcular falta:</p><ul>${F.slice(0, 5)
       .map(edPistaLi)
       .join(
@@ -446,33 +364,7 @@ $("edRevRib").addEventListener("click", e => {
   if (vv) return edVivoAccion(vv.dataset.vivo);
   const b = e.target.closest("[data-paso]");
   if (!b) return;
-  const k = b.dataset.paso,
-    pest = t => document.querySelector(`#editor [data-tab-e="${t}"]`)?.click(),
-    herr = h => document.querySelector(`#editor [data-pl="${h}"]`)?.click();
-  if (k === "plano") {
-    if (!(EPL && PL_MOD)) return $("plArchivo").click();
-    pest("inicio");
-    herr("planta");
-    return toast(
-      "Encuadre cada planta del plano (dos clics en sus esquinas); la escala se comprueba en Inicio › Comprobar escala"
-    );
-  }
-  if (!(EPL && PL_MOD)) return toast("Primero abra el plano de arquitectura en DXF");
-  if (k === "amb") return ambAbrir();
-  if (k === "tab") {
-    pest("insertar");
-    herr("col:tab");
-    return toast("Coloque el tablero en el plano; luego doble clic en él para darle sus circuitos");
-  }
-  if (k === "art") {
-    pest("insertar");
-    return bibAbrir();
-  }
-  if (k === "tub") {
-    pest("insertar");
-    herr("tubT");
-    return toast("Tubería por el techo: empiece en una salida del tablero (C-1, C-2…) y una los artefactos");
-  }
+  const k = b.dataset.paso;
   if (k === "rev") return revAbrir();
   if (k === "res") edIrResultados();
 });
@@ -480,7 +372,7 @@ $("edVivo").addEventListener("click", e => {
   const b = e.target.closest("[data-vivo]");
   if (b) edVivoAccion(b.dataset.vivo);
 });
-$("edAvance").addEventListener("click", () => document.querySelector('#editor [data-tab-e="revision"]')?.click());
+$("edAvance").addEventListener("click", () => cdMostrar());
 // Secciones del panel izquierdo: cada una se muestra u oculta con su título (se recuerda en este navegador)
 const ED_SECK = "jmg-electric-editor-secciones";
 function edSecciones() {

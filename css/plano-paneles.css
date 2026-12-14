@@ -1,62 +1,9 @@
 /* EDITOR DE DISEÑO · REVISIÓN, PANEL PROYECTO Y CAMBIOS EN BLOQUE
    Pestaña Revisión, panel izquierdo, buscar y reemplazar, Potencias y colores de circuitos. Sigue a plano-ventanas.css. */
-/* Pestaña Revisión del editor: el avance del diseño por pasos (cada uno con su estado sobre el ícono), la revisión y
-   el cálculo, con el estilo de la cinta */
+/* Pestaña Revisión del editor: la revisión y el cálculo, con el estilo de la cinta */
 .rib-rev {
   display: flex;
   height: 100%;
-}
-.rb-paso {
-  min-width: 70px;
-  position: relative;
-}
-.rb-ico {
-  position: relative;
-  display: block;
-}
-.rb-ico i {
-  position: absolute;
-  right: -7px;
-  top: -3px;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  border: 1.5px solid #fff;
-  background: #9aa6b2;
-  font: 700 9px var(--f-mono);
-  font-style: normal;
-  color: #fff;
-}
-.rb-paso.ok .rb-ico i {
-  background: #2f7a4b;
-}
-.rb-paso.av .rb-ico i {
-  background: #c77d2e;
-}
-.rb-paso.opc .rb-ico i {
-  display: none;
-}
-.rb-paso.no svg,
-.rb-paso.opc svg {
-  opacity: 0.55;
-}
-.rb-paso small {
-  margin-top: 1px;
-  max-width: 92px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10px;
-  color: #6b7785;
-}
-.rb-paso.av small {
-  color: #a35f17;
-}
-.rb-paso.ok small {
-  color: #2f7a4b;
 }
 .rev-c b {
   min-width: 22px;
@@ -217,6 +164,171 @@
 }
 .pl-sec.cerrada .pl-h {
   border-bottom-color: transparent;
+}
+/* Pasos del diseño en el panel izquierdo (js/editor/revision/pasos-diseno.js): una línea por paso con su estado sobre
+   el ícono; el paso abierto muestra lo que falta, por planta, y sus botones */
+.pd-pasos {
+  padding: 3px 0 6px;
+}
+.pd-cab {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+  padding: 3px 10px;
+  border: 0;
+  background: none;
+  font: 12px var(--f-body);
+  color: var(--ws-text, #1f2a36);
+  text-align: left;
+  cursor: pointer;
+}
+.pd-cab:hover {
+  background: var(--ws-hover, #eef3f8);
+}
+.pd-paso.ab > .pd-cab {
+  background: var(--ws-sel, #dde9f6);
+  font-weight: 600;
+}
+.pd-ico {
+  grid-row: span 2;
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.pd-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.pd-ico i {
+  position: absolute;
+  right: -6px;
+  top: -4px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1.5px solid var(--ws-pane, #fff);
+  background: #9aa6b2;
+  font: 700 8px var(--f-mono);
+  font-style: normal;
+  color: #fff;
+}
+.pd-paso.ok .pd-ico i {
+  background: #2f7a4b;
+}
+.pd-paso.av .pd-ico i {
+  background: #c77d2e;
+}
+.pd-paso.opc .pd-ico i {
+  display: none;
+}
+.pd-paso.no .pd-ico svg,
+.pd-paso.opc .pd-ico svg {
+  opacity: 0.55;
+}
+.pd-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.pd-d {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+  font: 400 10.5px var(--f-body);
+  color: var(--muted, #6b7785);
+}
+.pd-paso.av .pd-d {
+  color: #a35f17;
+}
+.pd-paso.ok .pd-d {
+  color: #2f7a4b;
+}
+.pd-d #edVivoE {
+  font-style: normal;
+}
+.pd-cu {
+  padding: 4px 10px 8px 40px;
+  border-bottom: 1px solid var(--ws-line, #d6dde6);
+  font-size: 11.5px;
+}
+.pd-cu .ed-vivo {
+  padding: 2px 0 6px;
+}
+.pd-det {
+  margin: 0 0 5px;
+  color: var(--muted, #6b7785);
+}
+.pd-det b {
+  font-family: var(--f-mono);
+  color: var(--ws-text, #1f2a36);
+}
+.pd-det b.seg {
+  color: #b42318;
+}
+.pd-det b.av {
+  color: #a35f17;
+}
+.pd-falta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 5px;
+  padding-left: 8px;
+  border-left: 2px solid #c77d2e;
+  color: #a35f17;
+}
+.pd-falta span {
+  flex: 1;
+  min-width: 0;
+}
+.pd-falta small {
+  display: block;
+  color: var(--muted, #6b7785);
+}
+.pd-falta .linkbtn {
+  flex: none;
+  font-size: 11px;
+}
+.pd-acc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+/* Botones de los pasos (fuera de una ventana: con los colores del panel) */
+.pd-cu .vw-btn {
+  min-width: 0;
+  height: 23px;
+  padding: 0 8px;
+  border: 1px solid var(--ws-line, #c3ccd6);
+  background: var(--ws-pane, #fff);
+  color: var(--ws-text, #1f2a36);
+  font-size: 11px;
+}
+.pd-cu .vw-btn:hover:not(:disabled) {
+  border-color: #22507c;
+  background: var(--ws-hover, #e5f1fb);
+}
+.pd-cu .vw-btn.def {
+  border-color: var(--btn-bg, #14304f);
+  background: var(--btn-bg, #14304f);
+  color: var(--btn-ink, #fff);
+}
+.pd-cu .vw-btn.def:hover:not(:disabled) {
+  border-color: var(--btn-bg2, #1d4470);
+  background: var(--btn-bg2, #1d4470);
+}
+.pd-cu .ed-vivo .vw-btn {
+  margin-bottom: 4px;
 }
 /* Cálculo en vivo en el panel izquierdo del editor */
 .ed-vivo {
