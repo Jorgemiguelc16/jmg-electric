@@ -131,7 +131,17 @@ function edPasosEstado() {
       e => e.t === "lin" && e.ar && e.ar.tp !== "ext" && Array.isArray(e.pts) && e.pts.length >= 6
     ),
     conTipo = areas.filter(e => e.ar.amb),
-    sinTipo = areas.filter(e => !e.ar.amb),
+    // Un área sin tipo que encierra a otros ambientes es el área del piso (la techada para la Regla 050-110), no un
+    // ambiente al que le falta su tipo
+    centro = e => {
+      let x = 0,
+        y = 0;
+      const n = e.pts.length / 2;
+      for (let i = 0; i < e.pts.length; i += 2) (x += e.pts[i] / n), (y += e.pts[i + 1] / n);
+      return [x, y];
+    },
+    esPiso = e => areas.some(o => o !== e && plDentro(...centro(o), e.pts) && plAreaPol(o.pts) < plAreaPol(e.pts)),
+    sinTipo = areas.filter(e => !e.ar.amb && !esPiso(e)),
     sims = els.filter(e => e.t === "sim"),
     arts = sims.filter(e => e.k !== "tab" && plArt(e.k)[0]);
   E.amb = !conTipo.length

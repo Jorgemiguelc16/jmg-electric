@@ -1018,6 +1018,21 @@ export default ({
         ),
         "«Diseño x/8» en la barra de estado muestra el panel con los pasos"
       );
+      // El área del piso (sin tipo, encierra a los ambientes) no es un ambiente sin tipo; una sala sin tipo, sí
+      const am = await J(`(() => {
+    const X = ${OX}, Y = ${OY}, u = 1 / EPL.f, r = (x0, y0, x1, y1) => [X + x0 * u, Y + y0 * u, X + x1 * u, Y + y0 * u, X + x1 * u, Y + y1 * u, X + x0 * u, Y + y1 * u],
+      ar = (pts, o) => dsAgregar({ t: "lin", pts, c: true, capa: DS_SIS.are.capa, ar: { p: [pts[0], pts[1]], ...o } });
+    ar(r(0, 0, 10, 7), { tp: "tech", n: "PRIMER PISO" });
+    ar(r(0.5, 0.5, 5, 4), { tp: "no", n: "Dormitorio", amb: "dorm" });
+    const a = edPasosEstado().amb;
+    ar(r(5.5, 0.5, 9.5, 4), { tp: "no", n: "Sala" });
+    const b = edPasosEstado().amb;
+    return { a: [a.st, a.f.length], b: [b.st, b.f.map(f => f.t).join()] };
+  })()`);
+      ok(
+        am.a[0] === "ok" && am.a[1] === 0 && am.b[0] === "av" && /1 área sin tipo/.test(am.b[1]),
+        `el área del piso no se avisa como ambiente sin tipo; una sala sin tipo, sí (${JSON.stringify(am)})`
+      );
       await clic('[data-ed="cancelar"]');
       await ev(
         "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
