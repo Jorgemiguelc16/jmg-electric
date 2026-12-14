@@ -950,6 +950,20 @@ export default ({
         `área del piso techada, mayor que la suma de los ambientes (con los muros interiores): ${P && P.m2.toFixed(2)} m² de ${suma.toFixed(2)} m²`
       );
       ok(P && P.amb.every(t => t === "no"), "los ambientes de adentro pasan solos a «No se cuenta»");
+      // Medidas exactas: cada lado sobre la línea del muro del DXF (sin la cuadrícula ni el diente de la puerta)
+      const X1 = await J(`(() => {
+    const u = 1 / EPL.f, r = v => +v.toFixed(4), p = apAreas().find(e => e.ar.piso), b = dsBBox(p);
+    return { piso: [r((b[0] - ${OX}) / u), r((b[1] - ${OY}) / u), r((b[2] - ${OX}) / u), r((b[3] - ${OY}) / u)], n: p.pts.length / 2,
+      amb: apAreas().filter(e => !e.ar.piso).map(e => [r(dsM2(e)), e.pts.length / 2]).sort((a, b) => a[0] - b[0]) };
+  })()`);
+      ok(
+        X1.piso.join() === "0,0,10,8" && X1.n === 4,
+        `área del piso con sus esquinas en las caras de los muros: 10 × 8 m (${JSON.stringify(X1.piso)}, ${X1.n} vértices)`
+      );
+      ok(
+        X1.amb[1][0] === 48 && X1.amb[1][1] === 4 && X1.amb[0][0] === 31.52,
+        `ambientes exactos: la puerta no les quita un pedazo y el radio de la hoja no tuerce el lado (${JSON.stringify(X1.amb)})`
+      );
       ok((await J("apDobles().length")) === 0, "nada se suma dos veces");
       ok(
         (await J("ilCalc().areas.length")) === 2,
@@ -1016,6 +1030,38 @@ export default ({
       ok(
         C.n === 2 && C.dx === 1 && C.m2[0] === C.m2[1] && /2do piso/.test(C.nom[1]),
         `«Copiar a las otras plantas»: la misma área en el mismo lugar del 2do piso (${JSON.stringify(C)})`
+      );
+      // Área del piso por puntos: un clic en cada esquina; los ambientes de adentro tampoco se cuentan
+      await ev(
+        "(() => { DS_SEL.clear(); const D = dsD(); for (let i = D.els.length - 1; i >= 0; i--) if (D.els[i].ar && D.els[i].ar.piso) D.els.splice(i, 1); apAreas().forEach(e => (e.ar.tp = 'tech')); edCambio(); return 1; })()"
+      );
+      const Q = await J(`(() => {
+    const X = ${OX}, Y = ${OY}, u = 1 / EPL.f;
+    cdAccion("areaQ");
+    const h = PLH.h;
+    PLH.pts = [[X, Y], [X + 10 * u, Y], [X + 10 * u, Y + 8 * u], [X, Y + 8 * u]];
+    dsTerminar();
+    const p = apAreas().find(e => e.ar.piso), t = [], h0 = PLH.h;
+    PLH.h = null;
+    apSobre({ save() {}, restore() {}, fillRect() {}, measureText: () => ({ width: 20 }), fillText: s => t.push(s) }, 1);
+    PLH.h = h0;
+    return { h, m2: p && +dsM2(p).toFixed(3), sel: p && DS_SEL.has(p.id), tp: apAreas().filter(e => !e.ar.piso).map(e => e.ar.tp), t };
+  })()`);
+      ok(
+        Q.h === "areaQ" && Q.m2 === 80 && Q.sel && Q.tp.length === 2 && Q.tp.every(t => t === "no"),
+        `«Piso por puntos»: el área techada del piso con las esquinas marcadas y los ambientes en «No se cuenta» (${JSON.stringify(Q)})`
+      );
+      ok(
+        Q.t.length === 4 &&
+          Q.t.filter(x => /^10(\.00)?$/.test(x)).length === 2 &&
+          Q.t.filter(x => /^8(\.00)?$/.test(x)).length === 2,
+        `el área elegida muestra la medida de cada lado (${Q.t.join(" · ")})`
+      );
+      // Paso 2 del panel: «Áreas y ambientes», con el área del piso primero
+      ok(
+        (await J("CD_DEF.amb === 'areaF' && CD_ACC.amb.map(a => a[0]).slice(0, 2).join() === 'areaF,areaQ'")) &&
+          /1er piso: 80(\.00)? m²/.test(await J("(e => e.d + ' ' + (e.det || ''))(edPasosEstado().amb)")),
+        "el paso «Áreas y ambientes» empieza por el área del piso y dice cuántos m² hay"
       );
       await clic('[data-ed="cancelar"]');
       await ev(
@@ -1120,10 +1166,10 @@ export default ({
     const a = edPasosEstado().amb;
     ar(r(5.5, 0.5, 9.5, 4), { tp: "no", n: "Sala" });
     const b = edPasosEstado().amb;
-    return { a: [a.st, a.f.length], b: [b.st, b.f.map(f => f.t).join()] };
+    return { a: [a.st, a.f.map(f => f.t).join()], b: [b.st, b.f.map(f => f.t).join()] };
   })()`);
       ok(
-        am.a[0] === "ok" && am.a[1] === 0 && am.b[0] === "av" && /1 área sin tipo/.test(am.b[1]),
+        !/sin tipo/.test(am.a[1]) && am.b[0] === "av" && /1 ambiente sin tipo/.test(am.b[1]),
         `el área del piso no se avisa como ambiente sin tipo; una sala sin tipo, sí (${JSON.stringify(am)})`
       );
       await clic('[data-ed="cancelar"]');

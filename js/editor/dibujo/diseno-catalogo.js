@@ -356,6 +356,7 @@ const DS_HERR = {
   areaC: "Área de un ambiente (clic adentro)",
   areaE: "Contorno exterior del piso (clic adentro)",
   areaF: "Área techada del piso (clic dentro del edificio)",
+  areaQ: "Área techada del piso por puntos",
   areaP: "Área por puntos",
   areaR: "Área rectangular"
 };

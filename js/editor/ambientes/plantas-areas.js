@@ -251,8 +251,9 @@ function dpCapasMuro() {
   return c.size ? c : null;
 }
 /* Barrido de las puertas: el arco de la hoja (en una capa o un bloque de puertas) no se usa al buscar el contorno,
-   para que el área no pierda ese cuarto de círculo; en su lugar va la puerta cerrada: los dos radios, de la bisagra
-   (centro del arco) a cada extremo, y uno de ellos cierra el vano sobre la línea del muro */
+   para que el área no pierda ese cuarto de círculo; en su lugar va la puerta cerrada: el radio de la bisagra (centro
+   del arco) al extremo que llega a la jamba de enfrente, que cierra el vano (dpRadiosCerrada). El otro radio es la
+   hoja abierta: si se dibujara, cortaría del ambiente el cuadrado del barrido. Sin poder decidir, van los dos */
 const DP_PUERTA = /puert|door|\bptas?\b/i;
 const dpEsBarrido = t => t.ent === "ARC" && (DP_PUERTA.test(t.capa) || DP_PUERTA.test(t.bl || ""));
 function dpRadiosPuerta(t) {
@@ -274,6 +275,67 @@ function dpRadiosPuerta(t) {
     cx,
     cy
   ];
+}
+/* Vértices de las líneas de muros (sin las puertas ni los arcos), para reconocer las jambas; se calculan una vez por
+   plano y capas */
+let DP_VM = null;
+function dpVertMuro() {
+  const mur = dpCapasMuro(),
+    k = mur ? [...mur].join("|") : "";
+  if (DP_VM && DP_VM.m === PL_MOD && DP_VM.k === k) return DP_VM.v;
+  const V = [];
+  PL_MOD.trazos.forEach(t => {
+    if (!Array.isArray(t.p) || t.ent === "ARC" || t.ent === "CIRCLE") return;
+    if (DP_PUERTA.test(t.capa) || DP_PUERTA.test(t.bl || "")) return;
+    if (mur ? !mur.has(t.capa) : DP_NO_MURO.test(t.capa)) return;
+    for (let i = 0; i + 1 < t.p.length; i += 2) V.push(t.p[i], t.p[i + 1]);
+  });
+  DP_VM = { m: PL_MOD, k, v: V };
+  return V;
+}
+/* La puerta cerrada: [[bisagra, extremo]] con el extremo que tiene más vértices de muro cerca (a menos de la jamba,
+   0.25 m: la jamba de enfrente); sin diferencia, los dos radios */
+function dpRadiosCerrada(t) {
+  const r = dpRadiosPuerta(t);
+  if (!r) return [];
+  const V = dpVertMuro(),
+    j = 0.25 / (EPL.f || 1),
+    cerca = (x, y) => {
+      let n = 0;
+      for (let i = 0; i < V.length; i += 2) if (Math.abs(V[i] - x) < j && Math.abs(V[i + 1] - y) < j) n++;
+      return n;
+    },
+    na = cerca(r[2], r[3]),
+    nb = cerca(r[4], r[5]),
+    A = [r[0], r[1], r[2], r[3]],
+    B = [r[0], r[1], r[4], r[5]];
+  return na === nb ? [A, B] : [na > nb ? A : B];
+}
+/* Hojas abiertas: el radio que no cierra el vano. Muchas puertas traen además una línea con la hoja abierta (en la
+   capa o el bloque de la puerta); esa línea no es muro y no se usa al buscar el contorno (dpEsHoja) */
+let DP_HA = null;
+function dpEsHoja(t, x1, y1, x2, y2) {
+  if (!(DP_PUERTA.test(t.capa) || DP_PUERTA.test(t.bl || ""))) return false;
+  const k = dpCapasMuro() ? [...dpCapasMuro()].join("|") : "";
+  if (!DP_HA || DP_HA.m !== PL_MOD || DP_HA.k !== k) {
+    const H = [];
+    PL_MOD.trazos.forEach(a => {
+      if (!dpEsBarrido(a)) return;
+      const r = dpRadiosPuerta(a),
+        c = dpRadiosCerrada(a);
+      if (!r || c.length !== 1) return;
+      const ab = c[0][2] === r[2] && c[0][3] === r[3] ? [r[4], r[5]] : [r[2], r[3]];
+      H.push([r[0], r[1], ab[0], ab[1]]);
+    });
+    DP_HA = { m: PL_MOD, k, h: H };
+  }
+  const tol = 0.02 / (EPL.f || 1),
+    igual = (ax, ay, bx, by) => Math.abs(ax - bx) < tol && Math.abs(ay - by) < tol;
+  return DP_HA.h.some(
+    h =>
+      (igual(x1, y1, h[0], h[1]) && igual(x2, y2, h[2], h[3])) ||
+      (igual(x2, y2, h[0], h[1]) && igual(x1, y1, h[2], h[3]))
+  );
 }
 // Rectángulo que ocupa cada línea de la arquitectura (se calcula una vez y queda en la línea)
 function dpCaja(t) {
@@ -335,14 +397,15 @@ function dpAreaDetectar(p, ext, zona, cache) {
       const [a, b, c, d] = dpCaja(t);
       if (c < x0 || a > x1 || d < y0 || b > y1) return;
       if (dpEsBarrido(t)) {
-        const r = dpRadiosPuerta(t);
-        if (!r) return;
-        g.moveTo((r[2] - x0) / cel, H - (r[3] - y0) / cel);
-        g.lineTo((r[0] - x0) / cel, H - (r[1] - y0) / cel);
-        g.lineTo((r[4] - x0) / cel, H - (r[5] - y0) / cel);
+        dpRadiosCerrada(t).forEach(r => {
+          g.moveTo((r[0] - x0) / cel, H - (r[1] - y0) / cel);
+          g.lineTo((r[2] - x0) / cel, H - (r[3] - y0) / cel);
+        });
         return;
       }
       const q = t.p;
+      // Línea de la hoja abierta de una puerta: no es muro
+      if (q.length === 4 && dpEsHoja(t, q[0], q[1], q[2], q[3])) return;
       g.moveTo((q[0] - x0) / cel, H - (q[1] - y0) / cel);
       for (let j = 2; j < q.length; j += 2) g.lineTo((q[j] - x0) / cel, H - (q[j + 1] - y0) / cel);
       if (t.c) g.closePath();
@@ -535,7 +598,8 @@ function dpAreaDetectar(p, ext, zona, cache) {
   });
   const S = [...dp(P.slice(0, lej + 1), 1.01).slice(0, -1), ...dp([...P.slice(lej), P[0]], 1.01).slice(0, -1)];
   if (S.length < 3) return { err: "No se encontró el contorno" };
-  return { pts: S.flatMap(([x, y]) => [x0 + x * cel, y0 + (H - y) * cel]), cel: cel * f };
+  // Cada lado sobre la línea del muro del DXF, sin los dientes de la cuadrícula (js/editor/ambientes/area-piso.js)
+  return { pts: apAjustar(S.flatMap(([x, y]) => [x0 + x * cel, y0 + (H - y) * cel])), cel: cel * f };
 }
 const MU_VW = ventanaMovil(document.querySelector("#murDlg .vw"), "jmg-electric-capas-muros", {
   w: 520,

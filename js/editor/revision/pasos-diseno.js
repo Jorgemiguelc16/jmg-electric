@@ -8,7 +8,7 @@
    Se actualiza con edVivo (el autoguardado del diseño) y no cambia nada del cálculo: solo lee el diseño. */
 const ED_PASOS = [
   ["plano", "Plano y plantas"],
-  ["amb", "Ambientes"],
+  ["amb", "Áreas y ambientes"],
   ["lux", "Iluminación"],
   ["sal", "Salidas"],
   ["tab", "Tableros y circuitos"],
@@ -34,21 +34,22 @@ const CD_ACC = {
     ["abrir", "Abrir DXF", "Abre el plano de arquitectura (DXF)"],
     ["planta", "Encuadrar plantas", "Encuadre con dos esquinas cada planta del edificio (1er piso, 2do piso…)"],
     ["escala", "Comprobar escala", "Designe dos puntos de una medida conocida y escriba cuánto mide"],
+    ["capas", "Capas", "Capas del plano de arquitectura y del diseño"]
+  ],
+  amb: [
     [
       "areaF",
       "Área del piso",
       "Clic dentro del edificio: el área techada de la planta por la cara interior de sus muros exteriores (Regla 050-110)"
     ],
+    ["areaQ", "Piso por puntos", "Clic en cada esquina de la cara interior de los muros exteriores, con el enganche"],
     [
       "copiar",
       "Copiar a las otras plantas",
       "Copia el área del piso al mismo lugar de las plantas que aún no la tienen"
     ],
-    ["capas", "Capas", "Capas del plano de arquitectura y del diseño"]
-  ],
-  amb: [
-    ["detectar", "Detectar ambientes", "Busca los nombres de ambientes escritos en el plano y marca su contorno"],
-    ["ambientes", "Ambientes", "Ventana Ambientes e iluminación: el tipo de cada ambiente"]
+    ["ambientes", "Ambientes", "Ventana Ambientes e iluminación: el tipo de cada ambiente"],
+    ["detectar", "Detectar ambientes", "Busca los nombres de ambientes escritos en el plano y marca su contorno"]
   ],
   lux: [
     ["calculo", "Cálculo de iluminación", "Método de los lúmenes por ambiente (EM.010)"],
@@ -83,7 +84,7 @@ const CD_ACC = {
 // Acción que se resalta cuando el paso está pendiente
 const CD_DEF = {
   plano: "planta",
-  amb: "detectar",
+  amb: "areaF",
   lux: "lcauto",
   sal: "itauto",
   tab: "acauto",
@@ -138,12 +139,6 @@ function edPasosEstado() {
         f: []
       }
     : { st: "no", d: "Abra el DXF", f: [] };
-  // Área del piso de cada planta (js/editor/ambientes/area-piso.js)
-  if (hayPlano) {
-    const RP = apResumen();
-    if (RP.some(r => r.els.length))
-      E.plano.det = `Área del piso: ${RP.map(r => `${r.n} ${r.els.length ? `${fmt(r.m2, 2)} m²` : "—"}`).join(" · ")}`;
-  }
   /* Ambientes: las áreas marcadas que no son el área del piso (el contorno exterior o un área sin tipo que encierra a
      otras, js/editor/ambientes/area-piso.js), las que no tienen tipo y las que se suman dos veces */
   const todas = apAreas(),
@@ -153,10 +148,22 @@ function edPasosEstado() {
     dobles = hayPlano ? apDobles() : [],
     sims = els.filter(e => e.t === "sim"),
     arts = sims.filter(e => e.k !== "tab" && plArt(e.k)[0]);
-  if (!conTipo.length && !dobles.length)
-    E.amb = { st: arts.length ? "opc" : "no", d: arts.length ? "Opcional" : "Detecte los ambientes", f: [] };
+  /* Áreas: el área techada de cada planta (el área del piso o, sin ella, la suma de sus ambientes que se cuentan); las
+     plantas sin área, las que se suman dos veces y los ambientes sin tipo. Los ambientes son opcionales: sirven para
+     la iluminación, las salidas y la revisión por ambiente */
+  const cuenta = todas.filter(e => e.ar.tp !== "no"),
+    RP = hayPlano ? apResumen() : [],
+    m2Pl = r => cuenta.filter(e => (nPl ? cdPlanta(e) === r.ip : true)).reduce((t, e) => t + dsM2(e), 0),
+    tot = cuenta.reduce((t, e) => t + dsM2(e), 0),
+    escrita = +$("area").value > 0;
+  if (!todas.length)
+    E.amb = escrita
+      ? { st: "opc", d: "Con el área escrita", f: [] }
+      : { st: "no", d: "Marque el área del piso", f: [] };
   else {
-    const f = [];
+    const f = [],
+      sinA = nPl > 1 ? RP.filter(r => !m2Pl(r)) : [],
+      faltaPl = sinA.length > 0 && sinA.length < RP.length;
     if (dobles.length) {
       const F = cdFalta(cdS(dobles.length, "área se suma dos veces", "áreas se suman dos veces"), dobles);
       F.fix = [
@@ -166,17 +173,29 @@ function edPasosEstado() {
       ];
       f.push(F);
     }
-    if (sinTipo.length)
-      f.push(cdFalta(cdS(sinTipo.length, "área sin tipo de ambiente", "áreas sin tipo de ambiente"), sinTipo));
-    E.amb = f.length
-      ? {
-          st: "av",
-          d: dobles.length
-            ? `${dobles.length} se suma${dobles.length === 1 ? "" : "n"} dos veces`
-            : `${sinTipo.length} sin tipo`,
-          f
-        }
-      : { st: "ok", d: cdS(conTipo.length, "ambiente", "ambientes"), f: [] };
+    if (faltaPl) f.push({ t: `${sinA.map(r => r.n).join(", ")}: sin área techada`, ids: [], pl: [] });
+    if (sinTipo.length) f.push(cdFalta(cdS(sinTipo.length, "ambiente sin tipo", "ambientes sin tipo"), sinTipo));
+    E.amb = {
+      st: f.length ? "av" : "ok",
+      d: dobles.length
+        ? `${dobles.length} se suma${dobles.length === 1 ? "" : "n"} dos veces`
+        : faltaPl
+          ? `${sinA.length} planta${sinA.length === 1 ? "" : "s"} sin área`
+          : sinTipo.length
+            ? `${sinTipo.length} sin tipo`
+            : `${fmt(tot, 2)} m²${conTipo.length ? ` · ${cdS(conTipo.length, "ambiente", "ambientes")}` : ""}`,
+      f,
+      det:
+        nPl > 1
+          ? RP.map(r => `${r.n}: ${m2Pl(r) ? `${fmt(m2Pl(r), 2)} m²${r.els.length ? "" : " (ambientes)"}` : "—"}`).join(
+              " · "
+            )
+          : RP.length && RP[0].els.length
+            ? "Con su área del piso"
+            : conTipo.length
+              ? "Suma de los ambientes"
+              : ""
+    };
   }
   // Iluminación: el método de los lúmenes de cada ambiente (bajo lo pedido o sin luminarias)
   let R = null;
@@ -445,6 +464,10 @@ function cdAccion(a) {
   if (a === "planta") {
     herr("planta");
     return toast("Encuadre cada planta del plano: dos clics en sus esquinas");
+  }
+  if (a === "areaQ") {
+    herr("areaQ");
+    return toast("Clic en cada esquina de la cara interior de los muros exteriores; Intro o clic derecho la cierra");
   }
   if (a === "escala" || a === "lcauto" || a === "ctauto" || a === "itauto" || a === "acauto" || a === "tuauto")
     return herr(a);

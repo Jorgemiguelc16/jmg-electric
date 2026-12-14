@@ -192,6 +192,8 @@ function dpSobre(g, q, d) {
   if (typeof itSobre === "function") itSobre(g, d);
   if (typeof acSobre === "function") acSobre(g, d);
   if (typeof tuSobre === "function") tuSobre(g, d);
+  // Medida de cada lado del área elegida (js/editor/ambientes/area-piso.js)
+  if (typeof apSobre === "function") apSobre(g, d);
   const gv = PL_OSCURO ? "#8fc1f0" : "#1f6fd6";
   if (PLH.h === "blq" && PLH.blq && q) {
     g.save();

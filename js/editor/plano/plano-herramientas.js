@@ -518,7 +518,7 @@ plLienzo.addEventListener("dblclick", e => {
   }
 });
 // Herramientas que aceptan una longitud escrita (desde el último punto, en la dirección del cursor)
-const PL_CON_LONG = ["dist", "rec", "lin", "pol", "rect", "cir", "tubT", "tubP", "fila", "areaP", "areaR"];
+const PL_CON_LONG = ["dist", "rec", "lin", "pol", "rect", "cir", "tubT", "tubP", "fila", "areaP", "areaQ", "areaR"];
 function plLongitudEscrita(tecla) {
   plPedir(
     PLH.h === "cir" ? "Radio (m)" : "Longitud del tramo (m)",

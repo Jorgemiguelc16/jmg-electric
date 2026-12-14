@@ -360,7 +360,11 @@ function dsOrden(h, n) {
     dir: n ? "Dónde va el texto" : "Punta de la flecha",
     ley: "Esquina superior izquierda de la leyenda",
     cua: "Esquina superior izquierda del cuadro de circuitos",
-    areaF: "Clic dentro del edificio: se marca el área techada de esa planta"
+    areaF: "Clic dentro del edificio: se marca el área techada de esa planta",
+    areaP: n ? `${sig.replace("terminar", "cerrar el área")}` : "Primera esquina del área",
+    areaQ: n
+      ? `${sig.replace("terminar", "cerrar el área")} · use el enganche en las esquinas de los muros`
+      : "Primera esquina del área del piso (cara interior del muro exterior)"
   };
   return `<b>${DS_HERR[h]}</b> · ${T[h]}${libre} · <span class="pl-k">Esc</span> salir`;
 }

@@ -116,8 +116,9 @@ function dsFantasma(g, el, tr, col) {
 // Termina la polilínea o la tubería en curso (Intro, doble clic o Esc); conFin: artefacto al que llega
 function dsTerminar(conFin, tabFin) {
   const h = PLH.h;
-  if (!(h === "pol" || h === "areaP" || dsEsTub(h)) || PLH.pts.length < (h === "areaP" ? 3 : 2)) {
-    if (h === "pol" || h === "areaP" || dsEsTub(h)) {
+  const area = h === "areaP" || h === "areaQ";
+  if (!(h === "pol" || area || dsEsTub(h)) || PLH.pts.length < (area ? 3 : 2)) {
+    if (h === "pol" || area || dsEsTub(h)) {
       // Una tubería que solo tenía su inicio en un artefacto: se descarta y se sigue en la herramienta
       const habia = dsEsTub(h) && PLH.pts.length === 1 && PLH.conIni;
       PLH.pts = [];
@@ -134,6 +135,14 @@ function dsTerminar(conFin, tabFin) {
   }
   const capa = dsCapaPara(h);
   dsCapa(capa);
+  // Área del piso por puntos (js/editor/ambientes/area-piso.js)
+  if (h === "areaQ") {
+    const pts = PLH.pts.flat();
+    PLH.pts = [];
+    PLH.bul = [];
+    plOrden();
+    return apPisoPuntos(pts);
+  }
   if (h === "areaP") {
     const el = dsAgregar({ t: "lin", pts: PLH.pts.flat(), c: true, capa, ar: { tp: dpAreaTipo(false) } });
     PLH.pts = [];

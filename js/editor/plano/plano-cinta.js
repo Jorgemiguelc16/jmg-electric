@@ -168,6 +168,7 @@ $("editor").addEventListener("click", e => {
     return dsCurvar("invertir");
   }
   if (a === "capas") return capasAbrir();
+  if (a === "apcopiar") return apCopiar();
   if (a === "revisar") return revAbrir();
   if (a === "plantillas") return plaAbrir();
   if (a === "versiones") return verAbrir();

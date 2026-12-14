@@ -626,7 +626,7 @@ export default ({
       "({ q: PL_CMP.quit.length, a: PL_CMP.agr.length, af: PL_CMP.afect.length, m: PL_CMP.areas.map(x => +x.m1.toFixed(2)), v: EPL.arqV.length })"
     );
     ok(c1.q === 1 && c1.a === 1, `una línea quitada y una agregada (${c1.q}, ${c1.a})`);
-    ok(c1.m[0] === 27.27, `área vuelta a medir: 31.27 → ${c1.m[0]} m² (el muro se movió 0.50 m)`);
+    ok(c1.m[0] === 27.52, `área vuelta a medir: 31.52 → ${c1.m[0]} m² (el muro se movió 0.50 m)`);
     ok(c1.af === 2, `tomacorriente junto al muro y tubería que lo cruza (${c1.af})`);
     ok(c1.v === 2, "dos versiones de la arquitectura en el historial");
     await ev("dpCambiosCerrar(); 1");
@@ -635,7 +635,7 @@ export default ({
     const c2 = await J("({ dx: PL_CMP.dx, dy: PL_CMP.dy, m: PL_CMP.areas.map(x => +x.m1.toFixed(2)) })");
     ok(c2.dx === 5 && c2.dy === 3, `dibujo desplazado detectado (${c2.dx}, ${c2.dy})`);
     ok(Math.abs((await J("dsD().els.find(e => e.k === 'luz').x")) - x0 - 5) < 1e-6, "el diseño se movió con el dibujo");
-    ok(c2.m[0] === 31.27, `área de nuevo con el muro en su lugar (${c2.m[0]} m²)`);
+    ok(c2.m[0] === 31.52, `área de nuevo con el muro en su lugar (${c2.m[0]} m²)`);
     await ev("dpCambiosCerrar(); 1");
     await clic('[data-ed="cancelar"]');
     await ev(
