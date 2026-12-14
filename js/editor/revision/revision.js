@@ -182,6 +182,17 @@ function dsVerificar() {
     "Clic en el medio de la tubería para elegir sus conductores."
   );
   dpVerificar(add);
+  // Áreas que se suman dos veces: dentro del área del piso (u otra que se cuenta) y contadas también
+  const dob = apDobles();
+  if (
+    add(
+      "aviso",
+      s(dob.length, "área se suma dos veces", "áreas se suman dos veces"),
+      dob.map(e => e.id),
+      "Están dentro de otra área que también se cuenta (por ejemplo, el área del piso). Póngalas en «No se cuenta»: siguen sirviendo para la iluminación y las salidas."
+    )
+  )
+    out[out.length - 1].nocontar = dob.map(e => e.id).join(",");
   // Reglas de seguridad del CNE-Utilización por ambiente (baños, lavandería, escaleras, circuitos independientes)
   dpVerifNorma(add);
   // Datos para el cálculo: salidas sin potencia o sin recorrido, circuitos mezclados, tableros que no coinciden
@@ -243,7 +254,7 @@ function revRender() {
   $("revLista").innerHTML = REV_L.length
     ? REV_L.map(
         (o, i) =>
-          `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`
+          `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}${o.nocontar ? `<button type="button" class="vw-btn" data-revn="${o.nocontar}" title="Las pone en «No se cuenta»: su superficie ya está en el área que las encierra">No contarlas</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`
       ).join("")
     : '<p class="rev-ok">✓ Sin observaciones: el diseño está conectado y completo.</p>';
   $("revLista").insertAdjacentHTML("beforeend", revDuchas());
@@ -265,6 +276,11 @@ $("revDlg").addEventListener("click", e => {
       edCambio();
       toast(`Tablero renombrado a ${o.ren.nom}: sus circuitos entran al cálculo`);
     }
+    return revRender();
+  }
+  const pn = e.target.closest("[data-revn]");
+  if (pn) {
+    apNoContar(pn.dataset.revn.split(","));
     return revRender();
   }
   const pj = e.target.closest("[data-revj]");

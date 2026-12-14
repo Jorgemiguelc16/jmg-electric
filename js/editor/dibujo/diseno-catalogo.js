@@ -355,6 +355,7 @@ const DS_HERR = {
   cua: "Cuadro de circuitos",
   areaC: "Área de un ambiente (clic adentro)",
   areaE: "Contorno exterior del piso (clic adentro)",
+  areaF: "Área techada del piso (clic dentro del edificio)",
   areaP: "Área por puntos",
   areaR: "Área rectangular"
 };

@@ -355,6 +355,9 @@ function disValido(v) {
                     ? { amb: e.ar.amb }
                     : {}),
                   ...(Array.isArray(e.ar.p) && e.ar.p.length === 2 && e.ar.p.every(n) ? { p: e.ar.p.slice() } : {}),
+                  // Área del piso (js/editor/ambientes/area-piso.js)
+                  // (false: el proyectista dijo que es un ambiente, no se vuelve a tomar como área del piso)
+                  ...(typeof e.ar.piso === "boolean" ? { piso: e.ar.piso } : {}),
                   // Edificio: tipo de departamento del área
                   ...(Number.isInteger(e.ar.dep) && e.ar.dep >= 0 && e.ar.dep < 100 ? { dep: e.ar.dep } : {}),
                   // Tipo de luminaria elegido para el cálculo de iluminación del ambiente

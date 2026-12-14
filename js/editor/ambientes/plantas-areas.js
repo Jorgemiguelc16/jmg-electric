@@ -227,9 +227,15 @@ function dpAreaNueva(el) {
         const k = plAmbDe(el.ar.n) || (rot && !v ? rot.amb : "");
         if (k) el.ar.amb = k;
       }
+      /* Área del piso (el contorno exterior o un área sin tipo que encierra ambientes): los de adentro no se cuentan;
+         un ambiente dentro del área del piso, tampoco (js/editor/ambientes/area-piso.js) */
+      const nPiso = apEsPiso(el) ? apAlMarcarPiso(el) : 0,
+        dentro = !nPiso && apRolAuto(el);
       edCambio();
       plOrden();
-      toast(`${el.ar.n || "Área"}: ${fmt(dsM2(el), 2)} m² · ${PL_TAREA[el.ar.tp].toLowerCase()}`);
+      toast(
+        `${el.ar.n || "Área"}: ${fmt(dsM2(el), 2)} m² · ${PL_TAREA[el.ar.tp].toLowerCase()}${dentro ? " (ya está dentro del área del piso)" : ""}${nPiso ? ` · ${nPiso} ambiente${nPiso === 1 ? "" : "s"} pasaron a «No se cuenta»` : ""}`
+      );
     }
   );
 }
@@ -439,6 +445,24 @@ function dpAreaDetectar(p, ext, zona, cache) {
       const q = rellenar(edif, [ic]);
       if (q.borde) return { err: "El edificio llega al borde de la planta encuadrada: agrande el encuadre" };
       R = q.out;
+      /* Área del piso (ext = "piso"): la cara interior de los muros exteriores. Los ambientes del edificio (lo libre
+         a más de rs celdas de un muro, devuelto hasta la cara de sus muros; así el hueco entre las dos líneas de un
+         muro no cuenta) y, cerrando con k celdas, los muros interiores de hasta 2k de espesor (criterio: 0.32 m) */
+      if (ext === "piso") {
+        const rs = Math.max(1, Math.ceil(0.17 / f / cel)),
+          k = Math.max(1, Math.ceil(0.16 / f / cel)),
+          t2 = dilatar(muro, rs),
+          li = new Uint8Array(N);
+        for (let i = 0; i < N; i++) li[i] = R[i] && !t2[i] ? 1 : 0;
+        const am = dilatar(li, rs);
+        for (let i = 0; i < N; i++) am[i] = am[i] && !muro[i] && R[i] ? 1 : 0;
+        const d = dilatar(am, k);
+        for (let i = 0; i < N; i++) d[i] = 1 - d[i];
+        const e2 = dilatar(d, k),
+          F = new Uint8Array(N);
+        for (let i = 0; i < N; i++) F[i] = !e2[i] && R[i] ? 1 : 0;
+        R = F;
+      }
       break;
     }
     if (tapado[ic]) continue;

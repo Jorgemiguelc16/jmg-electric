@@ -356,34 +356,41 @@ function dsProps(c) {
       capaSec;
   } else if (el.t === "lin" && el.ar) {
     const ip = dpPlantaEl(el),
-      pl = ip >= 0 ? EPL.plantas[ip] : null;
+      pl = ip >= 0 ? EPL.plantas[ip] : null,
+      // Qué es el área (js/editor/ambientes/area-piso.js): pone su tipo para el cálculo y la marca del piso
+      rol = apRol(el),
+      ayuda = (AP_ROL.find(r => r[0] === rol) || [])[2] || "",
+      esPiso = rol === "piso" || rol === "ext",
+      dentro = !esPiso && apPisoDe(el);
     h =
-      `<div class="ed-pt">Área para el cálculo<small>${pl ? [...new Set([pl.n, dpNomPiso(plPisoPlanta(pl, ip))])].map(esc).join(" · ") : EPL.plantas.length ? "fuera de las plantas encuadradas" : "1er piso"}</small></div>` +
-      dsSec("Ambiente") +
+      `<div class="ed-pt">${esPiso ? "Área del piso" : "Área de ambiente"}<small>${pl ? [...new Set([pl.n, dpNomPiso(plPisoPlanta(pl, ip))])].map(esc).join(" · ") : EPL.plantas.length ? "fuera de las plantas encuadradas" : "1er piso"}</small></div>` +
+      dsSec("Qué es") +
       campo(
-        "Ambiente",
-        `<input type="text" data-dsp="arn" value="${esc(el.ar.n || "")}" maxlength="60" placeholder="Sala, cocina, pasillo…">`
+        "Esta área es",
+        `<select data-dsp="arrol">${AP_ROL.map(([k, t]) => `<option value="${k}"${k === rol ? " selected" : ""}>${t}</option>`).join("")}</select>`
       ) +
-      (el.ar.tp !== "ext"
+      `<p class="ds-crit">${esc(ayuda)}${dentro && rol === "ambS" ? " · <b>Ojo:</b> está dentro del área del piso y se sumaría dos veces." : ""}</p>` +
+      (esPiso && EPL.plantas.length > 1
+        ? `<div class="ed-pb"><button type="button" class="btn sec sm" data-dsa="apcopiar" title="La misma área en el mismo lugar de las plantas que aún no tienen la suya (por su punto base)">Copiar a las otras plantas</button></div>`
+        : "") +
+      dsSec(esPiso ? "Nombre" : "Ambiente") +
+      campo(
+        esPiso ? "Nombre" : "Ambiente",
+        `<input type="text" data-dsp="arn" value="${esc(el.ar.n || "")}" maxlength="60" placeholder="${esPiso ? "Área techada · 1er piso" : "Sala, cocina, pasillo…"}">`
+      ) +
+      (!esPiso
         ? campo(
             "Tipo de ambiente",
             `<button type="button" class="ds-amb" data-dsa="ambtipo" title="Elegir el tipo de ambiente (Norma EM.010 o propio)">${esc(el.ar.amb && ambTipo(el.ar.amb) ? ambTipo(el.ar.amb).n : "Elegir el tipo…")}<span class="ds-amb-f">▸</span></button>`
           ) + (el.ar.amb && ambTipo(el.ar.amb) ? fila("Iluminancia", luxCelda(ambTipo(el.ar.amb))) : "")
         : "") +
-      dsSec("Cálculo") +
-      campo(
-        "Tipo",
-        `<select data-dsp="artp">${Object.entries(PL_TAREA)
-          .map(([k, t]) => `<option value="${k}"${k === el.ar.tp ? " selected" : ""}>${t}</option>`)
-          .join("")}</select>`
-      ) +
       (MODE === "multi"
         ? campo(
             "Departamento",
             `<select data-dsp="ardep"><option value="">— Áreas comunes o del piso —</option>${tipos.map((t, i) => `<option value="${i}"${el.ar.dep === i ? " selected" : ""}>${esc(t.nombre || "Tipo " + (i + 1))}</option>`).join("")}</select>`
           )
         : "") +
-      `<p class="ds-crit">Vivienda: suma las áreas techadas por dimensiones interiores (Regla 050-110). Otros usos: el contorno exterior del piso (Regla 050-210).</p>` +
+      `<p class="ds-crit">Para el cálculo: ${esc(PL_TAREA[el.ar.tp] || "")}.</p>` +
       dsSec("Medidas") +
       fila("Área", `${fmt(dsM2(el), 2)} m²`) +
       fila("Perímetro", `${plFm(dsLargo(el))} m`) +

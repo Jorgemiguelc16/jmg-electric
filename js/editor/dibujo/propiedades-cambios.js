@@ -44,6 +44,7 @@ function dsPropCambio(e) {
       if (ambValido(v)) el.ar.amb = v;
       else delete el.ar.amb;
     } else if (k === "artp" && el.ar) el.ar.tp = PL_TAREA[v] ? v : "tech";
+    else if (k === "arrol" && el.ar) apPonerRol(el, v);
     else if (k === "ardep" && el.ar) {
       if (v === "") delete el.ar.dep;
       else el.ar.dep = +v;
@@ -134,7 +135,7 @@ function dsPropCambio(e) {
   });
   edCambio();
   // Otro número de medidores del banco (o de dónde salen): su tabla cambia
-  if (k === "bmn" || k === "mman" || k === "kmon" || k === "uso" || k === "cir") edProps();
+  if (k === "bmn" || k === "mman" || k === "kmon" || k === "uso" || k === "cir" || k === "arrol") edProps();
 }
 function dsPropClic(e) {
   const b = e.target.closest("[data-dsa]");
@@ -149,6 +150,7 @@ function dsPropClic(e) {
         .map(o => o.id)
     );
   else if (a === "simbolo") siAbrir(dsSel()[0].k);
+  else if (a === "apcopiar") apCopiar(dsSel()[0]);
   else if (a === "condcir") {
     const t = dsSel()[0];
     let n = 0;

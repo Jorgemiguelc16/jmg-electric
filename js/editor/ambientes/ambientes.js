@@ -89,6 +89,18 @@ const dpTpAmb = k => (k === "patio" || k === "terr" ? "libre" : "tech");
    (aunque no sea de vivienda, como «PISTA DE BAILE»: un texto de tamaño parecido), se escapó por un vano ancho y se
    vuelve a detectar cerrando vanos mayores; si no se separa, no se crea y queda en la lista para marcarlo a mano.
    avance(i, n): para mostrar el progreso. Devuelve el resumen. */
+// Áreas sin tipo de ambiente (no exteriores) que encierran los nombres de tres o más ambientes: áreas del piso
+// (dos pueden ser un solo ambiente, «Sala - Comedor»)
+const areasNo = rot =>
+  dsD().els.filter(
+    e =>
+      e.t === "lin" &&
+      e.ar &&
+      !e.ar.amb &&
+      e.ar.tp !== "ext" &&
+      e.pts.length >= 6 &&
+      new Set(rot.filter(q => plDentro(q.c[0], q.c[1], e.pts)).map(q => q.n)).size > 2
+  );
 async function dpAmbDetectar(ip, avance) {
   const D = dsD(),
     capa = DS_SIS.are.capa,
@@ -108,7 +120,14 @@ async function dpAmbDetectar(ip, avance) {
     if (q.sig) esRot.set(q.sig, q);
   });
   let fuera = 0,
-    asig = 0;
+    asig = 0,
+    noCuenta = 0;
+  /* El área del piso (js/editor/ambientes/area-piso.js) no es un ambiente ya marcado: los nombres que caen en ella se
+     detectan como ambientes propios. También un área sin tipo que encierra los nombres de tres o más ambientes (se marca
+     como área del piso) */
+  areasNo(rot).forEach(a => {
+    if (a.ar.piso === undefined && a.ar.tp === "tech") a.ar.piso = true;
+  });
   // Sin plantas encuadradas: solo lo visible en pantalla (el DXF suele tener cortes y copias con los mismos nombres)
   const [vx0, vy0] = plADib(0, plH()),
     [vx1, vy1] = plADib(plW(), 0),
@@ -126,7 +145,7 @@ async function dpAmbDetectar(ip, avance) {
       continue;
     }
     if (ip >= 0 && jp !== ip) continue;
-    const ya = areas().find(a => plDentro(q.c[0], q.c[1], a.pts));
+    const ya = areas().find(a => !apEsPiso(a) && plDentro(q.c[0], q.c[1], a.pts));
     if (ya) {
       if (nuevas.has(ya.id)) {
         // Otro nombre en el mismo ambiente: se suma al nombre; queda el tipo de mayor prioridad
@@ -160,7 +179,8 @@ async function dpAmbDetectar(ip, avance) {
     }
     DP_HUECO = h0;
     if (mej && mej.aj.length) {
-      const yaAreas = areas(),
+      // (el área del piso no cuenta: encierra todos los nombres)
+      const yaAreas = areas().filter(a => !apEsPiso(a)),
         malo = mej.aj.find(o => {
           const rq = esRot.get(o.t);
           return !rq || yaAreas.some(a => plDentro(rq.c[0], rq.c[1], a.pts));
@@ -187,6 +207,8 @@ async function dpAmbDetectar(ip, avance) {
       capa,
       ar: { tp: dpTpAmb(q.amb), n: q.n, amb: q.amb, p: [q.c[0], q.c[1]] }
     });
+    // Dentro del área del piso: no se cuenta (su superficie ya está en ella)
+    if (apRolAuto(el)) noCuenta++;
     nuevas.add(el.id);
   }
   // Áreas que ya estaban: con un solo nombre adentro toman su tipo (y su nombre, si no tenían); con varios, el área
@@ -203,7 +225,7 @@ async function dpAmbDetectar(ip, avance) {
     if (!a.ar.n) a.ar.n = L[0].n;
   });
   if (nuevas.size || asig) edCambio();
-  return { nuevas: nuevas.size, asig, sin, varias, fuera, total: rot.length };
+  return { nuevas: nuevas.size, asig, sin, varias, fuera, total: rot.length, noCuenta };
 }
 
 // Reglas citadas en un texto, en corto: «150-702(13) · 150-700(13) · 170-326»
@@ -295,7 +317,14 @@ function ambRender() {
   const D = dsD(),
     pl = EPL.plantas,
     L = D.els.filter(
-      e => e.t === "lin" && e.ar && e.ar.tp !== "ext" && (AM_PL < 0 || dpPlantaEl(e) === AM_PL) && e.pts.length >= 6
+      e =>
+        e.t === "lin" &&
+        e.ar &&
+        e.ar.tp !== "ext" &&
+        (AM_PL < 0 || dpPlantaEl(e) === AM_PL) &&
+        e.pts.length >= 6 &&
+        // El área del piso no es un ambiente (js/editor/ambientes/area-piso.js)
+        !apEsPiso(e)
     );
   $("amPlanta").innerHTML =
     `<option value="-1">${pl.length ? "Todas las plantas" : "Lo visible en pantalla"}</option>` +
@@ -315,6 +344,7 @@ function ambRender() {
     partes.push(
       `${r.nuevas} ambiente${r.nuevas === 1 ? "" : "s"} detectado${r.nuevas === 1 ? "" : "s"} de ${r.total} nombre${r.total === 1 ? "" : "s"} escrito${r.total === 1 ? "" : "s"} en el plano`
     );
+    if (r.noCuenta) partes.push(`${r.noCuenta} en «No se cuenta»: ya están dentro del área del piso`);
     if (r.asig)
       partes.push(
         `${r.asig} área${r.asig === 1 ? "" : "s"} que ya estaba${r.asig === 1 ? "" : "n"} marcada${r.asig === 1 ? "" : "s"} tomó su tipo`

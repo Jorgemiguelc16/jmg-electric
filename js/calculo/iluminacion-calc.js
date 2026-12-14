@@ -132,8 +132,12 @@ function lumCalc(PL, c, L) {
       const t = e.lt && lums.get(e.lt);
       return !(t && t.emer);
     }),
+    // Las áreas de los ambientes (no el contorno exterior ni el área del piso, que no son ambientes)
     areas = els
-      .filter(e => e.ar && e.t === "lin" && Array.isArray(e.pts) && e.pts.length >= 6 && e.ar.tp !== "ext")
+      .filter(
+        e =>
+          e.ar && e.t === "lin" && Array.isArray(e.pts) && e.pts.length >= 6 && e.ar.tp !== "ext" && e.ar.piso !== true
+      )
       .map(e => ({ e, a: plAreaPol(e.pts) }))
       .filter(o => o.a > 0);
   // Cada luminaria, en el área más pequeña que la contiene

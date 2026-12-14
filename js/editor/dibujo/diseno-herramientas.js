@@ -359,7 +359,8 @@ function dsOrden(h, n) {
           : "Posición de la línea de cota (arriba o abajo: horizontal; a un lado: vertical)",
     dir: n ? "Dónde va el texto" : "Punta de la flecha",
     ley: "Esquina superior izquierda de la leyenda",
-    cua: "Esquina superior izquierda del cuadro de circuitos"
+    cua: "Esquina superior izquierda del cuadro de circuitos",
+    areaF: "Clic dentro del edificio: se marca el área techada de esa planta"
   };
   return `<b>${DS_HERR[h]}</b> · ${T[h]}${libre} · <span class="pl-k">Esc</span> salir`;
 }
@@ -434,6 +435,7 @@ function dsPunto(p) {
   }
   if (dsEsTub(h)) return dsPuntoTub(p);
   if (h === "areaC" || h === "areaE") return dpAreaClic(p, h === "areaE");
+  if (h === "areaF") return apMarcar(p);
   PLH.pts.push(p);
   const n = PLH.pts.length,
     capa = dsCapaPara(h);

@@ -34,6 +34,16 @@ const CD_ACC = {
     ["abrir", "Abrir DXF", "Abre el plano de arquitectura (DXF)"],
     ["planta", "Encuadrar plantas", "Encuadre con dos esquinas cada planta del edificio (1er piso, 2do piso…)"],
     ["escala", "Comprobar escala", "Designe dos puntos de una medida conocida y escriba cuánto mide"],
+    [
+      "areaF",
+      "Área del piso",
+      "Clic dentro del edificio: el área techada de la planta por la cara interior de sus muros exteriores (Regla 050-110)"
+    ],
+    [
+      "copiar",
+      "Copiar a las otras plantas",
+      "Copia el área del piso al mismo lugar de las plantas que aún no la tienen"
+    ],
     ["capas", "Capas", "Capas del plano de arquitectura y del diseño"]
   ],
   amb: [
@@ -114,6 +124,8 @@ function cdFalta(t, els) {
   return { t, ids: els.map(e => e.id).filter(Boolean), pl: [...por].sort((a, b) => a[0] - b[0]) };
 }
 function edPasosEstado() {
+  // Las áreas del piso de antes quedan marcadas (js/editor/ambientes/area-piso.js)
+  if (EPL && PL_MOD) apMigrar();
   const D = dsD(),
     els = D ? D.els : [],
     E = {},
@@ -126,33 +138,46 @@ function edPasosEstado() {
         f: []
       }
     : { st: "no", d: "Abra el DXF", f: [] };
-  // Ambientes: las áreas marcadas (sin las exteriores) y las que no tienen tipo
-  const areas = els.filter(
-      e => e.t === "lin" && e.ar && e.ar.tp !== "ext" && Array.isArray(e.pts) && e.pts.length >= 6
-    ),
+  // Área del piso de cada planta (js/editor/ambientes/area-piso.js)
+  if (hayPlano) {
+    const RP = apResumen();
+    if (RP.some(r => r.els.length))
+      E.plano.det = `Área del piso: ${RP.map(r => `${r.n} ${r.els.length ? `${fmt(r.m2, 2)} m²` : "—"}`).join(" · ")}`;
+  }
+  /* Ambientes: las áreas marcadas que no son el área del piso (el contorno exterior o un área sin tipo que encierra a
+     otras, js/editor/ambientes/area-piso.js), las que no tienen tipo y las que se suman dos veces */
+  const todas = apAreas(),
+    areas = todas.filter(e => !apEsPiso(e, todas)),
     conTipo = areas.filter(e => e.ar.amb),
-    // Un área sin tipo que encierra a otros ambientes es el área del piso (la techada para la Regla 050-110), no un
-    // ambiente al que le falta su tipo
-    centro = e => {
-      let x = 0,
-        y = 0;
-      const n = e.pts.length / 2;
-      for (let i = 0; i < e.pts.length; i += 2) (x += e.pts[i] / n), (y += e.pts[i + 1] / n);
-      return [x, y];
-    },
-    esPiso = e => areas.some(o => o !== e && plDentro(...centro(o), e.pts) && plAreaPol(o.pts) < plAreaPol(e.pts)),
-    sinTipo = areas.filter(e => !e.ar.amb && !esPiso(e)),
+    sinTipo = areas.filter(e => !e.ar.amb),
+    dobles = hayPlano ? apDobles() : [],
     sims = els.filter(e => e.t === "sim"),
     arts = sims.filter(e => e.k !== "tab" && plArt(e.k)[0]);
-  E.amb = !conTipo.length
-    ? { st: arts.length ? "opc" : "no", d: arts.length ? "Opcional" : "Detecte los ambientes", f: [] }
-    : sinTipo.length
+  if (!conTipo.length && !dobles.length)
+    E.amb = { st: arts.length ? "opc" : "no", d: arts.length ? "Opcional" : "Detecte los ambientes", f: [] };
+  else {
+    const f = [];
+    if (dobles.length) {
+      const F = cdFalta(cdS(dobles.length, "área se suma dos veces", "áreas se suman dos veces"), dobles);
+      F.fix = [
+        "nocontar",
+        "No contarlas",
+        "Las pone en «No se cuenta»: su superficie ya está en el área que las encierra"
+      ];
+      f.push(F);
+    }
+    if (sinTipo.length)
+      f.push(cdFalta(cdS(sinTipo.length, "área sin tipo de ambiente", "áreas sin tipo de ambiente"), sinTipo));
+    E.amb = f.length
       ? {
           st: "av",
-          d: `${sinTipo.length} sin tipo`,
-          f: [cdFalta(cdS(sinTipo.length, "área sin tipo de ambiente", "áreas sin tipo de ambiente"), sinTipo)]
+          d: dobles.length
+            ? `${dobles.length} se suma${dobles.length === 1 ? "" : "n"} dos veces`
+            : `${sinTipo.length} sin tipo`,
+          f
         }
       : { st: "ok", d: cdS(conTipo.length, "ambiente", "ambientes"), f: [] };
+  }
   // Iluminación: el método de los lúmenes de cada ambiente (bajo lo pedido o sin luminarias)
   let R = null;
   try {
@@ -401,7 +426,7 @@ function cdCuerpo(k, e) {
         plN && F.pl.length && !(F.pl.length === 1 && F.pl[0][0] < 0)
           ? `<small>${F.pl.map(([ip, n]) => `${esc(cdPlNom(ip))}: ${n}`).join(" · ")}</small>`
           : "";
-    h += `<div class="pd-falta"><span>${esc(F.t)}${pl}</span>${F.ids.length ? `<button type="button" class="linkbtn" data-cdel="${j}" title="Elige en el plano lo que falta">Elegir</button>` : ""}</div>`;
+    h += `<div class="pd-falta"><span>${esc(F.t)}${pl}</span>${F.fix ? `<button type="button" class="linkbtn" data-cdfix="${j}" title="${esc(F.fix[2])}">${F.fix[1]}</button>` : ""}${F.ids.length ? `<button type="button" class="linkbtn" data-cdel="${j}" title="Elige en el plano lo que falta">Elegir</button>` : ""}</div>`;
   });
   if (e.mas) h += `<p class="pd-det">y ${e.mas} más en «Revisar diseño»</p>`;
   h += `<div class="pd-acc">${CD_ACC[k]
@@ -424,6 +449,11 @@ function cdAccion(a) {
   if (a === "escala" || a === "lcauto" || a === "ctauto" || a === "itauto" || a === "acauto" || a === "tuauto")
     return herr(a);
   if (a === "capas") return capasAbrir();
+  if (a === "areaF") {
+    herr("areaF");
+    return toast("Haga clic dentro del edificio, en la planta: se marca su área techada");
+  }
+  if (a === "copiar") return apCopiar();
   if (a === "detectar") {
     ambAbrir();
     return document.querySelector('#ambDlg [data-am="detectar"]')?.click();
@@ -464,6 +494,12 @@ function cdAccion(a) {
   if (a === "lamina" || a === "expediente") return herr(a);
 }
 $("cdPasos").addEventListener("click", e => {
+  const fx = e.target.closest("[data-cdfix]");
+  if (fx) {
+    const F = CD.faltas[+fx.dataset.cdfix];
+    if (F && F.fix[0] === "nocontar") apNoContar(F.ids);
+    return edVivo();
+  }
   const el = e.target.closest("[data-cdel]");
   if (el) {
     const F = CD.faltas[+el.dataset.cdel];

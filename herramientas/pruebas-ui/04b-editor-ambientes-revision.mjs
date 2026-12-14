@@ -931,6 +931,99 @@ export default ({
     }
   );
   prueba(
+    "Área del piso: un clic la marca, los ambientes de adentro no se cuentan, doble conteo, copiar a otra planta y «¿Qué es esta área?»",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
+      await ev("dpAmbDetectar(-1).then(() => 1)");
+      const A0 = await J("apAreas().map(e => ({ id: e.id, tp: e.ar.tp, m2: dsM2(e) }))");
+      ok(A0.length === 2 && A0.every(a => a.tp === "tech"), "sin área del piso, los ambientes detectados se cuentan");
+      // Un clic dentro del edificio (en la sala): el área techada por la cara interior de los muros exteriores
+      await ev("apMarcarYa(apCentro(apAreas().find(e => e.ar.amb === 'sala'))); 1");
+      const P = await J(
+        "(() => { const p = apAreas().find(e => e.ar.piso); return p && { tp: p.ar.tp, n: p.ar.n, m2: dsM2(p), amb: apAreas().filter(e => !e.ar.piso).map(e => e.ar.tp) }; })()"
+      );
+      const suma = A0.reduce((s, a) => s + a.m2, 0);
+      ok(
+        P && P.tp === "tech" && P.m2 > suma && P.m2 < suma * 1.4,
+        `área del piso techada, mayor que la suma de los ambientes (con los muros interiores): ${P && P.m2.toFixed(2)} m² de ${suma.toFixed(2)} m²`
+      );
+      ok(P && P.amb.every(t => t === "no"), "los ambientes de adentro pasan solos a «No se cuenta»");
+      ok((await J("apDobles().length")) === 0, "nada se suma dos veces");
+      ok(
+        (await J("ilCalc().areas.length")) === 2,
+        "el cálculo de iluminación no toma el área del piso como un ambiente sin tipo"
+      );
+      // Detectar otra vez con el área del piso marcada: los ambientes se crean y no se cuentan
+      await ev(
+        "(() => { DS_SEL.clear(); const D = dsD(); for (let i = D.els.length - 1; i >= 0; i--) if (D.els[i].ar && !D.els[i].ar.piso) D.els.splice(i, 1); edCambio(); return 1; })()"
+      );
+      const R = JSON.parse(await ev("dpAmbDetectar(-1).then(r => JSON.stringify(r))"));
+      ok(
+        R.nuevas === 2 && R.noCuenta === 2 && !R.varias.length,
+        `detectar con el área del piso ya marcada: 2 ambientes nuevos, los 2 en «No se cuenta» (${JSON.stringify(R)})`
+      );
+      // Doble conteo: un ambiente que vuelve a contarse
+      await ev("apAreas().find(e => e.ar.amb === 'sala').ar.tp = 'tech'; edCambio(); 1");
+      ok((await J("apDobles().length")) === 1, "un ambiente contado dentro del área del piso se suma dos veces");
+      ok(
+        await J("dsVerificar().some(o => o.nocontar && /se suma dos veces/.test(o.t))"),
+        "la revisión lo avisa con «No contarlas»"
+      );
+      await ev("edVivo(); 1");
+      ok(
+        /se suma dos veces/.test(await ev("$('cdPasos').textContent")) &&
+          (await J("!!document.querySelector('#cdPasos [data-cdfix]')")),
+        "el paso Ambientes también lo avisa, con su botón"
+      );
+      await clic("#cdPasos [data-cdfix]");
+      ok((await J("apDobles().length")) === 0, "«No contarlas» lo deja en «No se cuenta»");
+      // ¿Qué es esta área?: el área del piso no muestra el tipo de ambiente; un ambiente sí
+      await ev("DS_SEL.clear(); DS_SEL.add(apAreas().find(e => e.ar.piso).id); edProps(); 1");
+      ok(
+        (await ev("$('edPropC').querySelector('[data-dsp=\"arrol\"]').value")) === "piso" &&
+          !(await J("!!$('edPropC').querySelector('[data-dsa=\"ambtipo\"]')")),
+        "el área del piso: «Área techada del piso», sin tipo de ambiente"
+      );
+      await ev(
+        "(() => { DS_SEL.clear(); DS_SEL.add(apAreas().find(e => e.ar.amb === 'sala').id); edProps(); const s = $('edPropC').querySelector('[data-dsp=\"arrol\"]'); s.value = 'ambS'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(
+        (await J("apAreas().find(e => e.ar.amb === 'sala').ar")).tp === "tech" &&
+          /se sumaría dos veces/.test(await ev("$('edPropC').textContent")),
+        "un ambiente que se suma dentro del área del piso: la ficha advierte el doble conteo"
+      );
+      await ev(
+        "(() => { const s = $('edPropC').querySelector('[data-dsp=\"arrol\"]'); s.value = 'amb'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok((await J("apAreas().find(e => e.ar.amb === 'sala').ar.tp")) === "no", "y vuelve a «Ambiente (no se suma)»");
+      // Se guarda la marca del área del piso
+      ok(
+        await J("disValido(JSON.parse(JSON.stringify(dsD()))).els.some(e => e.ar && e.ar.piso === true)"),
+        "la marca del área del piso se conserva al guardar y abrir"
+      );
+      // Copiar a otra planta: dos plantas con su punto base
+      const C = await J(`(() => {
+    const p = apAreas().find(e => e.ar.piso), b = dsBBox(p), w = b[2] - b[0] + 10 / EPL.f, m = 2 / EPL.f;
+    EPL.plantas = [{ n: "1er piso", x0: b[0] - m, y0: b[1] - m, x1: b[2] + m, y1: b[3] + m, bx: b[0], by: b[1] },
+      { n: "2do piso", x0: b[0] - m + w, y0: b[1] - m, x1: b[2] + m + w, y1: b[3] + m, bx: b[0] + w, by: b[1] }];
+    plPreparar();
+    apCopiar(p);
+    const q = apAreas().filter(e => e.ar.piso);
+    return { n: q.length, nom: q.map(e => e.ar.n), dx: +((dsBBox(q[1])[0] - b[0]) / w).toFixed(3), m2: q.map(e => +dsM2(e).toFixed(2)) };
+  })()`);
+      ok(
+        C.n === 2 && C.dx === 1 && C.m2[0] === C.m2[1] && /2do piso/.test(C.nom[1]),
+        `«Copiar a las otras plantas»: la misma área en el mismo lugar del 2do piso (${JSON.stringify(C)})`
+      );
+      await clic('[data-ed="cancelar"]');
+      await ev(
+        "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
+      );
+    }
+  );
+  prueba(
     "Pasos del diseño: el panel dice qué falta y en qué planta, lo elige en el plano y abre la ventana que lo resuelve",
     async ok => {
       await ejemplo("uni");

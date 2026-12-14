@@ -221,6 +221,7 @@ const ED_CMD = {
   MET: ["metrado", "Metrado del diseño"],
   AA: ["areaC", "Área de un ambiente (clic adentro)"],
   AX: ["areaE", "Contorno exterior del piso (clic adentro)"],
+  AF: ["areaF", "Área techada del piso (clic dentro del edificio)"],
   APU: ["areaP", "Área por puntos"],
   ARE: ["areaR", "Área rectangular"],
   DC: ["calc", "Datos para el cálculo"],
