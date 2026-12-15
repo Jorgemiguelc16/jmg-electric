@@ -233,6 +233,47 @@ mal += require("./pruebas-calc-plano.js")(ctx);
       "✔ Puesta a tierra: seis tipos de electrodo, mínimos de la Regla 060-702 y ρ del cobre por temperatura"
     );
 }
+/* Revisión del motor contra el CNE (2026-12-15): segunda cocina eléctrica (Anexo B, nota de la 050-200), diferenciales
+   de más de 100 A (150-400(7) y (8)), conductor de protección no mayor que las fases (060-814(1)) y tubo metálico del
+   conductor de puesta a tierra de 10 mm² o menos (060-806(3)) */
+{
+  const K = t => vm.runInContext(t, ctx),
+    md = (ps, multi) => K("mdVivienda")({ area: 90, ...K("cargasMD")(ps.map(p => ({ tipo: "cocina", p }))) }, multi).MD,
+    f = [],
+    vale = (ok, t) => ok || f.push(t);
+  // Básica 2500 (departamento: 1500 + 1000) + 6000 + 25 % de las demás; la de 1500 W o menos no suma
+  vale(md([6000], false) === 8500, "una cocina");
+  vale(md([6000, 6000], false) === 10000, "dos cocinas de 6 kW: 10 000 W");
+  vale(md([8000, 8000], true) === 10500, "departamento con dos cocinas de 8 kW: 10 500 W");
+  vale(md([3000, 14000], false) === 2500 + 6800 + 750, "la mayor es la primera");
+  vale(md([6000, 1500], false) === 8500, "la segunda de 1500 W");
+  const c = K("ctx")(casos.find(x => x.id === "C1").p),
+    q = (i, k) =>
+      K("circuito")(
+        { tab: "T", id: "C-" + k, desc: "", tipo: "Otra", n: 1, P: (i / 1.25) * 198 * 0.99, L: 5, fases: 1 },
+        c,
+        0.5,
+        0
+      ),
+    ids = (is, gen) => {
+      const cs = is.map(q);
+      K("asignarID")(cs, { ...c, idMode: "grupo" }, gen);
+      return cs.map(x => `${x.idName} ${x.idRat}`).join();
+    };
+  vale(ids([40, 32, 32], 63) === "ID-1 125,ID-1 125,ID-1 125", `grupo de 104 A: ${ids([40, 32, 32], 63)}`);
+  vale(ids([50, 50, 40], 63) === "ID-1 100,ID-1 100,ID-2 40", `grupo de 140 A, se reparte: ${ids([50, 50, 40], 63)}`);
+  vale(ids([40], 160) === "ID-1 160", `cabecera con general de 160 A: ${ids([40], 160)}`);
+  const s32 = q(32, 1);
+  vale(s32.St <= s32.S && K("tierraPara")(32, 4) === 4 && K("tierraPara")(32, 10) === 6, "conductor de protección");
+  vale(/metálica/.test(K("ptTubo")(10)) && /PVC/.test(K("ptTubo")(16)), "tubo del conductor de puesta a tierra");
+  if (f.length) {
+    mal++;
+    console.log("✘ Revisión del motor: " + f.join("; "));
+  } else
+    console.log(
+      "✔ Segunda cocina (Anexo B 050-200), diferenciales de más de 100 A, protección ≤ fase (060-814) y tubo metálico (060-806(3))"
+    );
+}
 /* Metrado (Norma Técnica de Metrados, OE.5): el tablero general del edificio en OE.5.2.6 y una luminaria por salida
    de alumbrado en OE.5.5.1 */
 {

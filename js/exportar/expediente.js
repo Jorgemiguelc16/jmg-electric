@@ -773,7 +773,7 @@ function expediente(r, estilo = "formal", lamsDis = []) {
       <dt>Factores de corrección</dt><dd>${mx(`${sb("F", "c")} = ${sb("F", "t")} × ${sb("F", "a")} = ${fmt(c.ft, 2)} × ${fmt(fa, 2)} = ${fmt(fcx, 2)}`)} <span class="ex-dn">${sb("F", "t")}: temperatura ${c.temp} °C, Tabla 5A · ${sb("F", "a")}: ${alim ? "un circuito en su tubería" : "circuitos agrupados en la tubería, Tabla 5C"}</span></dd>
       <dt>Conductor</dt><dd>${mi("S")} = <b>${x.S} mm²</b> · ${mx(`${sb("I", "z")} · ${sb("F", "c")} = ${fmt(x.Iz, 1)} × ${fmt(fcx, 2)} = ${fmt(x.Izc, 1)} A ≥ ${sb("I", "n")} = ${x.itm ?? "—"} A`)} <span class="ex-dn">${sb("I", "z")}: Tabla 2, método ${c.met}, ${c.aisl === "pvc" ? "PVC 70 °C" : "XLPE 90 °C"}</span></dd>
       <dt>Caída de tensión</dt><dd>${mx(`Δ${mi("V")} = ${fr(`${K} × ${c.rho} × ${fmt(x.L, 1)} × ${fmt(x.I, 2)}`, x.S)} = ${fmt(x.dV, 2)} V`)} → <b>${fmt(x.dVp, 2)} %</b> ≤ ${lim} % · acumulada <b>${fmt(acum, 2)} %</b> ≤ ${limT} %</dd>
-      <dt>Protección y tubo</dt><dd>Conductor de protección ${x.St} mm² (Tabla 16) · tubería ${tub(x.tubo)}</dd>
+      <dt>Protección y tubo</dt><dd>Conductor de protección ${x.St} mm² (Tabla 16 y Regla 060-814) · tubería ${tub(x.tubo)}</dd>
       <dt>Resultado</dt><dd>${pill(x.ok, "Cumple", "Revisar")}</dd></dl></div>`;
   }
 }

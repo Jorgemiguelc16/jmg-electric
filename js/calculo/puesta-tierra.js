@@ -281,6 +281,8 @@ function ptRevisar(p, amp, Sel) {
 // Separación mínima entre electrodos (060-702(6)): 2 m o su longitud, la mayor (criterio del lado seguro)
 const ptSep = p => (p.tipo ? p.sep : Math.max(2, p.Lv));
 const ptSepTxt = p => fmt(ptSep(p), Number.isInteger(ptSep(p)) ? 0 : 2);
+// Tubo del conductor de puesta a tierra: metálico si es de 10 mm² o menos (Regla 060-806(3)); si no, PVC (criterio)
+const ptTubo = Sel => (Sel <= 10 ? "Tubería metálica eléctrica (EMT)" : "Tubo PVC");
 /* Materiales del electrodo (los tipos distintos de la varilla vertical), para el metrado y la lámina IE-03:
    [[cantidad, unidad, descripción, nombre corto]…]. Zanja de 0.40 m de ancho: criterio */
 const PT_ZANJA = 0.4;
@@ -331,6 +333,6 @@ function ptMateriales(r) {
     ]);
   if (trat) M.push([n, "Glb.", "Tratamiento del suelo (bentonita o gel)", "Tratamiento"]);
   M.push([n, "Und.", "Caja de registro de concreto con tapa", "Caja"]);
-  if (pz.pvc) M.push([pz.pvc, "m", "Tubo de protección del conductor", "Tubo"]);
+  if (pz.pvc) M.push([pz.pvc, "m", `${ptTubo(r.Selec)} de protección del conductor`, "Tubo"]);
   return M.filter(m => m[0] > 0);
 }

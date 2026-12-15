@@ -41,7 +41,7 @@ function herr() {
       ["Interruptor termomagnético", it ? `${nc}×${it} A` : "—"],
       ["Sección mínima de cobre", k >= 0 ? `${SECC[k]} mm²` : "Mayor de 120 mm²"],
       ["Ampacidad corregida", k >= 0 ? `${fmt(tab[k] * ft * fa, 1)} A (factor ${fmt(ft * fa, 2)})` : "—"],
-      ["Conductor de protección (Tabla 16)", it ? `${tierraPara(it)} mm²` : "—"]
+      ["Conductor de protección (Tabla 16)", it ? `${tierraPara(it, SECC[k])} mm²` : "—"]
     ]);
   }
   // 3. Motor
@@ -67,7 +67,7 @@ function herr() {
       [
         "Conductor de cobre",
         k >= 0
-          ? `${nc}-1×${SECC[k]} mm²${c.desig ? " " + c.desig : ""} + ${tierraPara(it)} mm² (T)`
+          ? `${nc}-1×${SECC[k]} mm²${c.desig ? " " + c.desig : ""} + ${tierraPara(it, SECC[k])} mm² (T)`
           : "Mayor de 120 mm²"
       ],
       ["Caída de tensión", k >= 0 ? `${fmt(((s.K * c.rho * L * In) / SECC[k] / s.V) * 100, 2)} %` : "—"]

@@ -3,7 +3,8 @@
    interruptor y la sección por capacidad de corriente (Tabla 2 con los factores 5A y 5C) y por caída de tensión
    (Regla 050-102), con la sección elegida en el cuadro de conductores. alimentador() y circuito() arman cada tramo;
    asignarID() agrupa los diferenciales (Regla 150-400). Parte del motor de js/calculo/calculo.js. */
-const tierraPara = itm => (T16.find(([a]) => itm <= a) || [0, 25])[1];
+// Conductor de protección: Tabla 16 según el interruptor, sin pasar de la sección de las fases (Regla 060-814(1))
+const tierraPara = (itm, S = Infinity) => Math.min((T16.find(([a]) => itm <= a) || [0, 25])[1], S);
 const tierraElectrodo = amp => T17.find(([a]) => amp <= a)[1];
 /* Poder de corte: el menor nivel de la lista que cubre la Icc, y no menor que el mínimo comercial elegido (criterio
    del proyectista: en el mercado peruano los ITM usuales son de 4.5, 6 o 10 kA) */
@@ -82,7 +83,7 @@ function alimentador(desc, P, sk, L, dvUp, dvSel, c, extra = {}) {
     Sfix: SFX["A·" + desc]
   });
   Object.assign(r, { desc, P, sk, s, I, L, dvUp, dvAc: dvUp + r.dVp }, extra);
-  r.St = tierraPara(r.itm || 400);
+  r.St = tierraPara(r.itm || 400, r.S);
   r.tubo = tuboPara(r.S, r.St, s.n);
   r.ok = !r.fail && !r.bajoMin && r.itm !== null && r.Izc >= r.itm && r.dvAc <= DV_ALIM + 1e-9;
   return r;
@@ -129,7 +130,7 @@ function circuito({ tab, id, desc, tipo, n, P, L, fases, skTri, coc = 0 }, c, dv
     curva: motor ? "D" : "C",
     key: `${tab}·${id}`
   });
-  r.St = tierraPara(r.itm || 400);
+  r.St = tierraPara(r.itm || 400, r.S);
   r.tubo = tuboPara(r.S, r.St, f3 ? 3 : 2);
   /* Arranque de motores: la corriente de arranque (kArr veces la nominal, arranque directo) no debe alcanzar el
      disparo magnético mínimo de la curva del ITM (IEC 60898-1). La caída de tensión en el arranque se estima con
@@ -163,12 +164,14 @@ function itmGeneral(f, viv) {
    todos o, con el parámetro «AC», tipo A solo si el diferencial protege alguna carga marcada «con electrónica»
    (inverter, variador, inducción, cargador): criterio de ingeniería según IEC 60364-5-53 e IEC 62423, porque esas
    cargas producen corrientes de fuga con componente continua que un tipo AC puede no detectar. */
+// Corriente nominal del diferencial para una corriente dada; si ninguno alcanza, el mayor de la lista
+const ratID = need => ID_RAT.find(x => x >= need - 1e-9) ?? ID_RAT[ID_RAT.length - 1];
 const tipoID = (grp, c) => (c.idTipo === "A" || grp.some(q => q.elec) ? "A" : "AC");
 function asignarID(cs, c, gen = 0) {
   if (c.idMode === "circuito") {
     cs.forEach(q => {
       q.idName = "ID";
-      q.idRat = ID_RAT.find(x => x >= (q.itm || 0)) ?? 100;
+      q.idRat = ratID(q.itm || 0);
       q.idTipo = tipoID([q], c);
     });
     return;
@@ -189,7 +192,19 @@ function asignarID(cs, c, gen = 0) {
   });
   const grupos = [];
   orden.forEach(k => {
-    for (let i = 0; i < por[k].length; i += 3) grupos.push(por[k].slice(i, i + 3));
+    // De a tres como máximo (150-400(8)), y menos si juntos pasan del mayor diferencial modular (criterio)
+    let gr = null,
+      I = 0;
+    por[k].forEach(q => {
+      const i = q.Id || q.I || 0;
+      if (!gr || gr.length === 3 || I + i > ID_MOD) {
+        gr = [];
+        grupos.push(gr);
+        I = 0;
+      }
+      gr.push(q);
+      I += i;
+    });
   });
   // Numerados en el orden de su primer circuito, para que se lean ID-1, ID-2… de izquierda a derecha
   grupos.sort((p, q) => cs.indexOf(p[0]) - cs.indexOf(q[0]));
@@ -206,7 +221,7 @@ function asignarID(cs, c, gen = 0) {
         grp.reduce((s, q) => s + (q.Id || q.I), 0),
         unico ? gen || 0 : 0
       ),
-      rat = ID_RAT.find(x => x >= need) ?? 100;
+      rat = ratID(need);
     const tp = tipoID(grp, c);
     grp.forEach(q => {
       q.idName = "ID-" + g;

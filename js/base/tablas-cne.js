@@ -100,7 +100,10 @@ const TA2_06 = [
   ["CH", "Arcilla inorgánica de alta plasticidad", 10, 55]
 ];
 const ITM = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320, 400];
-const ID_RAT = [25, 40, 63, 80, 100];
+/* Corrientes nominales de los interruptores diferenciales (A). Hasta ID_MOD son modulares (IEC 61008); las mayores, un
+   bloque diferencial acoplado a un interruptor en caja moldeada. Son valores comerciales, no del CNE */
+const ID_RAT = [25, 40, 63, 80, 100, 125, 160, 200, 250, 400];
+const ID_MOD = 125;
 const PDC = [3, 4.5, 6, 10, 15, 20, 25, 36, 50];
 const OD = {
   1.5: 3.0,

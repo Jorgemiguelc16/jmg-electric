@@ -113,6 +113,24 @@ function alertas(r) {
   // Otros tipos de electrodo: su revisión completa (js/calculo/puesta-tierra.js)
   if (r.pat.tipo) ptRevisar(r.pat, r.alims[0].Izc, r.Selec).forEach(x => A.push(x));
   else alertasVarilla(r, A);
+  if (r.Selec <= 10)
+    A.push([
+      true,
+      "060-806(3)",
+      `Conductor de puesta a tierra de ${r.Selec} mm² (10 mm² o menos) en tubería metálica, como figura en el metrado y en la lámina IE-03.`
+    ]);
+  // Diferenciales mayores que los modulares (Regla 150-400(7) y (8))
+  const idG = [
+    ...new Map(
+      r.circ.filter(q => q.idRat > ID_MOD).map(q => [`${q.tab} ${q.idName === "ID" ? q.id : q.idName}`, q.idRat])
+    )
+  ];
+  if (idG.length)
+    A.push([
+      "warn",
+      "150-400(7)",
+      `Diferencial ${idG.map(([n, a]) => `${n}: ${a} A`).join("; ")}. Pasa de los ${ID_MOD} A de los modulares: use un bloque diferencial acoplado a un interruptor en caja moldeada, o reparta las cargas en más circuitos.`
+    ]);
   if (r.bal && !(PD && (PD.md || PD.circ.size))) {
     const b = r.bal;
     A.push([

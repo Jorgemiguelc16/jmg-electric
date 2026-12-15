@@ -366,7 +366,8 @@ const HLP = {
   pzTierra: "Criterio del proyectista. Tierra negra cernida para el relleno compactado, por pozo.",
   pzCond:
     "Criterio del proyectista. Conductor desnudo de cobre del primer pozo al tablero; cada varilla adicional suma 3 m para unirla.",
-  pzPvc: "Criterio del proyectista. Tubo PVC que protege el conductor de puesta a tierra entre el pozo y el tablero.",
+  pzPvc:
+    "Criterio del proyectista. Longitud del tubo que protege el conductor de puesta a tierra entre el pozo y el tablero. Con un conductor de 10 mm² o menos es de tubería metálica (Regla 060-806(3)); con uno mayor, de PVC.",
   bmConc:
     "Dato de la concesionaria. Nombre de la concesionaria cuyas medidas se usan en el banco de medidores (lámina IE-05); se rotula como fuente de las medidas.",
   bmLrmA: "Dato de la concesionaria. Ancho de la caja de medidor monofásico (LRM) de la concesionaria.",

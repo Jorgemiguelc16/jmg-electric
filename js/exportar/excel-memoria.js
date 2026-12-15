@@ -318,8 +318,8 @@ function excelMemoria(X) {
       );
       const rC = mr(
         "Cocina eléctrica",
-        "6 000 W + 40 % del exceso sobre 12 kW",
-        F(`SUMIFS(${P},${T},"Cocina eléctrica")`, md.coc),
+        "6 000 W + 40 % del exceso sobre 12 kW (la mayor; las demás, con las otras cargas)",
+        F(`SUMPRODUCT(MAX((${T}="Cocina eléctrica")*${P}))`, md.coc),
         F(`IF(I${m}>0,6000+0.4*MAX(0,I${m}-12000),0)`, md.mdCoc)
       );
       mr(
@@ -332,7 +332,10 @@ function excelMemoria(X) {
       mr(
         "Otras cargas mayores de 1 500 W",
         "25 % si existe cocina; si no, 100 % hasta 6 kW + 25 % del exceso",
-        F(`SUMIFS(${P},${T},"Otra carga",${P},">1500")+SUMIFS(${P},${T},"Motor",${P},">1500")`, md.otras),
+        F(
+          `SUMIFS(${P},${T},"Otra carga",${P},">1500")+SUMIFS(${P},${T},"Motor",${P},">1500")+MAX(0,SUMIFS(${P},${T},"Cocina eléctrica",${P},">1500")-$I$${rC})`,
+          md.otras
+        ),
         F(`IF($I$${rC}>0,0.25*I${m},MIN(I${m},6000)+0.25*MAX(0,I${m}-6000))`, md.mdOtras)
       );
       if (md.libre > 0)

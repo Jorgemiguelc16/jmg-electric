@@ -317,7 +317,7 @@ function metrado(r) {
       `Pozo de puesta a tierra con varilla de ${varillaDe(p).n} de ${fmt(p.Lv, 2)} m × ${PULG[p.dv] || fmt(p.dv * 1000, 1) + " mm"}, conector de bronce tipo Anderson, caja de registro de concreto${pz.tapa ? ` con tapa de ${fmt(pz.tapa, 2)} × ${fmt(pz.tapa, 2)} × ${fmt(pz.tapaE, 2)} m` : " con tapa"}${pz.tierra ? `, relleno de ${fmt(pz.tierra, 1)} m³ de tierra negra cernida` : ""}${trat} y conductor desnudo de cobre de ${r.Selec} mm² al tablero`,
       "Und.",
       p.nVar,
-      `Regla 060-702. Conductor: ${Math.ceil(pz.cond + 3 * (p.nVar - 1))} m en total (${fmt(pz.cond, 0)} m al tablero${p.nVar > 1 ? ` + 3 m por cada varilla adicional` : ""})${pz.pvc ? `; tubo PVC de protección: ${fmt(pz.pvc, 0)} m` : ""}. Materiales por pozo, criterio de diseño`
+      `Regla 060-702. Conductor: ${Math.ceil(pz.cond + 3 * (p.nVar - 1))} m en total (${fmt(pz.cond, 0)} m al tablero${p.nVar > 1 ? ` + 3 m por cada varilla adicional` : ""})${pz.pvc ? `; ${ptTubo(r.Selec).replace(/^T/, "t")} de protección: ${fmt(pz.pvc, 0)} m` : ""}. Materiales por pozo, criterio de diseño`
     );
   /* Artefactos (OE.5.5): una luminaria por salida de alumbrado y, en los circuitos de emergencia dibujados en el plano,
      un equipo autónomo por salida. Tipo, potencia y lúmenes, según el cálculo de iluminación (EM.010, Art. 6) */

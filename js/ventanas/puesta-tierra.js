@@ -121,7 +121,7 @@ function ptCalc() {
     `<h3>Revisión con el CNE</h3><ul>${rev.map(([e, g, x]) => `<li class="${PT_EST[e][0]}"><b>${esc(g)}</b> ${esc(x)}</li>`).join("")}${
       // 060-806(3): el conductor de puesta a tierra de 10 mm² o menos, con protección metálica
       r.Selec <= 10
-        ? `<li class="av"><b>060-806(3)</b> El conductor de puesta a tierra de ${r.Selec} mm² (10 mm² o menos) va en tubería metálica o en cable armado.</li>`
+        ? `<li class="ok"><b>060-806(3)</b> El conductor de puesta a tierra de ${r.Selec} mm² (10 mm² o menos) va en tubería metálica: así sale en el metrado y en la IE-03.</li>`
         : ""
     }</ul><p class="pt-d">La resistencia sale de ${t === "mal" ? "la fórmula de Sverak (IEEE Std 80)" : "las fórmulas de Dwight (IEEE Std 142)"}: es criterio, el CNE no da fórmulas. Confírmela midiendo en obra.</p>`;
   const bien = v => `<td class="n">${v}</td>`;

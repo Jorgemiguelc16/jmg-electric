@@ -4,15 +4,23 @@
    la vivienda). Parte del motor de js/calculo/calculo.js. */
 // Cargas especiales sumadas por tipo para la máxima demanda (Reglas 050-200(1)(a) y 050-202(1)(a)): cocinas,
 // calentadores y aire acondicionado; en «otras» solo las cargas y motores mayores de 1500 W. cal15: los calentadores
-// mayores de 1500 W, que en los departamentos son «otras cargas» (Regla 050-202(1)(a)(vi))
+// mayores de 1500 W, que en los departamentos son «otras cargas» (Regla 050-202(1)(a)(vi)).
+// Con más de una cocina eléctrica, la primera va con (iv) y las demás son «otras cargas» (vi) (Anexo B, nota de la
+// 050-200): coc es la mayor (criterio: la norma no dice cuál es la primera) y las otras mayores de 1500 W van en «otras»
 function cargasMD(list) {
-  const sum = t => list.filter(x => x.tipo === t).reduce((s, x) => s + x.p, 0);
+  const sum = t => list.filter(x => x.tipo === t).reduce((s, x) => s + x.p, 0),
+    cocs = list
+      .filter(x => x.tipo === "cocina")
+      .map(x => x.p)
+      .sort((a, b) => b - a),
+    cocOtras = cocs.slice(1).reduce((s, p) => s + (p > 1500 ? p : 0), 0);
   return {
-    coc: sum("cocina"),
+    coc: cocs[0] || 0,
     cal: sum("calentador"),
     cal15: list.filter(x => x.tipo === "calentador" && x.p > 1500).reduce((s, x) => s + x.p, 0),
     aire: sum("aire"),
-    otras: list.filter(x => (x.tipo === "otra" || x.tipo === "motor") && x.p > 1500).reduce((s, x) => s + x.p, 0)
+    otras:
+      cocOtras + list.filter(x => (x.tipo === "otra" || x.tipo === "motor") && x.p > 1500).reduce((s, x) => s + x.p, 0)
   };
 }
 /* 050-200(1)(a) y 050-202(1)(a). Los calentadores de agua van al 100 % solo en la vivienda unifamiliar

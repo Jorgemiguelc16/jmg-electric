@@ -271,10 +271,10 @@ function cardDemanda(r) {
     html += `<section class="card"><h2><span><span class="num"></span>Máxima demanda de la vivienda</span><span class="ref">050-110 · 050-200</span></h2><div class="tbl-wrap"><table>
       <thead><tr><th class="t">Concepto</th><th class="t">Criterio</th><th>Instalada (W)</th><th>Demanda (W)</th></tr></thead><tbody>
       <tr><td class="t">Carga básica · ${fmt(r.area, 1)} m² de vivienda</td><td class="t">Primeros 90 m² y cada 90 m² adicionales</td><td>—</td><td>${fmt(m.basica, 0)}</td></tr>
-      <tr><td class="t">Cocina eléctrica</td><td class="t">Valor fijo y exceso sobre 12 kW</td><td>${fmt(m.coc, 0)}</td><td>${fmt(m.mdCoc, 0)}</td></tr>
+      <tr><td class="t">Cocina eléctrica</td><td class="t">Valor fijo y exceso sobre 12 kW (la mayor, si hay varias)</td><td>${fmt(m.coc, 0)}</td><td>${fmt(m.mdCoc, 0)}</td></tr>
       <tr><td class="t">Calentadores de agua / duchas</td><td class="t">Al 100 %</td><td>${fmt(m.cal, 0)}</td><td>${fmt(m.cal, 0)}</td></tr>
       <tr><td class="t">Aire acondicionado</td><td class="t">Al 100 %</td><td>${fmt(m.aire, 0)}</td><td>${fmt(m.aire, 0)}</td></tr>
-      <tr><td class="t">Otras cargas mayores de 1 500 W</td><td class="t">${m.coc > 0 ? "Al 25 % (existe cocina)" : "Al 100 % hasta 6 kW y 25 % del exceso"}</td><td>${fmt(m.otras, 0)}</td><td>${fmt(m.mdOtras, 0)}</td></tr>
+      <tr><td class="t">Otras cargas mayores de 1 500 W</td><td class="t">${m.coc > 0 ? "Al 25 % (existe cocina); incluye las demás cocinas" : "Al 100 % hasta 6 kW y 25 % del exceso"}</td><td>${fmt(m.otras, 0)}</td><td>${fmt(m.mdOtras, 0)}</td></tr>
       ${r.md.libre > 0 ? `<tr><td class="t">Áreas libres no techadas · ${fmt(r.c.aLib, 1)} m² × ${fmt(r.c.wLib, 1)} W/m²</td><td class="t">Criterio del proyectista (no indicado en el CNE) · al 100 %</td><td>${fmt(r.md.libre, 0)}</td><td>${fmt(r.md.libre, 0)}</td></tr>` : ""}<tr class="total"><td class="t" colspan="3">Máxima demanda</td><td>${fmt(m.MD, 0)}</td></tr></tbody></table></div></section>`;
     const PT = r.PS.filter(p => p.md);
     if (PT.length)

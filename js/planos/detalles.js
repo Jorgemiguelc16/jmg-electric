@@ -186,7 +186,7 @@ function detallePozo(r, o, px, y0, pw) {
     yR0 = yG + cab * k,
     yR1 = yR0 + p.Lv * k;
   /* Corte del pozo, dibujado con detalle (solo líneas, rectángulos, círculos, elipses y polígonos, que el DXF
-     conserva): terreno natural achurado a los costados, caja de registro de concreto con su tapa, tubo PVC que entra
+     conserva): terreno natural achurado a los costados, caja de registro de concreto con su tapa, tubo que entra
      por su pared, hoyo con el relleno de tierra cernida y las capas del tratamiento, varilla de cobre con su punta y
      conector tipo Anderson; a la derecha, la conexión ampliada (A conductor, B conector, C electrodo) */
   const CON = "#c9ced5",
@@ -340,7 +340,13 @@ function detallePozo(r, o, px, y0, pw) {
         `Tapa de concreto de ${fmt(pz.tapa, 2)} × ${fmt(pz.tapa, 2)} × ${fmt(pz.tapaE, 2)} m para la caja de registro`,
         "Tapa"
       ],
-      [8, pz.pvc, "m", "Tubo PVC de protección del conductor", "Tubo PVC"]
+      [
+        8,
+        pz.pvc,
+        "m",
+        `${ptTubo(r.Selec)} de protección del conductor${r.Selec <= 10 ? " (Regla 060-806(3))" : ""}`,
+        r.Selec <= 10 ? "Tubo metálico" : "Tubo PVC"
+      ]
     ].filter(m => m[1] > 0);
   const balon = (n, bx, by, tx, ty) => {
     if (!M.some(m => m[0] === n)) return;
