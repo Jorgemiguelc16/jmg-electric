@@ -23,6 +23,7 @@ const DS_SIS = {
   tom: { capa: "E-TOMACORRIENTES", col: "#c62828", n: "Tomacorrientes" },
   fza: { capa: "E-FUERZA", col: "#7b1fa2", n: "Cargas especiales" },
   com: { capa: "E-COMUNICACIONES", col: "#00838f", n: "Comunicaciones" },
+  seg: { capa: "E-SEGURIDAD", col: "#ad1457", n: "Seguridad y alarma contra incendio" },
   can: { capa: "E-CANALIZACION", col: "#546e7a", n: "Canalización" },
   tab: { capa: "E-TABLEROS", col: "#14304f", n: "Tableros" },
   tie: { capa: "E-TIERRA", col: "#2e7d32", n: "Puesta a tierra" },
@@ -41,7 +42,9 @@ const DS_SIS = {
    llegada del tomacorriente o la barra del braquete; «abajo», el lado largo del tablero; «arriba», la llegada de los
    tomacorrientes en forma general). let: la letra o el número del tipo (abajo a la derecha, 09-93-13) se puede
    mover. Las letras A y F de las salidas de aire acondicionado y de fuerza son de las que la norma deja definir en
-   la leyenda del plano. */
+   la leyenda del plano. Los equipos modernos (cámaras, alarmas, redes, automatización, cargador de vehículo eléctrico)
+   llevan el símbolo de la norma donde lo hay; los demás, «criterio», con sus iniciales explicadas en la leyenda
+   (js/planos/simbolos-equipos.js). */
 const DS_GRUPOS = [
   "Iluminación",
   "Interruptores",
@@ -50,7 +53,10 @@ const DS_GRUPOS = [
   "Pulsadores y control",
   "Tableros y medición",
   "Cajas y canalización",
-  "Otros equipos"
+  "Otros equipos",
+  "Cámaras y seguridad",
+  "Detección de incendio",
+  "Energía y automatización"
 ];
 const DS_CAT = Object.fromEntries(
   [
@@ -109,8 +115,11 @@ const DS_CAT = Object.fromEntries(
     ["conmInt", "Conmutador intermedio", "09-93-36", "alu", 1, "hInt"],
     ["grad", "Interruptor graduador", "09-93-37", "alu", 1, "hInt"],
     ["jal", "Interruptor unipolar con jalador", "09-93-38", "alu", 1, "hInt"],
+    ["intW", "Interruptor inteligente (Wi-Fi)", "09-93-30 · letra W", "alu", 1, "hInt", null, null, "izq", true],
+    ["sPres", "Sensor de presencia en techo (alumbrado)", "07-74-02 · SP", "alu", 1, null],
     ["toma", "Tomacorriente monofásico puesto a tierra", "09-93-17", "tom", 2, "hToma", "tg_p", "VA", "izq", true],
     ["toma1", "Tomacorriente monofásico", "09-93-13", "tom", 2, "hToma", "tg_p", "VA", "izq"],
+    ["tomaUSB", "Tomacorriente con puertos USB", "09-93-13 · USB", "tom", 2, "hToma", "tg_p", "VA", "izq", true],
     ["toma3", "Tomacorriente trifásico", "09-93-15", "tom", 2, "hToma", null, "VA", "izq"],
     ["tomaPA", "Tomacorriente monofásico a prueba de agua", "09-93-19", "tom", 2, "hToma", "tg_p", "VA", "izq", true],
     ["tomaPiso", "Tomacorriente monofásico en el piso", "09-93-14", "tom", 2, null, "tg_p", "VA"],
@@ -184,6 +193,10 @@ const DS_CAT = Object.fromEntries(
       true
     ],
     ["telTX", "Tomacorriente de télex (TX)", "09-93-27", "com", 3, "hToma", null, null, "arriba", true],
+    ["telD", "Tomacorriente de datos (RJ45)", "09-93-27 · letra D", "com", 3, "hToma", null, null, "arriba", true],
+    ["parl", "Altoparlante (parlante)", "09-93-27", "com", 3, null],
+    ["wifi", "Punto de acceso Wi-Fi", "criterio", "com", 3, null],
+    ["rack", "Gabinete de comunicaciones (router, switch)", "criterio", "com", 3, "hTab", null, "W", "abajo"],
     ["itc", "Interfono, intercomunicador", "09-93-73", "com", 3, "hInt", null, null, "abajo"],
     ["pul", "Botón de presión (pulsador de timbre)", "09-93-43", "com", 4, "hInt"],
     ["pulL", "Botón de presión con lámpara indicadora", "09-93-44", "com", 4, "hInt"],
@@ -221,7 +234,27 @@ const DS_CAT = Object.fromEntries(
     ["atrav", "Canalización atravesando verticalmente", "09-93-07", "can", 6, null],
     ["terma", "Calentador de agua (terma)", "09-93-69", "fza", 7, "hTerma", null, "W", "izq"],
     ["vent", "Ventilador", "09-93-70", "fza", 7, null, null, "W", "izq"],
-    ["pat", "Pozo de puesta a tierra", "03-31-46", "tie", 7, null]
+    ["pat", "Pozo de puesta a tierra", "03-31-46", "tie", 7, null],
+    ["cam", "Cámara de videovigilancia", "criterio", "seg", 8, "hCam", null, null, "izq"],
+    ["camD", "Cámara domo en techo", "criterio", "seg", 8, null],
+    ["camP", "Cámara con movimiento (PTZ)", "criterio", "seg", 8, "hCam", null, null, "izq"],
+    ["nvr", "Grabador de video (NVR o DVR)", "criterio", "seg", 8, "hToma", null, "W", "abajo"],
+    ["alaP", "Central de alarma contra intrusión", "criterio", "seg", 8, "hInt", null, "W", "abajo"],
+    ["pir", "Sensor de movimiento (PIR)", "07-74-02 · PIR", "seg", 8, "hCam"],
+    ["mag", "Contacto magnético de puerta o ventana", "07-74-07", "seg", 8, "hBraq"],
+    ["sir", "Sirena", "08-80-51", "seg", 8, "hCam", null, null, "abajo"],
+    ["acc", "Control de acceso (lector o teclado)", "criterio", "seg", 8, "hInt", null, null, "abajo"],
+    ["vport", "Videoportero", "criterio", "seg", 8, "hInt", null, null, "abajo"],
+    ["dHumo", "Detector de humo", "criterio", "seg", 9, null],
+    ["dTemp", "Detector de temperatura", "criterio", "seg", 9, null],
+    ["dGas", "Detector de gas", "criterio", "seg", 9, null],
+    ["pulInc", "Estación manual de alarma contra incendio", "criterio", "seg", 9, "hInt", null, null, "abajo"],
+    ["sirInc", "Sirena de alarma contra incendio", "08-80-51 · letra I", "seg", 9, "hCam", null, null, "abajo"],
+    ["ciInc", "Central de alarma contra incendio", "criterio", "seg", 9, "hInt", null, "W", "abajo"],
+    ["cargVE", "Cargador de vehículo eléctrico", "criterio", "fza", 10, "hInt", null, "W", "abajo"],
+    ["portM", "Motor de puerta o portón", "criterio", "fza", 10, null, null, "W"],
+    ["cortM", "Cortina o persiana motorizada", "criterio", "fza", 10, null, null, "W"],
+    ["termo", "Termostato", "criterio", "com", 10, "hInt", null, null, "abajo"]
   ].map(([k, n, c, s, g, h, p, u, m, l]) => [
     k,
     {

@@ -288,6 +288,7 @@ function dsProps(c) {
             ? campo("Circuito", circ(el.cir, el.tab)) + lista
             : "") +
       (PL_PASO.has(el.k) ? dsPropsPaso(el, campo, circ) : "") +
+      eqProps(el) +
       (dsConEnc(el)
         ? campo(
             "Encendido",
@@ -409,6 +410,7 @@ function dsProps(c) {
       capaSec;
   } else {
     const tub = el.t === "tub",
+      com = tub && eqTubsCom().has(el),
       T = dsTramos(el),
       nc = T.filter(t => t.k).length;
     h =
@@ -417,16 +419,19 @@ function dsProps(c) {
         ? dsSec("Datos eléctricos") +
           campo(
             "Uso",
-            `<select data-dsp="ali"><option value="">Circuito</option><option value="1"${el.ali ? " selected" : ""}>Alimentador</option></select>`
+            `<select data-dsp="ali"><option value="">Circuito</option><option value="1"${el.ali ? " selected" : ""}>Alimentador</option><option value="2"${com ? " selected" : ""}>Comunicaciones o baja tensión</option></select>`
           ) +
-          (el.ali ? "" : campo("Circuito", circ(el.cir, el.tab)) + lista + dsCampoCx(campo, el)) +
+          (com
+            ? `<p class="ds-crit">Datos, señal o baja tensión, sin 220 V. No comparte tubo ni caja con los circuitos (CNE-U 340-308(3) y 090-212(3)).</p>`
+            : "") +
+          (el.ali || com ? "" : campo("Circuito", circ(el.cir, el.tab)) + lista + dsCampoCx(campo, el)) +
           (el.sec ? fila("Del cálculo", esc(el.sec)) : "") +
           dsSec("Tubería") +
           campo(
             "Recorrido",
             `<select data-dsp="modo" title="Techo y pared: línea continua; piso: línea discontinua"><option value="techo"${!el.modo || el.modo === "techo" ? " selected" : ""}>Techo</option><option value="pared"${el.modo === "pared" ? " selected" : ""}>Pared</option><option value="piso"${el.modo === "piso" ? " selected" : ""}>Piso</option></select>`
           ) +
-          dsCampoCond(campo, [el]) +
+          (com ? "" : dsCampoCond(campo, [el])) +
           dsCampoEtq(campo, [el])
         : "") +
       dsSec("Geometría") +

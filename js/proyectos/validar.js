@@ -388,6 +388,8 @@ function disValido(v) {
                 ...(e.sec ? { sec: txt(e.sec, 160) } : {}),
                 // Tubería de un alimentador (del medidor al tablero o entre tableros), sin circuito
                 ...(e.ali === true ? { ali: true } : {}),
+                // Tubería de comunicaciones o baja tensión (true), o de circuito aunque salga de un equipo así (false)
+                ...(typeof e.com === "boolean" ? { com: e.com } : {}),
                 // Etiquetas propias: longitud (total, por tramo u oculta) y circuito con diámetro (sin ellas, como el plano)
                 ...(["no", "total", "tramo"].includes(e.etq) ? { etq: e.etq } : {}),
                 ...(typeof e.cirt === "boolean" ? { cirt: e.cirt } : {}),

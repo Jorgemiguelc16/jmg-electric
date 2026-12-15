@@ -173,12 +173,13 @@ function dsTerminar(conFin, tabFin) {
     }
   }
   dsAgregar(el);
+  if (el.t === "tub" && PLH.com && !el.cir && !el.ali) eqMarcarCom(el, true);
   if (el.t === "tub" && !el.ali) dsHeredar(el);
   PLH.pts = [];
   PLH.bul = [];
   PLH.cirIni = null;
   PLH.conIni = null;
-  PLH.ali = false;
+  PLH.ali = PLH.com = false;
   edCambio();
   plOrden();
   return el;

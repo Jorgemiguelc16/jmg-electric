@@ -261,7 +261,8 @@ function dpVerifNorma(add) {
         "CNE-U 150-704(12): uno o más circuitos derivados independientes para el aire acondicionado, que no alimenten a otro tipo de electrodomésticos."
       );
     // Electrodomésticos de más de 15 A: circuito independiente
-    l.filter(e => clase(e) === "esp" && !aire.includes(e)).forEach(e => {
+    // (el cargador de vehículo tiene su propia regla, 440-300: js/editor/revision/revision-equipos.js)
+    l.filter(e => clase(e) === "esp" && !aire.includes(e) && e.k !== "cargVE").forEach(e => {
       const I = dpCorriente(e);
       if (I > 15 && l.length > 1)
         add(

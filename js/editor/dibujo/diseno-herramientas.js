@@ -403,7 +403,8 @@ function dsPunto(p) {
       x: al ? al.x : p[0],
       y: al ? al.y : p[1],
       r: al ? al.r : PLH.rot,
-      capa: DS_SIS[c.s].capa
+      capa: DS_SIS[c.s].capa,
+      ...eqIniciales(k)
     });
     if (k === "tab") {
       // TG el primero; TD-1, TD-2… los siguientes
@@ -532,7 +533,11 @@ function dsPuntoTub(p, engX) {
       // Empieza en un artefacto que ya tiene circuito: la tubería lo toma
       const s = D.els.find(e => e.id === con),
         tb = s && s.tab && D.els.find(e => e.id === s.tab);
-      if (s && s.cir) PLH.cirIni = { cir: s.cir, tab: s.tab || "", nom: tb ? tb.nom || "" : "" };
+      // De un equipo de baja tensión, o de una central ya alimentada: tubería de comunicaciones
+      if (s && eqEmpiezaCom(s)) {
+        PLH.com = true;
+        toast("Tubería de comunicaciones, sin 220 V (se cambia en Propiedades › Uso)");
+      } else if (s && s.cir) PLH.cirIni = { cir: s.cir, tab: s.tab || "", nom: tb ? tb.nom || "" : "" };
       // Desde una caja o canalización del montante sin circuito: es el alimentador que sigue hacia su tablero
       else if (s && PL_PASO.has(s.k) && (s.ali === true || (DP_MON.has(s.k) && (s.mon || s.mon2) && s.ali !== false))) {
         PLH.ali = true;
@@ -569,6 +574,7 @@ function dsPuntoTub(p, engX) {
       PLH.conIni = con;
       PLH.cirIni = t.cir ? { cir: t.cir, tab: t.tab || "", nom: "" } : null;
       PLH.ali = !!t.ali;
+      PLH.com = t.com === true;
       toast(`Conectada a ${DS_CAT[s.k].n.toLowerCase()} · siga a la próxima salida o Esc para terminar`);
     }
   }
@@ -677,7 +683,7 @@ function dsAliDirecto(tb, d) {
   PLH.pts = [];
   PLH.bul = [];
   PLH.cirIni = PLH.conIni = null;
-  PLH.ali = false;
+  PLH.ali = PLH.com = false;
   edCambio();
   plSobreDibujar();
   toast(

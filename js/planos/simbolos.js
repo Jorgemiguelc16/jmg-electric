@@ -323,6 +323,18 @@ function simboloDGE(o, k, x, y, z = 1) {
     telM: () => tel("M"),
     telFM: () => tel("FM"),
     telTX: () => tel("TX"),
+    // Datos (letra D, definida en la leyenda) y altoparlante (su dibujo en lugar de la letra)
+    telD: () => tel("D"),
+    parl: () => {
+      tel("");
+      R(x + 5 * z, y + 3.6 * z, 1.8 * z, 3 * z, { sw: 1 });
+      L(x + 6.8 * z, y + 3.6 * z, x + 9.4 * z, y + 1.6 * z, 1);
+      L(x + 9.4 * z, y + 1.6 * z, x + 9.4 * z, y + 8.6 * z, 1);
+      L(x + 9.4 * z, y + 8.6 * z, x + 6.8 * z, y + 6.6 * z, 1);
+    },
+    // Tomacorriente con puertos USB e interruptor inteligente: los de la norma, con su letra en la leyenda
+    tomaUSB: () => toma(2, "USB"),
+    intW: () => intS("W"),
     // --- Interruptores ---
     // Símbolo general (09-93-28), con luz piloto (09-93-29) y con tiempo de cierre limitado (09-93-30)
     intG: () => palanca(),
@@ -682,6 +694,11 @@ function simboloDGE(o, k, x, y, z = 1) {
       T(cx, cy + 8.6 * z, String(i + 1), { s: 4.6 * z, b: 1, a: "middle" });
     }
     T(x, y + h / 2 - 1.3 * z, "BM", { s: 4.6 * z, b: 1, a: "middle" });
+    return true;
+  }
+  // Equipos modernos (cámaras, seguridad, incendio, redes, automatización): js/planos/simbolos-equipos.js
+  if (!S[k] && SIMB_EQ[k]) {
+    SIMB_EQ[k](trazos(o), x, y, z);
     return true;
   }
   if (!S[k]) return false;

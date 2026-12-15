@@ -22,7 +22,7 @@ function plHerr(h) {
   PLH.cirIni = null;
   PLH.conIni = null;
   PLH.modoT = null;
-  PLH.ali = false;
+  PLH.ali = PLH.com = false;
   plPedir(null);
   // Sin herramienta, el modo es Seleccionar
   document.querySelectorAll("#editor [data-pl]").forEach(b => b.classList.toggle("on", b.dataset.pl === (h || "sel")));

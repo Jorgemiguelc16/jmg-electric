@@ -41,7 +41,9 @@ function planoCalc(PL, c, v) {
        de una caja o de una canalización vertical (y su par en otro piso) también es del alimentador, aunque no esté
        marcada (criterio de la plataforma) */
     ALI = (() => {
-      const s = new Set(tubs0.filter(esAli0)),
+      // Las de comunicaciones o baja tensión no son de un alimentador, aunque pasen por la misma caja
+      const com = plTubCom(els),
+        s = new Set(tubs0.filter(t => !com.has(t) && esAli0(t))),
         enNodo = new Map(),
         porId = id => enNodo.get(id) || [];
       tubs0.forEach(t => [t.c0, t.c1].forEach(id => id && enNodo.set(id, [...porId(id), t])));
@@ -53,7 +55,7 @@ function planoCalc(PL, c, v) {
           if (!n || !PL_PASO.has(n.k)) return;
           [id, ...plMontanteTodo(n, por)].forEach(j =>
             porId(j).forEach(u => {
-              if (!s.has(u) && !u.cir) {
+              if (!s.has(u) && !u.cir && !com.has(u)) {
                 s.add(u);
                 cola.push(u);
               }

@@ -96,6 +96,8 @@ function dsRedCond(D, tri) {
     ints.forEach(s => dsLetras(s).forEach(l => (porL.get(l) || porL.set(l, []).get(l)).push(s)));
     sims.forEach(s => {
       const cl = plArt(s.k)[0];
+      // Un interruptor inteligente o un sensor de presencia necesita alimentación: suma el otro conductor hasta su caja
+      if (DS_ALIM.has(s.k)) carga.push(N(s));
       if (!cl || dsEsInt(s)) return;
       carga.push(N(s));
       const l = cl === "al" && s.enc;
@@ -151,6 +153,8 @@ function dsRedCond(D, tri) {
   });
   return out;
 }
+// Interruptores con electrónica: además de la fase y el retorno, llevan el neutro (criterio)
+const DS_ALIM = new Set(["intW", "sPres"]);
 /* Conductores de una tubería: los del recorrido de cada circuito (dsRedCond) o, si no se pudo seguir, el conteo
    simple (fase y neutro o dos fases, tres fases en un trifásico; la del interruptor, la fase y un retorno por tecla o
    los de su tipo, sin tierra: DC_RET, criterio). Devuelve el total { f, n, r, t } y los conductores activos de cada

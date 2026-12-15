@@ -10,7 +10,7 @@
 
   // Desplegable de datos: el sistema eléctrico (botones de opción del formulario)
   const DD = { sistema: { tipo: "radio", t: "Sistema eléctrico", n: "Norma DGE" } };
-  // Cargas típicas: [lista, tipo de carga, nombre]
+  // Cargas típicas: [lista, tipo de carga, nombre, con electrónica de potencia]
   const CARGAS = {
     cocina: ["cargas", "cocina", "Cocina eléctrica"],
     terma: ["cargas", "calentador", "Terma / ducha eléctrica"],
@@ -19,6 +19,7 @@
     motor: ["cargas", "motor", "Motor"],
     bomba: ["cargas", "motor", "Electrobomba"],
     cctv: ["cargas", "otra", "Sistema de videovigilancia (CCTV)"],
+    ve: ["cargas", "otra", "Cargador de vehículo eléctrico", 1],
     otra: ["cargas", "otra", ""],
     s_alum: ["serv", "alum", "Alumbrado de áreas comunes"],
     s_emerg: ["serv", "alum", "Iluminación de emergencia"],
@@ -26,6 +27,8 @@
     s_asc: ["serv", "motor", "Ascensor"],
     s_cctv: ["serv", "otra", "Sistema de videovigilancia (CCTV)"],
     s_porton: ["serv", "motor", "Portón eléctrico"],
+    s_inc: ["serv", "otra", "Central de alarma contra incendio"],
+    s_ve: ["serv", "otra", "Cargador de vehículo eléctrico", 1],
     s_otra: ["serv", "otra", ""]
   };
   const MENUS = {
@@ -39,6 +42,7 @@
         ["Motor", { ccarga: "motor" }, ""],
         ["Electrobomba", { ccarga: "bomba" }, ""],
         ["Videovigilancia (CCTV)", { ccarga: "cctv" }, "Cámaras + grabador + switch PoE"],
+        ["Cargador de vehículo eléctrico", { ccarga: "ve" }, "Circuito independiente (440-300)"],
         null,
         ["Otra carga", { ccarga: "otra" }, ""]
       ]
@@ -55,6 +59,7 @@
           ["Aire acondicionado", "aire", "100 %"],
           ["Horno eléctrico", "horno", ""],
           ["Videovigilancia (CCTV)", "cctv", ""],
+          ["Cargador de vehículo eléctrico", "ve", "Circuito independiente (440-300)"],
           ["Otra carga", "otra", ""]
         ].forEach(([l, k, n]) => it.push([`${d} · ${l}`, { ccarga: k, cdep: i }, n]));
       });
@@ -69,6 +74,8 @@
         ["Ascensor", { ccarga: "s_asc" }, ""],
         ["Portón eléctrico", { ccarga: "s_porton" }, ""],
         ["Videovigilancia (CCTV)", { ccarga: "s_cctv" }, ""],
+        ["Central de alarma contra incendio", { ccarga: "s_inc" }, "Circuito independiente (370-108)"],
+        ["Cargador de vehículo eléctrico", { ccarga: "s_ve" }, "Circuito independiente (440-300)"],
         null,
         ["Otra carga común", { ccarga: "s_otra" }, ""]
       ]
@@ -193,13 +200,14 @@
       }
       const cg = e.target.closest(".mc-menu [data-ccarga]");
       if (cg) {
-        const [nm0, tipo, nombre] = CARGAS[cg.dataset.ccarga],
+        const [nm0, tipo, nombre, el] = CARGAS[cg.dataset.ccarga],
+          elec = el ? { elec: 1 } : {},
           dep = cg.dataset.cdep,
           nm = dep != null ? "cargasT" : nm0;
         cerrar();
         agregar(
           nm,
-          dep != null ? { tipo, nombre, dep: +dep } : { tipo, nombre },
+          dep != null ? { tipo, nombre, ...elec, dep: +dep } : { tipo, nombre, ...elec },
           nm === "cargas" ? "cargas" : nm === "cargasT" ? "vivienda" : "servicios",
           `${nombre || "Carga"} agregada: escriba su potencia y longitud`
         );

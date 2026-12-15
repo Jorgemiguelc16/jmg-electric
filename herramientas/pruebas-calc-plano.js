@@ -555,6 +555,53 @@ module.exports = function probarPlano(ctx) {
   );
   ver("el cálculo eléctrico no cambia con el diseño de iluminación", conIl.circ.length, r0.circ.length);
 
+  /* Equipos modernos: las tuberías de baja tensión salen de la cámara y pasan por la caja sin circuito hasta el grabador;
+     la del detector a una luminaria y la del circuito no lo son. El grabador y el cargador son cargas del cálculo */
+  const EQ = JSON.parse(JSON.stringify(DIS));
+  EQ.els[0].nc = 5;
+  EQ.els[0].ct = ["al", "tg", "esp", "esp", "esp"];
+  EQ.els.push(
+    sim("e1", "cam", 8, 8),
+    sim("e2", "caja", 6, 8),
+    sim("e3", "nvr", 6, 4, { cir: "C-4", tab: "d1", p: 120 }),
+    sim("e4", "dHumo", 4, 5),
+    sim("e5", "cargVE", -6, 0, { cir: "C-5", tab: "d1", p: 7040, elc: true }),
+    tub("t1", [8, 8, 6, 8], { c0: "e1", c1: "e2" }),
+    tub("t2", [6, 8, 6, 4], { c0: "e2", c1: "e3" }),
+    tub("t3", [4, 5, 4, 3], { c0: "e4", c1: "d3" }),
+    tub("t4", [0, 0, 6, 4], { cir: "C-4", tab: "d1", c0: "d1", c1: "e3" }),
+    tub("t5", [0, 0, -6, 0], { cir: "C-5", tab: "d1", c0: "d1", c1: "e5" }),
+    tub("t6", [1, 1, 2, 2], { com: true })
+  );
+  const com = e => [...vm.runInContext("plTubCom", ctx)(e)].map(t => t.id).sort();
+  ver("tuberías de baja tensión por la caja hasta el grabador", com(EQ.els), ["t1", "t2", "t6"]);
+  ver(
+    "una cámara con circuito de 220 V ya no es de baja tensión",
+    com(EQ.els.map(e => (e.id === "e1" ? { ...e, cir: "C-4" } : e))),
+    ["t6"]
+  );
+  ver("com: false la deja como de circuito", com(EQ.els.map(e => (e.id === "t2" ? { ...e, com: false } : e))), [
+    "t1",
+    "t6"
+  ]);
+  const rEq = calc({ ...PROY, calPlano: "1", PLANO: { ...PROY.PLANO, dis: EQ } }),
+    qEq = n => rEq.circ.find(q => new RegExp(n).test(q.desc));
+  ver(
+    "grabador y cargador de vehículo en sus circuitos; el cargador, con diferencial tipo A",
+    [qEq("Videovigilancia").P, qEq("vehículo").P, !!qEq("vehículo").elec],
+    [120, 7040, true]
+  );
+  ver(
+    "validar conserva las tuberías de comunicaciones",
+    vm
+      .runInContext(
+        "disValido",
+        ctx
+      )(JSON.parse(JSON.stringify({ ...EQ, els: [{ ...EQ.els[EQ.els.length - 1], id: "d99" }] })))
+      .els.map(e => e.com),
+    [true]
+  );
+
   const s = ((Date.now() - t0) / 1000).toFixed(2);
   if (fallas.length) {
     console.log("✘ Cálculo con el diseño:");

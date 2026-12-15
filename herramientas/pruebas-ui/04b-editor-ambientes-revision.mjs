@@ -1391,4 +1391,93 @@ export default ({
       );
     }
   );
+
+  prueba("Equipos modernos: cámaras, alarma y cargador, tuberías de comunicaciones y su revisión", async ok => {
+    await ejemplo("uni");
+    await abrirPlano();
+    const mal = await J("Object.keys(DS_CAT).filter(k => !dsPrims(k).length)");
+    ok(!mal.length, `todos los símbolos del catálogo tienen dibujo (${mal.join(", ") || "sí"})`);
+    ok(
+      (await J("[dsCodTxt('sir'), dsCodTxt('mag'), dsCodTxt('cam')]")).join("|") ===
+        "Norma DGE 08-80-51|Norma DGE 07-74-07|Sin símbolo en la Norma DGE · criterio",
+      "código de la norma donde lo hay; la cámara, criterio"
+    );
+    // Biblioteca: el botón de la cinta la abre en el grupo, y la búsqueda encuentra sin tildes
+    await ev(`document.querySelector('#editor [data-pl="equipos"]').click(); 1`);
+    ok(
+      !(await ev("$('bibDlg').hidden")) && (await J("!!document.querySelector('#biRejilla [data-bik=\"camD\"]')")),
+      "«Equipos…» abre la Biblioteca en Cámaras y seguridad"
+    );
+    ok((await J("biBuscar('camara')")).length >= 3, "la búsqueda «camara» encuentra las cámaras");
+    await ev("bibCerrar(); 1");
+    // El grabador se coloca con su potencia sugerida
+    const ids = await J(`(() => {
+      const D = dsD(), a = o => dsAgregar(o).id, X = ${OX}, Y = ${OY},
+        s = (k, x, y, o = {}) => a({ t: "sim", k, x: X + x, y: Y + y, r: 0, capa: DS_SIS[DS_CAT[k].s].capa, ...eqIniciales(k), ...o }),
+        t = (c0, c1, o = {}) => { const p = [c0, c1].map(i => D.els.find(e => e.id === i)); return a({ t: "tub", pts: p.flatMap(e => [e.x, e.y]), c: false, modo: "techo", capa: "E-TUBERIAS-TECHO", c0, c1, ...o }); },
+        tb = s("tab", 3, 7.9, { r: 180, nom: "TG", nc: 5, ct: ["al", "tg", "esp", "esp", "esp"] }),
+        nvr = s("nvr", 3, 5, { cir: "C-3", tab: tb }), caja = s("caja", 5, 5), cam = s("cam", 6, 3), dom = s("camD", 5, 2),
+        ve = s("cargVE", 1, 3, { cir: "C-4", tab: tb }), hu = s("dHumo", 1, 5), luz = s("luz", 2, 4, { cir: "C-1", tab: tb });
+      const r = { tb, nvr, caja, cam, dom, ve, hu, luz, ali: t(tb, nvr, { cir: "C-3", tab: tb }), a: t(caja, nvr), b: t(cam, caja), c: t(dom, caja), v: t(tb, ve, { cir: "C-4", tab: tb }), l: t(tb, luz, { cir: "C-1", tab: tb }) };
+      edCambio();
+      return r;
+    })()`);
+    const el = id => J(`dsD().els.find(e => e.id === "${id}")`);
+    ok(
+      (await el(ids.nvr)).p === 60 && (await el(ids.ve)).p === 7040 && (await el(ids.ve)).elc === true,
+      "potencias sugeridas: grabador 60 W, cargador 7040 W con electrónica"
+    );
+    ok(
+      !(await el(ids.a)).cir && !(await el(ids.caja)).cir && !(await el(ids.cam)).cir,
+      "el circuito del grabador no pasa a las tuberías de las cámaras"
+    );
+    ok(
+      !(await J(
+        `dsVerificar().some(o => /sin circuito/.test(o.t) && o.ids.some(i => ["${ids.a}", "${ids.b}", "${ids.cam}"].includes(i)))`
+      )),
+      "ni las cámaras ni sus tuberías se avisan «sin circuito»"
+    );
+    // PoE: dos cámaras de 15.4 W más los 60 W del grabador
+    await ev(`DS_SEL.clear(); DS_SEL.add("${ids.nvr}"); edProps(); 1`);
+    await clic('#edPropC [data-dsa="poe"]');
+    ok((await el(ids.nvr)).p === 100, "«Usar 100 W»: el grabador con los puertos PoE de las dos cámaras");
+    // Uso de una tubería: comunicaciones y de vuelta
+    await ev(`DS_SEL.clear(); DS_SEL.add("${ids.b}"); edProps(); 1`);
+    ok(
+      (await ev(`document.querySelector('#edPropC [data-dsp="ali"]').value`)) === "2",
+      "la tubería de la cámara dice Comunicaciones"
+    );
+    // Dibujar desde el grabador ya alimentado: comunicaciones, en su capa
+    const nueva =
+      await J(`(() => { plHerr("tubT"); const g = dsD().els.find(e => e.id === "${ids.nvr}"), h = dsD().els.find(e => e.id === "${ids.hu}");
+      dsPuntoTub([g.x, g.y], [g.x, g.y, 9, { con: g.id }]); dsPuntoTub([h.x, h.y], [h.x, h.y, 9, { con: h.id }]); plHerr(null);
+      return dsD().els.filter(e => e.t === "tub").pop(); })()`);
+    ok(
+      nueva.com === true && !nueva.cir && nueva.capa === "E-COMUNICACIONES",
+      `tubería desde el grabador: comunicaciones (${nueva.capa})`
+    );
+    // Revisión: detector en la tubería de un circuito, caja compartida y cargador con otra salida
+    const rev = async () => (await J("dsVerificar().filter(o => o.nivel === 'seg').map(o => o.t)")).join(" | ");
+    ok(!/baja tensión|comunicaciones|cargador/.test(await rev()), "sin avisos de seguridad cuando van separados");
+    await ev(`(() => { const D = dsD(), l = D.els.find(e => e.id === "${ids.luz}"), h = D.els.find(e => e.id === "${ids.hu}"), c = D.els.find(e => e.id === "${ids.caja}"), b = { t: "tub", c: false, modo: "techo", capa: "E-TUBERIAS-TECHO", cir: "C-1", tab: "${ids.tb}" };
+      dsAgregar({ ...b, pts: [l.x, l.y, h.x, h.y], c0: l.id, c1: h.id });
+      dsAgregar({ ...b, pts: [l.x, l.y, c.x, c.y], c0: l.id, c1: c.id });
+      dsAgregar({ t: "sim", k: "toma", x: l.x, y: l.y + 1, r: 0, capa: "E-TOMACORRIENTES", cir: "C-4", tab: "${ids.tb}" });
+      edCambio(); return 1; })()`);
+    ok(!(await el(ids.hu)).cir, "el detector no toma solo el circuito de 220 V");
+    const t = await rev();
+    ok(
+      /1 equipo de alarma contra incendio en la tubería de un circuito/.test(t),
+      "370-102(3): detector en la tubería de un circuito"
+    );
+    ok(/1 caja con comunicaciones y 220 V/.test(t), "340-308(3): caja compartida");
+    ok(
+      /C-4 de TG: el cargador de vehículo eléctrico comparte el circuito/.test(t),
+      "440-300: cargador con otra salida"
+    );
+    await clic('[data-ed="cancelar"]');
+    await ev(
+      "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
+    );
+  });
 };

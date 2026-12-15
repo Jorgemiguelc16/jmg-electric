@@ -3691,6 +3691,9 @@
                   step="0.05"
                   value="2.2"
               /></label>
+              <label
+                >Cámaras, sensores y sirenas (m)<input type="number" id="hCam" min="0" max="10" step="0.05" value="2.4"
+              /></label>
             </div>
             <div class="row">
               <label
@@ -4550,8 +4553,8 @@
                     class="rs ds-b"
                     data-pl="col:itc"
                     data-pl-req
-                    title="Intercomunicador · Norma DGE 09-93-73"
-                    ><i data-ds-ico="itc"></i><span>Intercomunicador</span></button
+                    title="Interfono, intercomunicador · Norma DGE 09-93-73"
+                    ><i data-ds-ico="itc"></i><span>Interfono</span></button
                   ><button
                     type="button"
                     class="rs ds-b"
@@ -4569,6 +4572,33 @@
                   ></div
                 ></div
               ><div class="gl">Comunicaciones</div></div
+            ><div class="rgrp"
+              ><div class="gi"
+                ><div class="col"
+                  ><button
+                    type="button"
+                    class="rs ds-b"
+                    data-pl="col:cam"
+                    data-pl-req
+                    title="Cámara de videovigilancia · sin símbolo en la Norma DGE (criterio)"
+                    ><i data-ds-ico="cam"></i><span>Cámara</span></button
+                  ><button
+                    type="button"
+                    class="rs ds-b"
+                    data-pl="col:dHumo"
+                    data-pl-req
+                    title="Detector de humo · sin símbolo en la Norma DGE (criterio)"
+                    ><i data-ds-ico="dHumo"></i><span>Detector</span></button
+                  ><button
+                    type="button"
+                    class="rs ds-b"
+                    data-pl="equipos"
+                    data-pl-req
+                    title="Cámaras, alarmas, detección de incendio, Wi-Fi, automatización y cargador de vehículo eléctrico, en la Biblioteca"
+                    ><i data-ds-ico="nvr"></i><span>Equipos…</span></button
+                  ></div
+                ></div
+              ><div class="gl">Seguridad</div></div
             ><div class="rgrp"
               ><div class="gi"
                 ><div class="col"
@@ -8053,6 +8083,7 @@
     <script src="js/planos/exportar-planos.js?v=3.4.0-b2"></script>
     <script src="js/planos/dxf-archivo.js?v=3.4.0-b2"></script>
     <script src="js/planos/simbolos.js?v=3.4.0-b2"></script>
+    <script src="js/planos/simbolos-equipos.js?v=3.4.0-b2"></script>
     <script src="js/planos/alturas.js?v=3.4.0-b2"></script>
     <script src="js/planos/detalle-tierra.js?v=3.4.0-b2"></script>
     <script src="js/planos/detalles.js?v=3.4.0-b2"></script>
@@ -8113,6 +8144,7 @@
     ><script src="js/editor/dibujo/diseno-pinzamientos.js?v=3.4.0-b2"></script
     ><script src="js/editor/dibujo/diseno-herramientas.js?v=3.4.0-b2"></script
     ><script src="js/editor/dibujo/diseno-edicion.js?v=3.4.0-b2"></script
+    ><script src="js/editor/dibujo/equipos.js?v=3.4.0-b2"></script
     ><script src="js/editor/dibujo/diseno-propiedades.js?v=3.4.0-b2"></script
     ><script src="js/editor/dibujo/propiedades-cambios.js?v=3.4.0-b2"></script
     ><script src="js/editor/dibujo/diseno-cinta.js?v=3.4.0-b2"></script
@@ -8130,6 +8162,7 @@
     ><script src="js/editor/ambientes/ambientes.js?v=3.4.0-b2"></script
     ><script src="js/editor/ambientes/area-piso.js?v=3.4.0-b2"></script
     ><script src="js/editor/revision/revision-normas.js?v=3.4.0-b2"></script
+    ><script src="js/editor/revision/revision-equipos.js?v=3.4.0-b2"></script
     ><script src="js/editor/plano/arquitectura.js?v=3.4.0-b2"></script
     ><script src="js/editor/calculo/luminarias.js?v=3.4.0-b2"></script
     ><script src="js/editor/calculo/datos-calculo.js?v=3.4.0-b2"></script

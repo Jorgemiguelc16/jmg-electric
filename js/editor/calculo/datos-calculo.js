@@ -575,7 +575,10 @@ const DC_RET = {
   conm: 3,
   int2v: 3,
   int4: 4,
-  conmInt: 4
+  conmInt: 4,
+  // Con electrónica: fase, neutro y retorno
+  intW: 3,
+  sPres: 3
 };
 /* Conductores y diámetro de cada tubería según el último cálculo con el diseño: suma los de todos los circuitos que
    lleva; en monofásico 220 V los dos conductores son fases, con 380/220 V fase y neutro; una tierra, la mayor */

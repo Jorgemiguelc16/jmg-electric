@@ -99,8 +99,8 @@ function depHTML() {
       : `<p class="fc-nota">Sin cargas especiales: agregue una con los botones de abajo.</p>`;
     const rap = TC_RAPIDAS.cargasT
       .map(
-        ([l, tp, n]) =>
-          `<button type="button" class="vw-btn" data-ddrap="${tp}|${esc(n)}" title="${esc(n)}">${l}</button>`
+        ([l, tp, n, el]) =>
+          `<button type="button" class="vw-btn" data-ddrap="${tp}|${esc(n)}|${el || ""}" title="${esc(n)}">${l}</button>`
       )
       .join("");
     der =
@@ -185,8 +185,8 @@ $("dpDlg").addEventListener("click", e => {
     const ins = $("dpBody").querySelectorAll(`[data-dd^="${ad.dataset.ddadd}|"][data-dd$="|n"]`);
     ins[ins.length - 1]?.focus();
   } else if (rp) {
-    const [tipo, nombre] = rp.dataset.ddrap.split("|");
-    DPD.cargasT.push({ ...LISTS.cargasT.nuevo(), tipo, nombre, dep: j });
+    const [tipo, nombre, el] = rp.dataset.ddrap.split("|");
+    DPD.cargasT.push({ ...LISTS.cargasT.nuevo(), tipo, nombre, ...(el ? { elec: 1 } : {}), dep: j });
     depRedibujar();
     const ins = $("dpBody").querySelectorAll('[data-dd^="cargasT|"][data-dd$="|p"]');
     ins[ins.length - 1]?.focus();

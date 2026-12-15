@@ -53,11 +53,12 @@ function dsVerificar() {
     "Llévelas a un artefacto, a una caja o a la salida del tablero."
   );
   const sinCir = [
-    ...sims.filter(e => !e.cir && !["can", "tie"].includes(DS_CAT[e.k].s) && !PL_MED.has(e.k)),
+    ...sims.filter(e => !e.cir && !["can", "tie"].includes(DS_CAT[e.k].s) && !PL_MED.has(e.k) && !plSen(e)),
     ...tubs.filter(
       e =>
         !e.cir &&
         !e.ali &&
+        !eqTubsCom().has(e) &&
         ![e.c0, e.c1].some(id => por.get(id) && (PL_MED.has(por.get(id).k) || por.get(id).k === "pat"))
     )
   ];
@@ -195,6 +196,7 @@ function dsVerificar() {
     out[out.length - 1].nocontar = dob.map(e => e.id).join(",");
   // Reglas de seguridad del CNE-Utilización por ambiente (baños, lavandería, escaleras, circuitos independientes)
   dpVerifNorma(add);
+  dpVerifEquipos(add);
   // Datos para el cálculo: salidas sin potencia o sin recorrido, circuitos mezclados, tableros que no coinciden
   dcAvisos().forEach(a => {
     if (a.t === "info") return;

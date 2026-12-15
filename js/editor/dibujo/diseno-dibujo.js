@@ -454,7 +454,11 @@ function dsInfoEl(el) {
   if (el.t === "tub")
     return [
       `Tubería en ${el.modo === "piso" ? "piso" : el.modo === "pared" ? "pared" : "techo"}`,
-      el.ali ? "alimentador" : [el.cir, ...(el.cx || [])].filter(Boolean).join(", "),
+      el.ali
+        ? "alimentador"
+        : eqTubsCom().has(el)
+          ? "comunicaciones"
+          : [el.cir, ...(el.cx || [])].filter(Boolean).join(", "),
       el.sec || "",
       `${fmt(dsLargo(el) * f, 2)} m`,
       el.cond ? dpCond(el.cond) : "",

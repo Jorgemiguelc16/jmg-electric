@@ -141,7 +141,8 @@ function ctx(p = estado()) {
       toma: Math.max(0, n("hToma")),
       fza: Math.max(0, n("hFza")),
       aire: Math.max(0, n("hAire")),
-      tomaEm: n("hTomaEm") || 2.2
+      tomaEm: n("hTomaEm") || 2.2,
+      cam: n("hCam") || 2.4
     }
   };
 }

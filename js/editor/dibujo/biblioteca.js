@@ -34,16 +34,19 @@ const BI_SIS = {
   fza: "fuerza",
   tab: "tableros",
   com: "comunicaciones telecomunicaciones",
+  seg: "seguridad videovigilancia cctv camara alarma incendio",
   can: "canalizacion",
   tie: "tierra"
 };
-function bibAbrir() {
+// g: el grupo con que se abre (si no, el último elegido)
+function bibAbrir(g) {
   if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
   dsAsegurar();
   $("bibDlg").hidden = false;
   vwFondo();
   BI_VW.abrir();
   $("biBusca").value = "";
+  if (g) BI_GRUPO = g;
   bibRender();
   setTimeout(() => $("biBusca").focus(), 30);
 }

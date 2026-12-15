@@ -133,12 +133,12 @@ const DP_BASE = [
       {
         num: "IE-01",
         tit: "Instalaciones eléctricas · Alumbrado",
-        ocl: ["E-TOMACORRIENTES", "E-TUBERIAS-PISO", "E-COMUNICACIONES"]
+        ocl: ["E-TOMACORRIENTES", "E-TUBERIAS-PISO", "E-COMUNICACIONES", "E-SEGURIDAD"]
       },
       {
         num: "IE-02",
         tit: "Instalaciones eléctricas · Tomacorrientes",
-        ocl: ["E-ALUMBRADO", "E-TUBERIAS-TECHO", "E-COMUNICACIONES"]
+        ocl: ["E-ALUMBRADO", "E-TUBERIAS-TECHO", "E-COMUNICACIONES", "E-SEGURIDAD"]
       },
       { num: "IE-03", tit: "Comunicaciones · Datos y telefonía", ocl: ["E-ALUMBRADO", "E-TOMACORRIENTES", "E-FUERZA"] }
     ],

@@ -141,8 +141,8 @@ export default ({
     await ejemplo("uni");
     await abrirPlano();
     ok(
-      await ev("EPL.dis && EPL.dis.capas.length === 14 && !EPL.dis.els.length"),
-      "diseño nuevo con sus 14 capas (con la de áreas)"
+      await ev("EPL.dis && EPL.dis.capas.length === 15 && !EPL.dis.els.length"),
+      "diseño nuevo con sus 15 capas (con las de áreas y seguridad)"
     );
     // Una luminaria en el centro de la sala y un tomacorriente que se encaja en el muro
     await clic('#editor [data-pl="col:luz"]');

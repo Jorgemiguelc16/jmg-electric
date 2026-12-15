@@ -193,7 +193,7 @@ const PL_ART = {
   ...Object.fromEntries(["braq", "braqEmp", "posLuzP", "emer", "emerB"].map(k => [k, ["al", "braq"]])),
   ...Object.fromEntries(
     ["toma", "toma1", "toma3", "tomaPA", "tomaG", "tomaMult", "tomaTres", "tomaPE", "tomaObt", "tomaInt"]
-      .concat(["tomaEnc", "tomaTr"])
+      .concat(["tomaEnc", "tomaTr", "tomaUSB"])
       .map(k => [k, ["to", "toma"]])
   ),
   tomaPiso: ["to", 0],
@@ -221,18 +221,83 @@ const PL_ART = {
   timbre: ["", "braq"],
   // Tomacorriente de la luminaria de emergencia: sin carga propia (la de la luminaria), a su propia altura
   tomaEm: ["", "tomaEm"],
-  ...Object.fromEntries(["telG", "telTP", "telTV", "telFX", "telM", "telFM", "telTX"].map(k => [k, ["", "toma"]]))
+  ...Object.fromEntries(
+    ["telG", "telTP", "telTV", "telFX", "telM", "telFM", "telTX", "telD"].map(k => [k, ["", "toma"]])
+  ),
+  // Equipos modernos: cámaras, sensores y sirenas a su altura (hCam); detectores, Wi-Fi y parlantes en el techo
+  ...Object.fromEntries(["cam", "camP", "pir", "sir", "sirInc"].map(k => [k, ["", "cam"]])),
+  ...Object.fromEntries(["camD", "dHumo", "dTemp", "dGas", "wifi", "parl", "sPres"].map(k => [k, ["", "T"]])),
+  mag: ["", "braq"],
+  nvr: ["esp", "toma"],
+  alaP: ["esp", "int"],
+  ciInc: ["esp", "int"],
+  rack: ["esp", "tab"],
+  cargVE: ["esp", "int"],
+  cortM: ["esp", "T"],
+  portM: ["esp", 0]
 };
 // Los demás (interruptores, pulsadores, interfono, relojes…) van a la altura de los interruptores
 const plArt = k => PL_ART[k] || ["", "int"];
-// Cargas especiales: tipo de carga para la máxima demanda (TIPOS), fases y descripción por defecto
+/* Cargas especiales: tipo de carga para la máxima demanda (TIPOS), fases y descripción por defecto. En los equipos
+   modernos, también la potencia sugerida al colocarlos (W; criterio, valores usuales: manda la placa) y si llevan
+   electrónica de potencia. Cargador de vehículo: 32 A a 220 V, monofásico */
 const PL_ESP = {
   coc: ["cocina", 3, "Cocina eléctrica"],
   aire: ["aire", 1, "Aire acondicionado"],
   fza: ["otra", 1, "Carga de fuerza"],
   terma: ["calentador", 1, "Terma eléctrica"],
-  vent: ["otra", 1, "Ventilador"]
+  vent: ["otra", 1, "Ventilador"],
+  nvr: ["otra", 1, "Videovigilancia (CCTV)", 60],
+  alaP: ["otra", 1, "Alarma contra intrusión", 40],
+  ciInc: ["otra", 1, "Alarma contra incendio", 100],
+  rack: ["otra", 1, "Gabinete de comunicaciones", 150],
+  cargVE: ["otra", 1, "Cargador de vehículo eléctrico", 7040, true],
+  cortM: ["motor", 1, "Cortina motorizada", 150],
+  portM: ["motor", 1, "Puerta eléctrica", 400]
 };
+/* Equipos de baja tensión o de datos: no necesitan un circuito de 220 V y sus conductores no comparten tubo ni caja con
+   los de alumbrado o fuerza (CNE-U 090-212(3), Clase 2, y 340-308(3), comunicaciones). Uno que se conecta a 220 V lleva
+   su circuito (lo elige el proyectista) y deja de contarse aquí: plSen() */
+const PL_SEN = new Set([
+  ...["cam", "camD", "camP", "pir", "mag", "sir", "acc", "vport", "dHumo", "dTemp", "dGas", "pulInc", "sirInc"],
+  ...["wifi", "parl", "termo", "telG", "telTP", "telTV", "telFX", "telM", "telFM", "telTX", "telD"]
+]);
+const plSen = e => PL_SEN.has(e.k) && !e.cir;
+// Centrales a las que llegan esas tuberías: se alimentan con 220 V en su propio circuito
+const PL_CEN = new Set(["nvr", "rack", "alaP", "ciInc"]);
+// Equipos de la alarma contra incendio: alambrado independiente de todo otro (CNE-U 370-102(3))
+const PL_INC = new Set(["dHumo", "dTemp", "dGas", "pulInc", "sirInc", "ciInc"]);
+/* Tuberías de comunicaciones o baja tensión: las marcadas así (com) y las que salen de un equipo de PL_SEN y siguen, sin
+   circuito, por cajas, montantes y otros equipos hasta su central. Una con com: false no se cuenta */
+function plTubCom(els) {
+  const por = new Map(els.map(e => [e.id, e])),
+    sale = o => !o || PL_PASO.has(o.k) || PL_CEN.has(o.k) || plSen(o),
+    tubs = els.filter(t => t.t === "tub" && !t.ali && !t.cir),
+    out = new Set(tubs.filter(t => t.com === true)),
+    cand = tubs.filter(t => t.com !== false && sale(por.get(t.c0)) && sale(por.get(t.c1))),
+    enNodo = new Map(),
+    ya = new Set(),
+    cola = els.filter(e => e.t === "sim" && plSen(e)).map(e => e.id);
+  if (!cola.length && !out.size) return out;
+  cand.forEach(t => [t.c0, t.c1].forEach(id => id && enNodo.set(id, [...(enNodo.get(id) || []), t])));
+  const sigue = id => {
+    const o = por.get(id);
+    if (!o || ya.has(id) || (PL_PASO.has(o.k) && (o.cir || o.ali === true))) return;
+    if (PL_PASO.has(o.k)) cola.push(id, ...plMontanteTodo(o, por));
+    else if (plSen(o)) cola.push(id);
+  };
+  out.forEach(t => [t.c0, t.c1].forEach(id => id && sigue(id)));
+  while (cola.length) {
+    const id = cola.pop();
+    if (ya.has(id)) continue;
+    ya.add(id);
+    (enNodo.get(id) || []).forEach(t => {
+      out.add(t);
+      [t.c0, t.c1].forEach(j => j && sigue(j));
+    });
+  }
+  return out;
+}
 // Tomacorrientes trifásicos
 const PL_TRI = new Set(["toma3", "toma3Piso"]);
 // Medidores de la concesionaria (monofásico, trifásico y banco de medidores): de ellos salen los alimentadores

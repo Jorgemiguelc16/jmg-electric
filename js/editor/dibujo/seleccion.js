@@ -62,7 +62,8 @@ function dsSelFiltro(f, ref) {
       cir: e => dsMismoCir(e, ref),
       tipoPlanta: e => dsTipo(e) === dsTipo(ref) && dpPlantaEl(e) === pl,
       // Salidas con carga sin circuito y tuberías sin circuito ni alimentador
-      sinCir: e => (e.t === "sim" && plArt(e.k)[0] && !e.cir) || (e.t === "tub" && !e.cir && !e.ali)
+      sinCir: e =>
+        (e.t === "sim" && plArt(e.k)[0] && !e.cir) || (e.t === "tub" && !e.cir && !e.ali && !eqTubsCom().has(e))
     }[f];
   if (!cond) return;
   const nom = {

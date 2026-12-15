@@ -68,6 +68,7 @@ const KEYS = [
   "hTecho",
   "hBraq",
   "hTomaEm",
+  "hCam",
   "hTab",
   "hTerma",
   "hInt",

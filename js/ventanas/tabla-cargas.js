@@ -128,7 +128,7 @@ const tcCampo = (x, d) => {
           : `<input ${a} type="text" value="${v == null ? "" : esc(v)}" placeholder="${TC_TAB === "serv" ? "ej. Electrobomba de agua" : "ej. Terma eléctrica"}">`;
   return `<label class="tc-c fc-e${falta}${d.ancho ? " tc-ancho" : ""}"><span>${d.l}</span>${c}</label>`;
 };
-// Cargas típicas de los botones rápidos: [texto, tipo, nombre]
+// Cargas típicas de los botones rápidos: [texto, tipo, nombre, con electrónica de potencia]
 const TC_RAPIDAS = {
   cargas: [
     ["Terma", "calentador", "Terma eléctrica"],
@@ -137,7 +137,8 @@ const TC_RAPIDAS = {
     ["Aire", "aire", "Aire acondicionado"],
     ["Horno", "otra", "Horno eléctrico"],
     ["Bomba", "motor", "Electrobomba"],
-    ["CCTV", "otra", "Sistema de videovigilancia (CCTV)"]
+    ["CCTV", "otra", "Sistema de videovigilancia (CCTV)"],
+    ["Cargador VE", "otra", "Cargador de vehículo eléctrico", 1]
   ],
   serv: [
     ["Áreas comunes", "alum", "Alumbrado de áreas comunes"],
@@ -145,7 +146,9 @@ const TC_RAPIDAS = {
     ["Bomba", "motor", "Electrobomba de agua"],
     ["Ascensor", "motor", "Ascensor"],
     ["Portón", "motor", "Portón eléctrico"],
-    ["CCTV", "otra", "Sistema de videovigilancia (CCTV)"]
+    ["CCTV", "otra", "Sistema de videovigilancia (CCTV)"],
+    ["Alarma incendio", "otra", "Central de alarma contra incendio"],
+    ["Cargador VE", "otra", "Cargador de vehículo eléctrico", 1]
   ]
 };
 TC_RAPIDAS.cargasT = TC_RAPIDAS.cargas.filter(([t]) => t !== "Bomba");
@@ -208,7 +211,7 @@ function renderTabla() {
         : "Editor de cargas · Servicios generales";
   renderLista();
   const x = P[TC_SEL],
-    rap = `<div class="tc-rap"><span>Rápido</span>${TC_RAPIDAS[nm].map(([t, tp, n]) => `<button type="button" class="vw-btn" data-rap="${esc(tp)}|${esc(n)}" title="${esc(n)}">${esc(t)}</button>`).join("")}</div>`;
+    rap = `<div class="tc-rap"><span>Rápido</span>${TC_RAPIDAS[nm].map(([t, tp, n, el]) => `<button type="button" class="vw-btn" data-rap="${esc(tp)}|${esc(n)}|${el || ""}" title="${esc(n)}">${esc(t)}</button>`).join("")}</div>`;
   $("tcForm").innerHTML =
     (nm === "cargas" ? planoNota("carPlanoN") : "") +
     (x
@@ -306,15 +309,17 @@ $("tcDlg").addEventListener("click", e => {
   // Botón rápido: completa la carga elegida si está vacía; si no, agrega una nueva con ese nombre y tipo
   const rp = e.target.closest("[data-rap]");
   if (rp && P) {
-    const [tipo, nombre] = rp.dataset.rap.split("|"),
+    const [tipo, nombre, el] = rp.dataset.rap.split("|"),
+      elec = el ? { elec: 1 } : {},
       x = P[TC_SEL];
-    if (x && !x.nombre && !(x.p > 0)) Object.assign(x, { tipo, nombre });
+    if (x && !x.nombre && !(x.p > 0)) Object.assign(x, { tipo, nombre, ...elec });
     else {
       P.push({
         ...LISTS[TC_TAB].nuevo(),
         ...(TC_TAB === "cargasT" && x ? { dep: x.dep } : {}),
         tipo,
         nombre,
+        ...elec,
         _o: null
       });
       TC_SEL = P.length - 1;

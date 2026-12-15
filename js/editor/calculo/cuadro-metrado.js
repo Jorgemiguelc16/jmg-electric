@@ -199,7 +199,9 @@ function dpPonerCaja(id) {
     n = t.pts.length / 2,
     b = t.b || [],
     comun = {};
-  ["t", "modo", "capa", "cir", "tab", "cond", "dia", "col"].forEach(c => t[c] !== undefined && (comun[c] = t[c]));
+  ["t", "modo", "capa", "cir", "tab", "cond", "dia", "col", "com"].forEach(
+    c => t[c] !== undefined && (comun[c] = t[c])
+  );
   const caja = dsAgregar({
     t: "sim",
     k: "caja",
@@ -269,11 +271,12 @@ function metDatos() {
     f = EPL.f,
     els = MET_PL >= 0 ? D.els.filter(el => dpPlantaEl(el) === MET_PL) : D.els,
     tubs = els.filter(e => e.t === "tub"),
+    com = eqTubsCom(),
     sec = [];
   // Tuberías por recorrido y diámetro
   const tub = new Map();
   tubs.forEach(t => {
-    const k = `Tubería PVC empotrada en ${t.modo === "piso" ? "piso" : t.modo === "pared" ? "pared" : "techo"}${t.dia ? ` · Ø ${t.dia} mm` : " · diámetro sin indicar"}`;
+    const k = `Tubería PVC${com.has(t) ? " de comunicaciones o baja tensión" : ""} empotrada en ${t.modo === "piso" ? "piso" : t.modo === "pared" ? "pared" : "techo"}${t.dia ? ` · Ø ${t.dia} mm` : " · diámetro sin indicar"}`;
     tub.set(k, (tub.get(k) || 0) + dsLargo(t) * f);
   });
   sec.push(["Tuberías", [...tub].sort().map(([k, v]) => [k, "m", v])]);
@@ -282,6 +285,7 @@ function metDatos() {
     pro = 0,
     sinC = 0;
   tubs.forEach(t => {
+    if (com.has(t)) return;
     const L = dsLargo(t) * f;
     if (!t.cond) return (sinC += L);
     act += L * ((t.cond.f || 0) + (t.cond.r || 0) + dsNeutros(t.cond));

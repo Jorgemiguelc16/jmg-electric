@@ -85,6 +85,8 @@ function dsPropCambio(e) {
     } else if (k === "elc") el.elc = v === "1" || undefined;
     else if (k === "ali") {
       // Alimentador: sin circuito (no lo hereda ni lo pasa a lo conectado)
+      // o comunicaciones (js/editor/dibujo/equipos.js), sin circuito ni conductores de 220 V
+      if (el.t === "tub" && (v === "2" || eqTubsCom().has(el))) eqMarcarCom(el, v === "2");
       el.ali = v === "1" || undefined;
       if (el.ali) {
         delete el.cir;
@@ -135,7 +137,8 @@ function dsPropCambio(e) {
   });
   edCambio();
   // Otro número de medidores del banco (o de dónde salen): su tabla cambia
-  if (k === "bmn" || k === "mman" || k === "kmon" || k === "uso" || k === "cir" || k === "arrol") edProps();
+  if (k === "bmn" || k === "mman" || k === "kmon" || k === "uso" || k === "cir" || k === "ali" || k === "arrol")
+    edProps();
 }
 function dsPropClic(e) {
   const b = e.target.closest("[data-dsa]");
@@ -143,6 +146,7 @@ function dsPropClic(e) {
   const a = b.dataset.dsa;
   if (a === "girar") dsGirar();
   else if (a === "rotulo") dcPonerRotulo();
+  else if (a === "poe") eqUsarPoe();
   else if (a === "ambtipo")
     luxElegir(
       dsSel()

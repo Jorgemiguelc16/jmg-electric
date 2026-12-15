@@ -408,7 +408,8 @@ function dsHeredar(t) {
   if (!t.cir) return;
   ["c0", "c1"].forEach(c => {
     const s = t[c] && dsD().els.find(e => e.id === t[c]);
-    if (s && s.k !== "tab" && !s.cir) {
+    // Un equipo de baja tensión no toma el circuito de 220 V: lo elige el proyectista
+    if (s && s.k !== "tab" && !s.cir && !PL_SEN.has(s.k)) {
       s.cir = t.cir;
       if (t.tab) s.tab = t.tab;
     }
@@ -449,7 +450,9 @@ function dsPropagarCircuitos() {
   const D = dsD();
   if (!D) return;
   const por = new Map(D.els.map(e => [e.id, e])),
-    tubs = D.els.filter(e => e.t === "tub" && !e.ali && (e.c0 || e.c1));
+    // Las de comunicaciones o baja tensión no toman ni pasan circuitos
+    com = plTubCom(D.els),
+    tubs = D.els.filter(e => e.t === "tub" && !e.ali && !com.has(e) && (e.c0 || e.c1));
   // «Lleva también» no repite el circuito propio (queda así si se cambia el circuito de la tubería)
   tubs.forEach(t => {
     if (t.cx && t.cx.includes(t.cir)) {
@@ -464,7 +467,7 @@ function dsPropagarCircuitos() {
       const ss = [t.c0, t.c1].map(id => por.get(id)).filter(s => s && s.k !== "tab" && s.ali !== true);
       if (t.cir)
         ss.forEach(s => {
-          if (!s.cir) {
+          if (!s.cir && !PL_SEN.has(s.k)) {
             s.cir = t.cir;
             if (t.tab) s.tab = t.tab;
             cambio = true;

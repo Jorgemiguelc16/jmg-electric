@@ -224,6 +224,7 @@ $("editor").addEventListener("click", e => {
   }
   if (a === "dxfdis" || a === "dxftodo") return lamDxf(a === "dxftodo");
   if (a === "biblio") return bibAbrir();
+  if (a === "equipos") return bibAbrir("Cámaras y seguridad");
   if (a === "fila" || a === "espejo") return dsIniciarCopia(a);
   if (a === "girar") return dsGirar();
   if (a === "borrar") return edBorrar(false);

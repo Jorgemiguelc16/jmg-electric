@@ -125,7 +125,7 @@ function dpColocarRep(pos) {
   const capa = DS_SIS[c.s].capa;
   dsCapa(capa);
   DS_SEL.clear();
-  pos.forEach(p => DS_SEL.add(dsAgregar({ t: "sim", k, x: p.x, y: p.y, r: p.r || 0, capa }).id));
+  pos.forEach(p => DS_SEL.add(dsAgregar({ t: "sim", k, x: p.x, y: p.y, r: p.r || 0, capa, ...eqIniciales(k) }).id));
   PLH.pts = [];
   PLH.repN = null;
   edCambio();

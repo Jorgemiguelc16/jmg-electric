@@ -431,6 +431,7 @@ const HLP = {
   hBraq: "Criterio del proyectista (valor usual 2.00 m). También se usa para la luminaria de emergencia.",
   hTomaEm:
     "Tomacorriente donde se enchufa la luminaria de emergencia (equipo autónomo), encima de ella. Criterio del proyectista (valor usual 2.20 m).",
+  hCam: "Cámaras de videovigilancia en pared, sensores de movimiento y sirenas. Criterio del proyectista (valor usual 2.40 m): fuera del alcance de la mano. Las cámaras domo, los detectores y los equipos Wi-Fi van en el techo.",
   hTab: "Hasta el borde superior del tablero. Criterio del proyectista (valor usual 1.80 m): que se opere de pie sin obstáculos.",
   hTerma: "Salida para terma o ducha eléctrica. Criterio del proyectista (valor usual 1.50 m), según el equipo.",
   hInt: "Interruptores, pulsadores e intercomunicador. La Norma A.120 del RNE fija un máximo de 1.35 m (Art. 11 d) y un alcance frontal de 0.40 a 1.20 m (Art. 10); rige en edificaciones con atención al público y en áreas comunes de edificios con ascensor.",
