@@ -120,51 +120,55 @@ function excelResumen(X) {
     span(wsM, m, 8, 10, crit, { box: 1, size: 8, color: K.grey });
     m++;
   };
-  pr("Resistividad del suelo", p.rho, "Ω·m", "Medición por método de Wenner", { ...inp, fmt: "0" });
-  pr("Longitud de la varilla", p.Lv, "m", "Mínimo 2 m · Regla 060-702(3)", { ...inp, fmt: "0.00" });
-  pr("Diámetro de la varilla", p.dv, "m", "Cu ≥ 13 mm; acero-cobre ≥ 16 mm", { ...inp, fmt: "0.0000" });
-  pr(
-    "Resistencia del electrodo sin tratamiento",
-    F(`E${p0}/(2*PI()*E${p0 + 1})*(LN(4*E${p0 + 1}/(E${p0 + 2}/2))-1)`, p.Rv),
-    "Ω",
-    "Electrodo vertical (Dwight)",
-    { ...val, fmt: "0.00" }
-  );
-  pr("Factor de reducción por tratamiento", p.fr, "—", "Bentonita, gel u otro (estimado)", { ...inp, fmt: "0.00" });
-  pr("Resistencia con tratamiento", F(`E${p0 + 3}*E${p0 + 4}`, p.Rt), "Ω", "Valor esperado", {
-    ...val,
-    fmt: "0.00",
-    bold: 1
-  });
-  pr("Electrodos (varillas) en paralelo", p.nVar, "unid.", "Separación ≥ longitud de varilla (mín. 2 m)", {
-    ...inp,
-    fmt: "0"
-  });
-  const nC = `E${p0 + 6}`,
-    fx = FAGR.slice(1).reduceRight(
-      (acc, [n1, f1], i) => {
-        const [n0, f0] = FAGR[i];
-        return `IF(${nC}<=${n1},${f0}+${+(f1 - f0).toFixed(4)}*(${nC}-${n0})/${n1 - n0},${acc})`;
-      },
-      String(FAGR[FAGR.length - 1][1])
+  // Otros tipos de electrodo: js/exportar/tierra-exportar.js
+  if (p.tipo) tiExcel(r, { pr, F, p0, inp, val });
+  else {
+    pr("Resistividad del suelo", p.rho, "Ω·m", "Medición por método de Wenner", { ...inp, fmt: "0" });
+    pr("Longitud de la varilla", p.Lv, "m", "Mínimo 2 m · Regla 060-702(3)", { ...inp, fmt: "0.00" });
+    pr("Diámetro de la varilla", p.dv, "m", "Cu ≥ 13 mm; acero-cobre ≥ 16 mm", { ...inp, fmt: "0.0000" });
+    pr(
+      "Resistencia del electrodo sin tratamiento",
+      F(`E${p0}/(2*PI()*E${p0 + 1})*(LN(4*E${p0 + 1}/(E${p0 + 2}/2))-1)`, p.Rv),
+      "Ω",
+      "Electrodo vertical (Dwight)",
+      { ...val, fmt: "0.00" }
     );
-  pr("Factor de agrupamiento", F(`IF(${nC}<=1,1,${fx})`, p.F), "—", "Varillas en paralelo (interpolado)", {
-    ...val,
-    fmt: "0.00"
-  });
-  pr("Resistencia del conjunto", F(`E${p0 + 5}*E${p0 + 7}/${nC}`, p.Rn), "Ω", "R = Rt · F / n", {
-    ...val,
-    fmt: "0.00",
-    bold: 1
-  });
-  pr("Conductor de puesta a tierra", r.Selec, "mm²", "Cobre · Tabla 17", { ...val, fmt: "0" });
-  pr(
-    "Verificación",
-    F(`IF(E${p0 + 8}<=25,"CONFORME","REVISAR")`, p.Rn <= 25 ? "CONFORME" : "REVISAR"),
-    "",
-    "R ≤ 25 Ω · Regla 060-712",
-    { ...val, bold: 1 }
-  );
+    pr("Factor de reducción por tratamiento", p.fr, "—", "Bentonita, gel u otro (estimado)", { ...inp, fmt: "0.00" });
+    pr("Resistencia con tratamiento", F(`E${p0 + 3}*E${p0 + 4}`, p.Rt), "Ω", "Valor esperado", {
+      ...val,
+      fmt: "0.00",
+      bold: 1
+    });
+    pr("Electrodos (varillas) en paralelo", p.nVar, "unid.", "Separación ≥ longitud de varilla (mín. 2 m)", {
+      ...inp,
+      fmt: "0"
+    });
+    const nC = `E${p0 + 6}`,
+      fx = FAGR.slice(1).reduceRight(
+        (acc, [n1, f1], i) => {
+          const [n0, f0] = FAGR[i];
+          return `IF(${nC}<=${n1},${f0}+${+(f1 - f0).toFixed(4)}*(${nC}-${n0})/${n1 - n0},${acc})`;
+        },
+        String(FAGR[FAGR.length - 1][1])
+      );
+    pr("Factor de agrupamiento", F(`IF(${nC}<=1,1,${fx})`, p.F), "—", "Varillas en paralelo (interpolado)", {
+      ...val,
+      fmt: "0.00"
+    });
+    pr("Resistencia del conjunto", F(`E${p0 + 5}*E${p0 + 7}/${nC}`, p.Rn), "Ω", "R = Rt · F / n", {
+      ...val,
+      fmt: "0.00",
+      bold: 1
+    });
+    pr("Conductor de puesta a tierra", r.Selec, "mm²", "Cobre · Tabla 17", { ...val, fmt: "0" });
+    pr(
+      "Verificación",
+      F(`IF(E${p0 + 8}<=25,"CONFORME","REVISAR")`, p.Rn <= 25 ? "CONFORME" : "REVISAR"),
+      "",
+      "R ≤ 25 Ω · Regla 060-712",
+      { ...val, bold: 1 }
+    );
+  }
   cfmt(wsM, `E${m - 1}:F${m - 1}`);
   m++;
   m = seccion(wsM, m, LM, "5.  VERIFICACIONES NORMATIVAS");

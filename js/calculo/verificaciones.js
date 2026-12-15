@@ -43,6 +43,37 @@ function cableNorma(r) {
     desigHalog: CABLE_HALOG.test(d)
   };
 }
+// Varilla vertical: resistencia, medidas y profundidad (Reglas 060-702(3) y 060-712)
+function alertasVarilla(r, A) {
+  A.push([
+    r.pat.ok,
+    "060-712",
+    r.pat.ok
+      ? `Resistencia de puesta a tierra estimada ${fmt(r.pat.Rt, 1)} Ω ≤ 25 Ω.`
+      : r.pat.Rn > PT_RMAX
+        ? `Resistencia estimada ${fmt(r.pat.Rt, 1)} Ω > 25 Ω: ni con ${r.pat.nVar} electrodos se llega a 25 Ω (≈ ${fmt(r.pat.Rn, 1)} Ω). Trate el suelo o elija otro tipo de electrodo en la ventana Puesta a tierra.`
+        : `Resistencia estimada ${fmt(r.pat.Rt, 1)} Ω > 25 Ω: se requieren ${r.pat.nVar} electrodos separados al menos ${ptSepTxt(r.pat)} m (≈ ${fmt(r.pat.Rn, 1)} Ω).`
+  ]);
+  if (!r.pat.okL || !r.pat.okD)
+    A.push([
+      false,
+      "060-702",
+      `La varilla de ${varillaDe(r.pat).n} debe tener al menos 2 m de longitud y ${varillaDe(r.pat).txt} de diámetro (Regla 060-702(3)(a) y (b)).`
+    ]);
+  A.push(
+    r.pat.okP
+      ? [
+          true,
+          "060-702(3)(d)",
+          `La varilla alcanza ${fmt(r.pat.prof, 2)} m de profundidad (cabeza a ${fmt(r.pat.cab, 2)} m y ${fmt(r.pat.Lv, 2)} m de varilla), no menos de 2.5 m.`
+        ]
+      : [
+          false,
+          "060-702(3)(d)",
+          `La varilla alcanza solo ${fmt(r.pat.prof, 2)} m de profundidad: debe llegar a 2.5 m como mínimo (con roca a 1.2 m o más, hasta la roca; con roca a menos de 1.2 m, enterrada en horizontal a 0.6 m). Aumente la longitud de la varilla o la profundidad de su cabeza.`
+        ]
+  );
+}
 function alertas(r) {
   const A = [],
     PD = r.pend;
@@ -79,32 +110,9 @@ function alertas(r) {
         ? `Alimentadores y circuitos conformes. Caída de tensión máxima total ${fmt(maxDV, 2)} %.`
         : "Existen alimentadores o circuitos que no cumplen ampacidad o caída de tensión: revise longitudes o secciones."
     ]);
-  A.push([
-    r.pat.ok,
-    "060-712",
-    r.pat.ok
-      ? `Resistencia de puesta a tierra estimada ${fmt(r.pat.Rt, 1)} Ω ≤ 25 Ω.`
-      : `Resistencia estimada ${fmt(r.pat.Rt, 1)} Ω > 25 Ω: se requieren ${r.pat.nVar} electrodos separados al menos 2 m (≈ ${fmt(r.pat.Rn, 1)} Ω).`
-  ]);
-  if (!r.pat.okL || !r.pat.okD)
-    A.push([
-      false,
-      "060-702",
-      `La varilla de ${varillaDe(r.pat).n} debe tener al menos 2 m de longitud y ${varillaDe(r.pat).txt} de diámetro (Regla 060-702(3)(a) y (b)).`
-    ]);
-  A.push(
-    r.pat.okP
-      ? [
-          true,
-          "060-702(3)(d)",
-          `La varilla alcanza ${fmt(r.pat.prof, 2)} m de profundidad (cabeza a ${fmt(r.pat.cab, 2)} m y ${fmt(r.pat.Lv, 2)} m de varilla), no menos de 2.5 m.`
-        ]
-      : [
-          false,
-          "060-702(3)(d)",
-          `La varilla alcanza solo ${fmt(r.pat.prof, 2)} m de profundidad: debe llegar a 2.5 m como mínimo (con roca a 1.2 m o más, hasta la roca; con roca a menos de 1.2 m, enterrada en horizontal a 0.6 m). Aumente la longitud de la varilla o la profundidad de su cabeza.`
-        ]
-  );
+  // Otros tipos de electrodo: su revisión completa (js/calculo/puesta-tierra.js)
+  if (r.pat.tipo) ptRevisar(r.pat, r.alims[0].Izc, r.Selec).forEach(x => A.push(x));
+  else alertasVarilla(r, A);
   if (r.bal && !(PD && (PD.md || PD.circ.size))) {
     const b = r.bal;
     A.push([

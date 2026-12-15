@@ -49,7 +49,13 @@ function render(r) {
           "%",
           PD ? "De lo ya calculado" : pill(maxDV <= DV_TOT, "Dentro del límite", "Excede 4 %")
         ],
-    ["Puesta a tierra", fmt(r.pat.Rt, 1), "Ω", pill(r.pat.ok, "Cumple", "Excede 25 Ω")]
+    // Con todos los electrodos que pide el cálculo
+    [
+      "Puesta a tierra",
+      fmt(r.pat.Rn, 1),
+      "Ω",
+      pill(r.pat.Rn <= PT_RMAX, r.pat.nVar > 1 ? `Cumple con ${r.pat.nVar}` : "Cumple", "Excede 25 Ω")
+    ]
   );
   if (r.bal)
     k.push([

@@ -33,6 +33,8 @@ const VARILLA = {
 };
 const varillaDe = p => VARILLA[p.mat] || VARILLA.cu;
 function pozo(p) {
+  // Otros tipos de electrodo (js/calculo/puesta-tierra.js)
+  if (p.tipo) return electrodo(p);
   const a = p.dv / 2,
     Rv = (p.rho / (2 * Math.PI * p.Lv)) * (Math.log((4 * p.Lv) / a) - 1),
     Rt = Rv * p.fr;

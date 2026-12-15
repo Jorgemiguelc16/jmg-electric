@@ -235,7 +235,7 @@ function expediente(r, estilo = "formal", lamsDis = []) {
     "Fuente: cálculo del proyecto."
   );
   B += `<p>${c.alSal === "carga" ? `Los circuitos derivados de tomacorrientes se agrupan con un máximo de ${c.maxSal} salidas por circuito (Regla 070-3000(1)); los de alumbrado, cuya carga por salida es conocida, hasta el 80 % de un interruptor de ${c.alItm} A (Regla 070-3000(3)).` : `Los circuitos derivados de alumbrado y tomacorrientes se agrupan con un máximo de ${c.maxSal} salidas por circuito (Regla 070-3000).`} Las cargas especiales tienen circuito independiente${r.circ.some(q => q.r300) ? "; el de la cocina eléctrica de cada vivienda se dimensiona con su demanda de la Regla 050-300 (8 kW hasta 12 kW de cocina, más el 40 % del exceso)" : ""}. Cada tablero tiene un interruptor general termomagnético en su cabecera, aguas arriba de los diferenciales (Regla 150-400(4)). Los circuitos se protegen con interruptores termomagnéticos de curva C${r.circ.some(q => q.motor) ? " (curva D en circuitos de motores)" : ""} y con interruptores diferenciales de 30 mA ${c.idMode === "grupo" ? "agrupados cada tres circuitos (Regla 150-400(8))" : "en cada circuito (Regla 150-400(9))"}. Cada tablero cuenta con ${c.reserva} espacio(s) de reserva equipados (Regla 050-108).</p>
-    <p>El sistema de puesta a tierra está formado por ${r.pat.nVar > 1 ? `${r.pat.nVar} electrodos (varillas) de ${varillaDe(r.pat).n} en paralelo` : `un electrodo (varilla) de ${varillaDe(r.pat).n}`} de ${fmt(c.pat.Lv, 2)} m, conectados a la barra de tierra del tablero general con conductor de cobre de ${r.Selec} mm² (Tabla 17). Todos los circuitos llevan conductor de protección.</p>`;
+    <p>El sistema de puesta a tierra está formado por ${r.pat.tipo ? tiFrase(r.pat) : `${r.pat.nVar > 1 ? `${r.pat.nVar} electrodos (varillas) de ${varillaDe(r.pat).n} en paralelo` : `un electrodo (varilla) de ${varillaDe(r.pat).n}`} de ${fmt(c.pat.Lv, 2)} m`}, conectados a la barra de tierra del tablero general con conductor de cobre de ${r.Selec} mm² (Tabla 17). Todos los circuitos llevan conductor de protección.</p>`;
   B += sub("Normas aplicables");
   B += tbl(
     ["Norma", "Título", "Aplicación en el proyecto"],
@@ -288,7 +288,7 @@ function expediente(r, estilo = "formal", lamsDis = []) {
       <dt>Selección</dt><dd>${mx(`${sb("I", "d")} ≤ ${sb("I", "n")} ≤ ${sb("I", "z")} · ${sb("F", "t")} · ${sb("F", "a")}`)}<span class="ex-dn">${sb("I", "n")}: interruptor · ${sb("I", "z")}: Tabla 2 · ${sb("F", "t")}, ${sb("F", "a")}: Tablas 5A y 5C</span></dd>
       <dt>Caída de tensión</dt><dd>${mx(`Δ${mi("V")} = ${fr(`${mi("K")} · ${mi("ρ")} · ${mi("L")} · ${mi("I")}`, mi("S"))}`)} &nbsp; ${mx(`Δ${mi("V")}% = ${fr(`Δ${mi("V")}`, mi("V"))} · 100`)}<span class="ex-dn">${mi("K")} = 2 en monofásico; ${mi("K")} = √3 en trifásico</span></dd>
       <dt>Cortocircuito</dt><dd>${mx(`${sb("I", "cc")} = ${fr(mi("V"), `${mi("k")} · ${sq(`${sb("Z", "f")}² + ${sb("R", "c")}²`)}`)}`)} &nbsp; ${mx(`${sb("Z", "f")} = ${fr(mi("V"), `${mi("k")} · ${sb("I", "cc,e")}`)}`)} &nbsp; ${mx(`${sb("R", "c")} = ${fr(`${mi("n")} · ${sb("ρ", "20")} · ${mi("L")}`, mi("S"))}`)}</dd>
-      <dt>Puesta a tierra</dt><dd>${mx(`${mi("R")} = ${fr(mi("ρ"), `2π · ${mi("L")}`)} · (ln ${fr(`4 ${mi("L")}`, mi("a"))} − 1)`)}<span class="ex-dn">${mi("a")}: radio de la varilla (fórmula de Dwight)</span></dd></dl></div>`.replace(
+      <dt>Puesta a tierra</dt><dd>${r.pat.tipo ? tiEcuacion(r.pat, { mx, fr, mi, sb }) : `${mx(`${mi("R")} = ${fr(mi("ρ"), `2π · ${mi("L")}`)} · (ln ${fr(`4 ${mi("L")}`, mi("a"))} − 1)`)}<span class="ex-dn">${mi("a")}: radio de la varilla (fórmula de Dwight)</span>`}</dd></dl></div>`.replace(
     /<[/]dd>/g,
     () => `<em class="ex-eq">(${n1}.${++ne})</em></dd>`
   );
@@ -335,7 +335,8 @@ function expediente(r, estilo = "formal", lamsDis = []) {
   );
   B += `<p class="ex-nota">Estimación conservadora: impedancia de la fuente a partir de la corriente de cortocircuito del punto de entrega, más la resistencia de los conductores con ρ a 20 °C (${RHO_CU} Ω·mm²/m). El poder de corte de cada interruptor se elige igual o mayor que la corriente calculada en su tablero.</p>`;
   B += sub("Sistema de puesta a tierra");
-  {
+  if (r.pat.tipo) B += deCard(cardPozo(r, "")) + tiCalculo(r, { mx, fr, mi, sb });
+  else {
     const p = r.pat,
       a = p.dv / 2;
     B +=
@@ -439,13 +440,17 @@ function expediente(r, estilo = "formal", lamsDis = []) {
       "Interruptores unipolares simples de 10 A, 250 V.",
       "Salidas de fuerza para cargas especiales con caja y conductor de protección."
     ]);
-    B += et("Puesta a tierra", [
-      `Varilla de ${varillaDe(r.pat).n} de ${fmt(c.pat.Lv, 2)} m × ${PULG[c.pat.dv] || fmt(c.pat.dv * 1000, 1) + " mm"} (Regla 060-702), hincada con la cabeza a ${fmt(r.pat.cab, 2)} m bajo el terreno hasta ${fmt(r.pat.prof, 2)} m de profundidad (al menos 2.5 m, Regla 060-702(3)(d))${r.pat.nVar > 1 ? `, ${r.pat.nVar} unidades separadas al menos la longitud de la varilla` : ""}.`,
-      "Conector de bronce para varilla y caja de registro de concreto con tapa.",
-      ...(c.pat.fr < 1 ? ["Tratamiento del suelo con bentonita, gel u otro compuesto, una dosis por electrodo."] : []),
-      `Conductor de cobre de ${r.Selec} mm² desde el electrodo hasta la barra de tierra del tablero general (Tabla 17).`,
-      "Resistencia no mayor de 25 Ω (Regla 060-712)."
-    ]);
+    if (r.pat.tipo) B += et("Puesta a tierra", tiEspecificaciones(r));
+    else
+      B += et("Puesta a tierra", [
+        `Varilla de ${varillaDe(r.pat).n} de ${fmt(c.pat.Lv, 2)} m × ${PULG[c.pat.dv] || fmt(c.pat.dv * 1000, 1) + " mm"} (Regla 060-702), hincada con la cabeza a ${fmt(r.pat.cab, 2)} m bajo el terreno hasta ${fmt(r.pat.prof, 2)} m de profundidad (al menos 2.5 m, Regla 060-702(3)(d))${r.pat.nVar > 1 ? `, ${r.pat.nVar} unidades separadas al menos la longitud de la varilla` : ""}.`,
+        "Conector de bronce para varilla y caja de registro de concreto con tapa.",
+        ...(c.pat.fr < 1
+          ? ["Tratamiento del suelo con bentonita, gel u otro compuesto, una dosis por electrodo."]
+          : []),
+        `Conductor de cobre de ${r.Selec} mm² desde el electrodo hasta la barra de tierra del tablero general (Tabla 17).`,
+        "Resistencia no mayor de 25 Ω (Regla 060-712)."
+      ]);
   }
   B += fin;
 
@@ -512,7 +517,11 @@ function expediente(r, estilo = "formal", lamsDis = []) {
       ...[
         ...unifilarHojas(r, lam).map(h => ({ ...h, tit: "Diagrama unifilar" })),
         { ...alturas(r), hoja: "IE-02", tit: "Diagrama de alturas de montaje" },
-        { ...detalles(r), hoja: "IE-03", tit: "Leyenda de símbolos y detalle del pozo de puesta a tierra" },
+        {
+          ...detalles(r),
+          hoja: "IE-03",
+          tit: `Leyenda de símbolos y detalle ${r.pat.tipo ? "de la puesta a tierra" : "del pozo de puesta a tierra"}`
+        },
         ...tablerosHojas(r, lam).map(h => ({ ...h, tit: "Detalle de tableros y señal de seguridad" })),
         ...(b => (b ? [{ ...b, hoja: "IE-05", tit: "Tablero general del edificio" }] : []))(tableroGeneral(r)),
         ...(b => (b ? [{ ...b, hoja: "IE-06", tit: "Banco de medidores y balance de fases" }] : []))(bancoMedidores(r))

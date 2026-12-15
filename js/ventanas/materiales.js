@@ -108,7 +108,7 @@ const MT_GRUPOS = [
 const MT_FIJOS = [
   ["Tablero general del edificio", "Metálico, con interruptor en caja moldeada y barras de cobre (siempre)"],
   ["Conductores", "Según el tipo de cable: Parámetros › Conductores"],
-  ["Pozo de puesta a tierra", "Varilla, conector, caja y tratamiento: Parámetros › Tierra y metrado"],
+  ["Puesta a tierra", "Tipo de electrodo, medidas y tratamiento: ventana Puesta a tierra"],
   ["Luminarias", "LED, según el cálculo de iluminación y los tipos de luminaria del diseño"]
 ];
 const mtValor = k => (k in (MT_PEND || {}) ? MT_PEND[k] : $(k).value);

@@ -433,6 +433,73 @@ export default ({
     );
   });
 
+  prueba("Puesta a tierra: ventana con los seis tipos, revisión, láminas, metrado, expediente y Excel", async ok => {
+    await ejemplo("uni");
+    await ev("abrirWS(); 1");
+    await clic('.rb[data-node="pat"]');
+    ok(
+      (await ev("!$('ptDlg').hidden")) && (await ev("document.querySelectorAll('#ptTipos [data-ptt]').length")) === 6,
+      "la cinta abre la ventana con los seis tipos"
+    );
+    await ev("document.querySelector('#ptTipos [data-ptt=pla]').click(); 1");
+    ok(
+      (await ev("$('patTipo').value")) === "var" && /0\.72 m² de contacto/.test(await ev("$('ptRev').textContent")),
+      "vista previa de la placa sin tocar el proyecto"
+    );
+    await ev(
+      "(() => { const c = $('pt-ptH'); c.value = '0.4'; c.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    );
+    ok(await ev("!!document.querySelector('#ptRev li.no')"), "avisa la placa a menos de 0.60 m");
+    await ev("document.querySelector('[data-ptrho=\"500\"]').click(); 1");
+    ok(
+      (await ev("$('pt-rho_s').value")) === "500" && (await ev("$('pt-ptH').value")) === "0.4",
+      "la Tabla A2-06 pone la resistividad y conserva lo escrito"
+    );
+    await ev("document.querySelector('[data-pta=ok]').click(); 1");
+    ok(
+      await ev("$('ptDlg').hidden && PROY.patTipo === 'pla' && PROY.rho_s === '500' && LAST.pat.nVar > 1"),
+      "al aceptar, se guarda y se calcula"
+    );
+    // Todo lo que se entrega, con cada tipo: sin datos vacíos y con las fórmulas del Excel iguales al cálculo
+    const R = await J(`["hor", "con", "pla", "zap", "mal"].map(t => {
+      cambiarDato("patTipo", t); cambiarDato("ptH", "0.6"); calcularAhora();
+      const r = LAST, n = PT_TIPOS[t].n, V = {}, mal = [];
+      tiExcel(r, {
+        p0: 10, inp: {}, val: {}, F: (f, v) => ({ f, v }),
+        pr: (lab, v) => {
+          const k = "E" + (10 + Object.keys(V).length);
+          V[k] = v && v.f ? v.v : v;
+          if (v && v.f && !/^IF/.test(v.f)) {
+            const js = v.f.replace(/E\\d+/g, c => "(" + V[c] + ")").replace(/LN\\(/g, "Math.log(").replace(/PI\\(\\)/g, "Math.PI")
+              .replace(/SQRT\\(/g, "Math.sqrt(").replace(/(MIN|MAX)\\(/g, (x, m) => "Math." + m.toLowerCase() + "(").replace(/\\^/g, "**");
+            const x = Function("return " + js)();
+            if (!(Math.abs(x - v.v) < 1e-6 * Math.abs(v.v))) mal.push(lab + ": " + x + " / " + v.v);
+          }
+        }
+      });
+      const txt = { exp: expediente(r, "formal"), lam: JSON.stringify(detalles(r)), met: metrado(r).filter(x => !x.sec).map(x => x.desc + " " + (x.obs || "")).join(" "), res: cardPozo(r, 1) };
+      Object.entries(txt).forEach(([k, s]) => { if (/NaN|undefined/.test(s)) mal.push(k + ": " + s.match(/.{30}(NaN|undefined)/)?.[0]); });
+      if (!txt.res.includes(n)) mal.push("resultados sin el tipo");
+      if (!txt.lam.includes(n.toUpperCase())) mal.push("lámina sin el tipo");
+      if (!txt.met.includes(ptDesc(r.pat))) mal.push("metrado sin el electrodo");
+      if (/varilla de longitud|Pozo de puesta a tierra con varilla/.test(txt.met)) mal.push("metrado con el pozo");
+      return [t, mal];
+    })`);
+    R.forEach(([t, m]) => ok(!m.length, `${t}: expediente, lámina IE-03, metrado y Excel ${m.join("; ")}`));
+  });
+  prueba("Resistividad del cobre: tabla por temperatura en Parámetros", async ok => {
+    await ejemplo("uni");
+    const d0 = await ev("LAST.alims[0].dvAc");
+    await ev("abrirParametros('cond'); 1");
+    ok(
+      (await ev("document.querySelectorAll('.pp-rho tbody tr').length")) === 10,
+      "la de operación y nueve temperaturas"
+    );
+    await ev("document.querySelector('.pp-rho [data-v=\"20\"]').click(); 1");
+    ok((await ev("$('rhoMode').value")) === "op", "el cambio queda pendiente");
+    await ev("document.querySelector('[data-ppa=ok]').click(); 1");
+    ok((await ev("LAST.c.rho")) === 0.0175 && (await ev("LAST.alims[0].dvAc")) < d0, "a 20 °C, menor caída de tensión");
+  });
   prueba("Materiales del metrado: ventana con vista previa, aplicar, presupuesto y expediente", async ok => {
     await ejemplo("multi");
     await ev("abrirWS(); 1");

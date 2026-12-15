@@ -315,7 +315,7 @@ const HLP = {
   temp: "Temperatura ambiente del recorrido; corrige la ampacidad (Tabla 5A).",
   nag: "Circuitos que comparten la misma tubería; corrige la ampacidad (Tabla 5C).",
   rhoMode:
-    "Criterio del proyectista (a la temperatura de operación por defecto, del lado seguro). Resistividad del cobre usada para la caída de tensión; el cortocircuito usa la de 20 °C.",
+    "Criterio del proyectista (a la temperatura de operación por defecto, del lado seguro). Resistividad del cobre usada para la caída de tensión; el cortocircuito usa la de 20 °C. El CNE fija los límites de caída de tensión (Regla 050-102), no esta tabla: sale de ρ = 0.0175 · (1 + 0.00393 · (T − 20)). Una temperatura menor que la de operación da una caída de tensión menor que la real a plena carga.",
   desig: "Criterio del proyectista. Designación comercial que aparece en tablas y en el unifilar (por ejemplo, NH-80).",
   cableTipo:
     "Regla 020-126 (modificada por la R.M. N.° 175-2008-MEM/DM): en los locales de pública concurrencia de la Regla 010-010(4) (comercios, restaurantes, discotecas, teatros, templos, hoteles, hospitales, colegios, oficinas…) los conductores deben ser no propagadores del incendio, de baja emisión de humos y libres de halógenos; en los demás, no propagadores de la llama. «Según el uso» lo decide con el uso del proyecto; elegirlo usted es criterio del proyectista y no cambia la capacidad de corriente.",
@@ -329,12 +329,28 @@ const HLP = {
   iccE: "Dato de la concesionaria. Corriente de cortocircuito en el punto de entrega; si no se conoce, se adopta un valor conservador.",
   dvGen:
     "Criterio del proyectista (1.5 % por defecto). Parte del 2.5 % de caída de los alimentadores (Regla 050-102) que usa el alimentador general del edificio; el resto queda para el alimentador de cada departamento (1.5 %, 1.0 % o 0.5 %). Por eso no se ofrece 2.5 %.",
-  rho_s: "Dato del proyecto: resistividad del suelo medida en campo (método de Wenner).",
+  rho_s:
+    "Dato del proyecto: resistividad del suelo medida en campo (método de Wenner). Sin medición, valor referencial de la Tabla A2-06 del CNE (ventana Puesta a tierra).",
   fr: "Criterio del proyectista (0.5 por defecto). Reducción por tratamiento: 1 sin tratamiento; 0.3 a 0.6 con bentonita o gel.",
   Lv: "Longitud de la varilla de puesta a tierra; mínimo 2 m (Regla 060-702).",
   dv: 'Diámetro de la varilla: al menos 13 mm (o 1/2") en cobre y 16 mm (o 5/8") en acero recubierto de cobre (Regla 060-702(3)(a)).',
   dvMat:
     "Material de la varilla: cobre o acero recubierto de cobre. Fija el diámetro mínimo (Regla 060-702(3)(a)) y el texto del metrado, del detalle del pozo y de las especificaciones.",
+  patTipo:
+    "Regla 060-702: electrodo artificial de varilla, de placa, embutido en concreto u otro dispositivo similar. La varilla horizontal se admite donde hay roca a menos de 1.2 m (060-702(3)(d)(ii)). La resistencia de todos no debe pasar de 25 Ω (Regla 060-712).",
+  ptH: "Profundidad bajo el piso terminado del electrodo (en la placa, la de su borde superior): al menos 0.60 m (Regla 060-702). No se usa en la varilla vertical.",
+  ptRoca:
+    "Dato del proyecto. Roca a menos de 1.2 m de profundidad: la varilla va en horizontal (Regla 060-702(3)(d)(ii)) y, si no se llega a 0.60 m, se cubre con 450 mm de material granulado o 100 mm de concreto (060-702(5)).",
+  ptL: "Longitud del conductor desnudo usado como electrodo. En la zapata, al menos 6 m (Regla 060-702(2)(a)); en zanja, criterio del proyectista.",
+  ptS: "Sección del conductor desnudo usado como electrodo. En la zapata, según la Tabla 43 del CNE-U (25 mm² o más); en zanja o malla, criterio: no menor que el conductor de puesta a tierra.",
+  ptPa: "Ancho de la placa. Las dos caras deben sumar al menos 0.2 m² de contacto con el terreno (Regla 060-702(4)(a)).",
+  ptPb: "Alto de la placa. Las dos caras deben sumar al menos 0.2 m² de contacto con el terreno (Regla 060-702(4)(a)).",
+  ptPe: "Espesor de la placa: al menos 1.5 mm en metal no ferroso o 6 mm en hierro o acero (Regla 060-702(4)(b)).",
+  ptPm: "Material de la placa: fija su espesor mínimo (Regla 060-702(4)(b)).",
+  ptMa: "Criterio del proyectista. Largo de la malla de puesta a tierra.",
+  ptMb: "Criterio del proyectista. Ancho de la malla de puesta a tierra.",
+  ptMc: "Criterio del proyectista. Separación máxima entre los conductores de la malla.",
+  ptMv: "Criterio del proyectista. Varillas verticales unidas a la malla (con la longitud y el diámetro de la varilla). Con 0, sin varillas.",
   pDesp:
     "Criterio del proyectista (5 % por defecto). Desperdicio de conductores y tubos. No se suma al metrado, que es neto (Norma Técnica de Metrados, R.D. N.° 073-2010-VIVIENDA): se informa para el análisis de precios.",
   pzD: "Criterio del proyectista. Diámetro del hoyo del pozo. Opcional: vacío, el detalle no lo acota. El CNE no lo fija; use el de su proyecto o el de la concesionaria.",

@@ -77,6 +77,28 @@ const T17 = [
   [475, 70],
   [1e9, 95]
 ]; // conductor de puesta a tierra según ampacidad del alimentador principal
+/* Tabla 43 (Regla 060-702(2)): sección del conductor de cobre desnudo embebido en concreto, según la capacidad del
+   conductor de la acometida: [hasta A, mm²] */
+const T43 = [
+  [200, 25],
+  [260, 35],
+  [355, 50],
+  [475, 70],
+  [1e9, 95]
+];
+/* Tabla A2-06 (Anexo A-2): resistividades medias de terrenos típicos, en Ω·m: [símbolo, terreno, desde, hasta]. Son
+   referenciales (dependen mucho de la humedad): el valor del proyecto se mide en campo */
+const TA2_06 = [
+  ["GW", "Grava de buen grado, mezcla de grava y arena", 600, 1000],
+  ["GP", "Grava de bajo grado, mezcla de grava y arena", 1000, 2500],
+  ["GC", "Grava con arcilla, mezcla de grava y arcilla", 200, 400],
+  ["SM", "Arena con limo, mezcla de bajo grado de arena con limo", 100, 500],
+  ["SC", "Arena con arcilla, mezcla de bajo grado de arena con arcilla", 50, 200],
+  ["ML", "Arena fina con arcilla de ligera plasticidad", 30, 80],
+  ["MH", "Arena fina o terreno con limo, terrenos elásticos", 80, 300],
+  ["CL", "Arcilla pobre con grava, arena, limo", 25, 60],
+  ["CH", "Arcilla inorgánica de alta plasticidad", 10, 55]
+];
 const ITM = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 320, 400];
 const ID_RAT = [25, 40, 63, 80, 100];
 const PDC = [3, 4.5, 6, 10, 15, 20, 25, 36, 50];
@@ -155,6 +177,8 @@ const USOS = {
 };
 // Potencia por tomacorriente en usos comerciales: criterio de ingeniería (no lo fija el CNE-U); margen para varios equipos por punto
 const VA_TOMA_COM = 250;
+// Resistividad del cobre a 20 °C (Ω·mm²/m) y su coeficiente de temperatura (1/°C): ρT = ρ20 · (1 + α · (T − 20))
+const ALFA_CU = 0.00393;
 const RHO_CU = 0.0175,
   FD = 1.25,
   DV_ALIM = 2.5,

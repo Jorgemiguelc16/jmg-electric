@@ -7,20 +7,24 @@
 function detalles(r) {
   const c = r.c,
     p = r.pat,
-    pz = c.pozo,
     o = [],
-    { L, T, R, C, TRI } = trazos(o);
-  const { INK, NAVY, CU, GR, LN } = PAL,
+    { L, T, R } = trazos(o);
+  const { NAVY, GR, LN } = PAL,
     W = 1123;
   const titulo = (x, y, w, t) => {
     R(x, y, w, 18, { st: "", fi: NAVY });
     T(x + w / 2, y + 12.5, t, { s: 8.5, b: 1, a: "middle", f: "#fff" });
   };
   T(20, 28, "LEYENDA Y DETALLES", { s: 13, b: 1, f: NAVY });
-  T(20, 43, "Símbolos de la Norma DGE usados en los planos del proyecto · detalle del pozo de puesta a tierra", {
-    s: 8.5,
-    f: GR
-  });
+  T(
+    20,
+    43,
+    `Símbolos de la Norma DGE usados en los planos del proyecto · detalle ${p.tipo ? "de la puesta a tierra" : "del pozo de puesta a tierra"}`,
+    {
+      s: 8.5,
+      f: GR
+    }
+  );
 
   /* ---------- Leyenda de símbolos ---------- */
   const S = salidasAltura(r),
@@ -122,17 +126,59 @@ function detalles(r) {
     });
   });
 
-  /* ---------- Detalle del pozo de puesta a tierra ---------- */
-  const px = 580,
-    pw = W - 20 - px,
-    cx = px + 190,
+  /* ---------- Detalle de la puesta a tierra ---------- */
+  const dpx = 580,
+    dpw = W - 20 - dpx;
+  o.push(`</g><g data-capa="E-DETALLE">`);
+  // El pozo con varilla vertical, o el electrodo elegido (js/planos/detalle-tierra.js)
+  const { my, notas: nTie } = p.tipo ? detalleTierra(r, o, dpx, y0, dpw) : detallePozo(r, o, dpx, y0, dpw);
+
+  /* ---------- Notas y rótulo ---------- */
+  const yr = Math.max(ly, my) + 16,
+    hr = 124,
+    rx = W - 480,
+    rw = W - 20 - rx;
+  o.push(`</g>`);
+  const notas = [
+    "Símbolos de la Norma DGE «Símbolos gráficos en electricidad» (R.M. N.° 091-2002-EM/VME), redibujados conservando sus proporciones. Solo se listan los que usan los planos del proyecto.",
+    ...nTie
+  ].filter(Boolean);
+  notasSvg(o, 20, yr, rx - 40, hr, notas);
+  rotuloSvg(
+    o,
+    rx,
+    yr,
+    rw,
+    hr,
+    c.proj,
+    `Leyenda y detalle ${p.tipo ? "de puesta a tierra" : "del pozo de tierra"} · Escala S/E`,
+    "IE-03"
+  );
+  const H = yr + hr + 16;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><rect x="6" y="4" width="${W - 12}" height="${H - 10}" fill="none" stroke="${NAVY}" stroke-width="1.5"/>${o.join("")}</svg>`;
+  return { svg, W, H };
+}
+/* Detalle del pozo con varilla vertical: corte, conexión ampliada, datos del cálculo y cuadro de materiales, en el
+   recuadro de ancho pw desde (px, y0). Devuelve dónde termina (my) y las notas de la lámina */
+function detallePozo(r, o, px, y0, pw) {
+  const c = r.c,
+    p = r.pat,
+    pz = c.pozo,
+    { L, T, R, C, TRI } = trazos(o),
+    { INK, NAVY, CU, GR, LN } = PAL;
+  const cx = px + 190,
     yG = 116,
     hp = 250,
     yH = yG + 42,
     yB = yH + hp,
     trat = p.fr < 1 && (pz.sal > 0 || pz.carb > 0);
-  o.push(`</g><g data-capa="E-DETALLE">`);
-  titulo(px, y0, pw, "DETALLE DEL POZO DE PUESTA A TIERRA · ESCALA S/E");
+  R(px, y0, pw, 18, { st: "", fi: NAVY });
+  T(px + pw / 2, y0 + 12.5, "DETALLE DEL POZO DE PUESTA A TIERRA · ESCALA S/E", {
+    s: 8.5,
+    b: 1,
+    a: "middle",
+    f: "#fff"
+  });
   // Escala vertical: el hoyo (su profundidad, si se indicó) y la varilla deben caber en el dibujo
   const Htot = pz.h || p.Lv + 0.6,
     cab = p.cab ?? 0.25,
@@ -345,30 +391,20 @@ function detalles(r) {
     rh: 15,
     s: 7.4
   });
-
-  /* ---------- Notas y rótulo ---------- */
-  const yr = Math.max(ly, my) + 16,
-    hr = 124,
-    rx = W - 480,
-    rw = W - 20 - rx;
-  o.push(`</g>`);
-  const notas = [
-    "Símbolos de la Norma DGE «Símbolos gráficos en electricidad» (R.M. N.° 091-2002-EM/VME), redibujados conservando sus proporciones. Solo se listan los que usan los planos del proyecto.",
-    `Varilla de ${varillaDe(p).n} de ${fmt(p.Lv, 2)} m × ${PULGD} (mínimo 2 m y ${p.mat === "acu" ? "16 mm" : "13 mm"}, Regla 060-702), con la cabeza a ${fmt(cab, 2)} m bajo el terreno y la punta a ${fmt(p.prof ?? cab + p.Lv, 2)} m de profundidad (al menos 2.5 m, Regla 060-702(3)(d)), y conductor de ${r.Selec} mm² según la Tabla 17; resistencia no mayor de 25 Ω (Regla 060-712).`,
-    "Medidas del hoyo y de la caja, y cantidades de materiales: criterio de diseño (Parámetros › Tierra y metrado). Verifíquelas con el estudio de resistividad del terreno.",
-    trat
-      ? "Relleno de tierra cernida compactada por capas, con las capas de sal y carbón del tratamiento; puede emplearse bentonita o gel con el factor de tratamiento correspondiente."
-      : "Relleno de tierra cernida compactada por capas; sin tratamiento del suelo (factor 1).",
-    nV > 1 ? `Se requieren ${nV} pozos iguales, unidos entre sí con conductor desnudo de cobre.` : ""
-  ].filter(Boolean);
-  notasSvg(o, 20, yr, rx - 40, hr, notas);
-  rotuloSvg(o, rx, yr, rw, hr, c.proj, "Leyenda y detalle del pozo de tierra · Escala S/E", "IE-03");
-  const H = yr + hr + 16;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><rect x="6" y="4" width="${W - 12}" height="${H - 10}" fill="none" stroke="${NAVY}" stroke-width="1.5"/>${o.join("")}</svg>`;
-  return { svg, W, H };
+  return {
+    my,
+    notas: [
+      `Varilla de ${varillaDe(p).n} de ${fmt(p.Lv, 2)} m × ${PULGD} (mínimo 2 m y ${p.mat === "acu" ? "16 mm" : "13 mm"}, Regla 060-702), con la cabeza a ${fmt(cab, 2)} m bajo el terreno y la punta a ${fmt(p.prof ?? cab + p.Lv, 2)} m de profundidad (al menos 2.5 m, Regla 060-702(3)(d)), y conductor de ${r.Selec} mm² según la Tabla 17; resistencia no mayor de 25 Ω (Regla 060-712).`,
+      "Medidas del hoyo y de la caja, y cantidades de materiales: criterio de diseño (Parámetros › Tierra y metrado). Verifíquelas con el estudio de resistividad del terreno.",
+      trat
+        ? "Relleno de tierra cernida compactada por capas, con las capas de sal y carbón del tratamiento; puede emplearse bentonita o gel con el factor de tratamiento correspondiente."
+        : "Relleno de tierra cernida compactada por capas; sin tratamiento del suelo (factor 1).",
+      nV > 1 ? `Se requieren ${nV} pozos iguales, unidos entre sí con conductor desnudo de cobre.` : ""
+    ]
+  };
 }
 function cardDetalles(r, nro) {
   const u = detalles(r);
   return `<section class="card"><h2><span><span class="num">${nro}</span>Leyenda y detalles</span></h2>
-  <div class="unif">${u.svg}</div><div class="body"><p class="hint">Leyenda de los símbolos de la Norma DGE que usan los planos del proyecto y detalle del pozo de puesta a tierra: la varilla, el conductor y la resistencia salen del cálculo; las medidas y materiales, de Parámetros › Tierra y metrado. Se descarga en DXF, PNG y SVG desde la cinta (Planos).</p></div></section>`;
+  <div class="unif">${u.svg}</div><div class="body"><p class="hint">Leyenda de los símbolos de la Norma DGE que usan los planos del proyecto y detalle de la puesta a tierra: el electrodo, el conductor y la resistencia salen del cálculo; las medidas y materiales, de Parámetros › Tierra y metrado. Se descarga en DXF, PNG y SVG desde la cinta (Planos).</p></div></section>`;
 }

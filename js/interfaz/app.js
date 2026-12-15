@@ -15,6 +15,7 @@ const NODEFS = {
     "fs-p-prot",
     "fs-p-dv",
     "fs-p-pat",
+    "fs-p-elec",
     "fs-p-pozo",
     "fs-p-met",
     "fs-p-alt",
@@ -22,7 +23,7 @@ const NODEFS = {
     "fs-p-bm",
     "fs-p-dat"
   ],
-  pat: ["fs-p-pat", "fs-p-pozo"],
+  pat: ["fs-p-pat", "fs-p-elec", "fs-p-pozo"],
   metrado: ["fs-p-met"],
   presupuesto: ["fs-p-met"]
 };

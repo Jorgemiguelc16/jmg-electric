@@ -27,7 +27,7 @@ const PP_TABS = {
   car: ["fs-p-car"],
   cond: ["fs-p-cond"],
   prot: ["fs-p-prot", "fs-p-dv"],
-  pat: ["fs-p-pat", "fs-p-pozo", "fs-p-met"],
+  pat: ["fs-p-pat", "fs-p-elec", "fs-p-pozo", "fs-p-met"],
   alt: ["fs-p-alt"],
   lum: ["fs-p-lum"],
   bm: ["fs-p-bm"],
@@ -132,10 +132,25 @@ function ppTarjeta(lb) {
       .join("");
   return `<div class="pp-c${mod ? " mod" : ""}${inv}" data-ppc="${id}">
     <div class="pp-c-cab"><label class="pp-c-nom" for="pp-${id}">${esc(nom)}</label>${tipo ? `<span class="pp-tag ${tipo}" title="${PP_ORIG_TIT[tipo]}">${esc(ref)}</span>` : ""}</div>
-    <div class="pp-c-ctl fc-e pp-f">${ctl.replace(`data-pp="${id}"`, `data-pp="${id}" id="pp-${id}"`)}${uni ? `<span class="pp-uni">${esc(uni)}</span>` : ""}</div>${ops ? `<div class="pp-ops">${ops}</div>` : ""}
+    <div class="pp-c-ctl fc-e pp-f">${ctl.replace(`data-pp="${id}"`, `data-pp="${id}" id="pp-${id}"`)}${uni ? `<span class="pp-uni">${esc(uni)}</span>` : ""}</div>${ops ? `<div class="pp-ops">${ops}</div>` : ""}${id === "rhoMode" ? ppRho(v) : ""}
     ${ay ? `<p class="pp-c-ay">${esc(ay)}</p>` : ""}
     <div class="pp-c-pie">${def !== undefined ? `<span>Plataforma: <b>${esc(ppValTxt(c, def))}${uni && c.tagName !== "SELECT" ? " " + esc(uni) : ""}</b></span>` : ""}${mod ? `<span class="pp-antes">Antes: ${esc(ppValTxt(c, c.value))}</span>` : ""}${distinto ? `<button type="button" class="pp-rest" data-ppr="${id}" title="Volver al valor de la plataforma">↺ Restablecer</button>` : ""}</div>
   </div>`;
+}
+/* Resistividad del cobre según la temperatura, para la caída de tensión: ρ = ρ20 · [1 + 0,00393 · (T − 20)], con
+   0,00393 por °C del cobre recocido (IEC 60228). El CNE no trae esta tabla: solo fija el límite de la caída de tensión
+   (Regla 050-102). Cada fila se elige con su botón, como en la lista */
+function ppRho(v) {
+  const pvc = LAST ? LAST.c.aisl === "pvc" : true,
+    nota = {
+      20: "Referencia de los catálogos",
+      70: "PVC, columna de 70 °C de la Tabla 2",
+      80: "Cables de 80 °C (TW-80, NH-80)",
+      90: "XLPE, columna de 90 °C de la Tabla 2"
+    },
+    fila = (val, t, rho, n) =>
+      `<tr${v === val ? ' class="on"' : ""}><td>${t}</td><td class="n">${fmt(rho, 4)}</td><td class="n">${rho > RHO_CU ? `+${fmt((rho / RHO_CU - 1) * 100, 1)} %` : "—"}</td><td>${n}</td><td>${v === val ? "En uso" : `<button type="button" data-ppop="rhoMode" data-v="${val}">Usar</button>`}</td></tr>`;
+  return `<table class="pp-rho"><thead><tr><th>Temperatura</th><th class="n">ρ (Ω·mm²/m)</th><th class="n">Más que a 20 °C</th><th>Cuándo</th><th></th></tr></thead><tbody>${fila("op", `De operación (${pvc ? 70 : 90} °C)`, pvc ? 0.0209 : 0.0223, "Según el aislamiento del conductor: la recomendada")}${RHO_TEMP.map(t => fila(String(t), `${t} °C`, rhoCuT(t), nota[t] || "")).join("")}</tbody></table>`;
 }
 // Encabezado de un grupo del formulario: su título, su norma y su explicación
 function ppGrupo(fid, campos) {

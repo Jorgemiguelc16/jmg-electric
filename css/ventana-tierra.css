@@ -1,0 +1,290 @@
+/* VENTANA PUESTA A TIERRA (js/ventanas/puesta-tierra.js) y tabla de resistividad del cobre (Parámetros › Conductores) */
+.pt-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 46%);
+  flex: 1;
+  min-height: 0;
+  background: var(--dl-bg);
+  font: 12px/1.45 var(--f-body);
+  color: var(--dl-ink);
+}
+.pt-izq,
+.pt-der {
+  overflow: auto;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.pt-der {
+  border-left: 1px solid var(--dl-grid2);
+  background: var(--dl-bar);
+}
+.pt-s {
+  background: var(--dl-cell);
+  border: 1px solid var(--dl-grid2);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.pt-s h3 {
+  margin: 0 0 4px;
+  font: 600 13px/1.3 var(--f-body);
+  color: var(--dl-ink);
+}
+.pt-s h4 {
+  margin: 0 0 5px;
+  font: 600 10.5px var(--f-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dl-ink2);
+}
+.pt-d {
+  margin: 0 0 8px;
+  font: 11.5px/1.4 var(--f-body);
+  color: var(--dl-ink2);
+}
+.pt-gt + .pt-gt {
+  margin-top: 8px;
+}
+.pt-ts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pt-t {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  text-align: left;
+  padding: 6px 9px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 7px;
+  background: var(--dl-btn);
+  color: var(--dl-ink);
+  cursor: pointer;
+}
+.pt-t:hover {
+  border-color: var(--dl-edge);
+  background: var(--dl-hover);
+}
+.pt-t.on {
+  border-color: var(--dl-acc);
+  background: color-mix(in srgb, var(--dl-acc) 9%, var(--dl-cell));
+  box-shadow: inset 0 0 0 1px var(--dl-acc);
+}
+.pt-t svg {
+  flex: none;
+  width: 36px;
+  height: 28px;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.pt-t .su {
+  stroke: var(--dl-ink2);
+}
+.pt-t .cu {
+  stroke: #b8692a;
+}
+.pt-t .g {
+  stroke-width: 3;
+}
+.pt-t .ll {
+  fill: #e3b38a;
+}
+.pt-t .co {
+  stroke: #7d8794;
+  fill: #d5dae0;
+  stroke-width: 1;
+}
+.pt-t b {
+  display: block;
+  font: 600 12.5px/1.25 var(--f-body);
+}
+.pt-t small {
+  font: 10.5px var(--f-body);
+  color: var(--dl-ink2);
+}
+.pt-cs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px 10px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+.pt-c span {
+  display: block;
+  margin-bottom: 3px;
+  font: 11px/1.3 var(--f-body);
+  color: var(--dl-ink2);
+}
+.pt-c i {
+  font-style: normal;
+}
+.pt-c input,
+.pt-c select {
+  width: 100%;
+  height: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--dl-edge);
+  border-radius: 4px;
+  background: var(--dl-cell);
+  color: var(--dl-ink);
+  font: 12.5px var(--f-body);
+}
+.pt-c.mod input,
+.pt-c.mod select {
+  border-color: var(--dl-acc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dl-acc) 18%, transparent);
+}
+.pt-s summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.pt-s .pt-tb,
+.pp-rho {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+}
+.pt-s .pt-tb th,
+.pt-s .pt-tb td,
+.pp-rho th,
+.pp-rho td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--dl-grid);
+  text-align: left;
+  white-space: normal;
+  font: 11.5px/1.35 var(--f-body);
+  color: var(--dl-ink);
+  background: none;
+}
+.pt-s .pt-tb th,
+.pp-rho th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--dl-ink2);
+  background: var(--dl-th);
+}
+.pt-s .pt-tb .n,
+.pp-rho .n {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pt-s .pt-tb tr.on td,
+.pp-rho tr.on td {
+  background: color-mix(in srgb, var(--dl-acc) 12%, transparent);
+  font-weight: 600;
+}
+.pt-tb button,
+.pp-rho button {
+  padding: 1px 8px;
+  border: 1px solid var(--dl-edge);
+  border-radius: 4px;
+  background: var(--dl-btn);
+  color: var(--dl-ink);
+  font: 11px var(--f-body);
+  cursor: pointer;
+}
+.pt-tb button:hover,
+.pp-rho button:hover {
+  border-color: var(--dl-acc);
+}
+.pt-dib {
+  padding: 6px;
+  background: #fff;
+}
+.pt-dib svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pt-res {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.pt-big {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #fff;
+  background: #1f7a4d;
+}
+.pt-big.no {
+  background: #b3372b;
+}
+.pt-big b {
+  display: block;
+  font: 700 22px/1.1 var(--f-body);
+}
+.pt-big span {
+  font: 600 12px var(--f-body);
+}
+.pt-big small {
+  display: block;
+  font: 10.5px var(--f-body);
+}
+.pt-res dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+}
+.pt-res dt {
+  color: var(--dl-ink2);
+}
+.pt-res dd {
+  margin: 0;
+  font-weight: 600;
+}
+.pt-s ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.pt-s li {
+  position: relative;
+  padding: 3px 0 3px 18px;
+}
+.pt-s li::before {
+  position: absolute;
+  left: 0;
+  font-weight: 700;
+}
+.pt-s li.ok::before {
+  content: "✓";
+  color: #1f7a4d;
+}
+.pt-s li.av::before {
+  content: "!";
+  left: 4px;
+  color: #a96800;
+}
+.pt-s li.no::before {
+  content: "✕";
+  color: #b3372b;
+}
+.pt-e {
+  font: 600 11px var(--f-body);
+  white-space: nowrap;
+}
+.pt-e.ok {
+  color: #1f7a4d;
+}
+.pt-e.av {
+  color: #a96800;
+}
+.pt-e.no {
+  color: #b3372b;
+}
+/* Tabla de resistividad del cobre según la temperatura, en la tarjeta de rhoMode */
+.pp-c[data-ppc="rhoMode"] {
+  grid-column: 1 / -1;
+}
+.pp-rho {
+  margin-top: 8px;
+}

@@ -65,6 +65,7 @@
     <link rel="stylesheet" href="css/ventanas.css?v=3.4.0-b2" />
     <link rel="stylesheet" href="css/ventanas-cargas.css?v=3.4.0-b2" />
     <link rel="stylesheet" href="css/ventanas-metrado.css?v=3.4.0-b2" />
+    <link rel="stylesheet" href="css/ventana-tierra.css?v=3.4.0-b2" />
     <link rel="stylesheet" href="css/fichas.css?v=3.4.0-b2" />
     <link rel="stylesheet" href="css/parametros.css?v=3.4.0-b2" />
     <link rel="stylesheet" href="css/plano.css?v=3.4.0-b2" />
@@ -3242,7 +3243,15 @@
               >Resistividad del cobre para caída de tensión
               <select id="rhoMode"
                 ><option value="op" selected>A temperatura de operación (PVC 70 °C: 0.0209 · XLPE 90 °C: 0.0223)</option
-                ><option value="20">A 20 °C (0.0175 Ω·mm²/m)</option></select
+                ><option value="20">A 20 °C (0.0175 Ω·mm²/m)</option
+                ><option value="30">A 30 °C (0.0182 Ω·mm²/m)</option
+                ><option value="40">A 40 °C (0.0189 Ω·mm²/m)</option
+                ><option value="50">A 50 °C (0.0196 Ω·mm²/m)</option
+                ><option value="60">A 60 °C (0.0203 Ω·mm²/m)</option
+                ><option value="70">A 70 °C (0.0209 Ω·mm²/m)</option
+                ><option value="75">A 75 °C (0.0213 Ω·mm²/m)</option
+                ><option value="80">A 80 °C (0.0216 Ω·mm²/m)</option
+                ><option value="90">A 90 °C (0.0223 Ω·mm²/m)</option></select
               ></label
             >
             <label
@@ -3398,6 +3407,93 @@
               sin tratamiento; 0.3–0.6 con bentonita o gel.</p
             >
           </div></fieldset
+        >
+        <fieldset id="fs-p-elec"
+          ><legend>Tipo de electrodo de tierra <small>060-702</small></legend
+          ><div class="fs"
+            ><label
+              >Tipo de electrodo<select id="patTipo"
+                ><option value="var" selected>Varilla vertical</option
+                ><option value="hor">Varilla horizontal</option
+                ><option value="con">Conductor en zanja</option
+                ><option value="pla">Placa</option
+                ><option value="zap">Conductor en la zapata</option
+                ><option value="mal">Malla</option></select
+              ></label
+            ><div class="row"
+              ><label
+                >Profundidad del electrodo horizontal, placa o malla (m)<input
+                  type="number"
+                  id="ptH"
+                  min="0.1"
+                  max="5"
+                  step="0.05"
+                  value="0.6" /></label
+              ><label
+                >Roca a menos de 1.2 m<select id="ptRoca"
+                  ><option value="0" selected>No</option
+                  ><option value="1">Sí</option></select
+                ></label
+              ></div
+            ><div class="row"
+              ><label
+                >Longitud del conductor (m)<input
+                  type="number"
+                  id="ptL"
+                  min="1"
+                  max="500"
+                  step="0.5"
+                  value="10" /></label
+              ><label
+                >Sección del conductor desnudo<select id="ptS"
+                  ><option value="10">10 mm²</option
+                  ><option value="16">16 mm²</option
+                  ><option value="25" selected>25 mm²</option
+                  ><option value="35">35 mm²</option
+                  ><option value="50">50 mm²</option
+                  ><option value="70">70 mm²</option
+                  ><option value="95">95 mm²</option></select
+                ></label
+              ></div
+            ><div class="row"
+              ><label>Placa: ancho (m)<input type="number" id="ptPa" min="0.1" max="3" step="0.05" value="0.6" /></label
+              ><label
+                >Placa: alto (m)<input type="number" id="ptPb" min="0.1" max="3" step="0.05" value="0.6" /></label></div
+            ><div class="row"
+              ><label
+                >Placa: espesor (mm)<input type="number" id="ptPe" min="0.5" max="20" step="0.5" value="3" /></label
+              ><label
+                >Placa: material<select id="ptPm"
+                  ><option value="nf" selected>Cobre (no ferroso)</option
+                  ><option value="fe">Hierro o acero</option></select
+                ></label
+              ></div
+            ><div class="row"
+              ><label>Malla: largo (m)<input type="number" id="ptMa" min="1" max="100" step="0.5" value="5" /></label
+              ><label
+                >Malla: ancho (m)<input type="number" id="ptMb" min="1" max="100" step="0.5" value="5" /></label></div
+            ><div class="row"
+              ><label
+                >Malla: lado de la cuadrícula (m)<input
+                  type="number"
+                  id="ptMc"
+                  min="0.5"
+                  max="20"
+                  step="0.5"
+                  value="2.5" /></label
+              ><label
+                >Malla: varillas verticales<input
+                  type="number"
+                  id="ptMv"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="4" /></label></div
+            ><p class="hint"
+              >Use la ventana Puesta a tierra (cinta Parámetros) para elegir el tipo con su dibujo y su verificación.
+              Los mínimos son del CNE; las fórmulas de resistencia (Dwight y Sverak) son criterio: el CNE no las da.</p
+            ></div
+          ></fieldset
         >
         <fieldset id="fs-p-pozo"
           ><legend>Detalle del pozo de tierra</legend
@@ -6279,6 +6375,57 @@
         >
       </div>
     </div>
+    <!-- Puesta a tierra (js/ventanas/puesta-tierra.js) -->
+    <div class="welcome vw-ov" id="ptDlg" hidden>
+      <div class="vw" role="dialog" aria-modal="true" aria-labelledby="ptT">
+        <div class="vw-bar"
+          ><svg class="vw-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M8 1.5v7M2.5 8.5h11M4.5 11.2h7M6.5 14h3" /></svg
+          ><span id="ptT">Sistema de puesta a tierra</span
+          ><button
+            type="button"
+            class="vw-help"
+            data-pta="help"
+            title="¿Cómo se usa?"
+            aria-label="Ayuda"
+            aria-expanded="false"
+            >?</button
+          ><button type="button" data-pta="max" title="Maximizar o restaurar" aria-label="Maximizar o restaurar"
+            ><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1">
+              <rect x="1.5" y="1.5" width="9" height="9" /></svg></button
+          ><button type="button" class="vw-x" data-pta="cancel" title="Cerrar sin aplicar (Esc)" aria-label="Cerrar"
+            >×</button
+          ></div
+        >
+        <p class="vw-info" id="ptAyuda" hidden
+          >Elija el tipo de electrodo, escriba sus medidas y la resistividad del suelo. A la derecha se ven el corte, la
+          resistencia y las reglas del CNE que cumple. Los mínimos (longitud, sección, profundidad, separación y 25 Ω)
+          son del CNE; las fórmulas de resistencia y el factor de tratamiento son criterio. Nada cambia en el proyecto
+          hasta Aplicar.</p
+        >
+        <div class="pt-cuerpo"
+          ><div class="pt-izq"
+            ><section class="pt-s" id="ptTipos" role="radiogroup" aria-label="Tipo de electrodo"></section
+            ><section class="pt-s" id="ptDat"></section><section class="pt-s" id="ptSue"></section
+            ><section class="pt-s" id="ptCmp"></section></div
+          ><div class="pt-der"
+            ><div class="pt-s pt-dib" id="ptDib"></div><div class="pt-s pt-res" id="ptRes"></div
+            ><section class="pt-s" id="ptRev"></section></div
+        ></div>
+        <div class="vw-pie"
+          ><button
+            class="vw-btn mt-def"
+            type="button"
+            data-pta="param"
+            title="Tapa, sal, carbón, tierra negra y longitud del conductor: Parámetros › Tierra y metrado"
+            >Materiales del pozo…</button
+          ><span class="vw-nota" id="ptNota"></span
+          ><button class="vw-btn def" type="button" data-pta="ok">Aceptar</button
+          ><button class="vw-btn" type="button" data-pta="cancel">Cancelar</button
+          ><button class="vw-btn" type="button" data-pta="apply" id="ptApply">Aplicar</button></div
+        >
+      </div>
+    </div>
     <!-- Materiales del metrado (js/ventanas/materiales.js) -->
     <div class="welcome vw-ov" id="mtDlg" hidden>
       <div class="vw" role="dialog" aria-modal="true" aria-labelledby="mtT">
@@ -7887,6 +8034,7 @@
     <script src="js/calculo/calculo-conductores.js?v=3.4.0-b2"></script>
     <script src="js/calculo/calculo-demanda.js?v=3.4.0-b2"></script>
     <script src="js/calculo/calculo-tierra-fases.js?v=3.4.0-b2"></script>
+    <script src="js/calculo/puesta-tierra.js?v=3.4.0-b2"></script>
     <script src="js/calculo/plano-base.js?v=3.4.0-b2"></script>
     <script src="js/calculo/calculo-plano.js?v=3.4.0-b2"></script>
     <script src="js/calculo/iluminacion.js?v=3.4.0-b2"></script>
@@ -7906,12 +8054,14 @@
     <script src="js/planos/dxf-archivo.js?v=3.4.0-b2"></script>
     <script src="js/planos/simbolos.js?v=3.4.0-b2"></script>
     <script src="js/planos/alturas.js?v=3.4.0-b2"></script>
+    <script src="js/planos/detalle-tierra.js?v=3.4.0-b2"></script>
     <script src="js/planos/detalles.js?v=3.4.0-b2"></script>
     <script src="js/planos/tableros.js?v=3.4.0-b2"></script>
     <script src="js/planos/medidores.js?v=3.4.0-b2"></script>
     <script src="js/planos/tablerogeneral.js?v=3.4.0-b2"></script>
     <script src="js/exportar/expediente.js?v=3.4.0-b2"></script>
     <script src="js/exportar/expediente-iluminacion.js?v=3.4.0-b2"></script>
+    <script src="js/exportar/tierra-exportar.js?v=3.4.0-b2"></script>
     <script src="js/interfaz/interfaz.js?v=3.4.0-b2"></script>
     <script src="js/interfaz/actualizar.js?v=3.4.0-b2"></script>
     <script src="js/exportar/excel.js?v=3.4.0-b2"></script>
@@ -7939,6 +8089,7 @@
     <script src="js/ventanas/longitudes.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/precios.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/materiales.js?v=3.4.0-b2"></script>
+    <script src="js/ventanas/puesta-tierra.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/ficha-tablero.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/tabla-cargas.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/parametros.js?v=3.4.0-b2"></script>

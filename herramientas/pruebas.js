@@ -186,6 +186,53 @@ mal += require("./pruebas-calc-plano.js")(ctx);
     console.log("✘ Regla 060-702(3)(d)\n" + f.map(x => "    " + x).join("\n"));
   } else console.log("✔ Regla 060-702(3)(d): profundidad de la varilla (por defecto 2.65 m; 2.25 m no cumple)");
 }
+/* Tipos de electrodo de puesta a tierra (Regla 060-702): resistencias comprobadas a mano con las fórmulas de Dwight y
+   Sverak, mínimos del CNE y resistividad del cobre según la temperatura */
+{
+  const calc = p => vm.runInContext("calcular", ctx)(vm.runInContext("proyectoDe", ctx)(JSON.parse(JSON.stringify(p)))),
+    base = casos.find(c => c.id === "C1").p,
+    rev = r => vm.runInContext("ptRevisar", ctx)(r.pat, r.alims[0].Izc, r.Selec),
+    con = x => calc({ ...base, rho_s: "100", fr: "1", ...x }),
+    f = [],
+    vale = (ok, t) => ok || f.push(t),
+    cerca = (a, b) => Math.abs(a - b) < 0.01;
+  const c10 = con({ patTipo: "con" }),
+    h24 = con({ patTipo: "hor", Lv: "2.4", dv: "0.0159" }),
+    pl = con({ patTipo: "pla" }),
+    ma = con({ patTipo: "mal", Lv: "2.4" });
+  // 100/(2π·10)·[ln(20/0.002821) + ln(10/0.6) − 2 + 0.12 − 0.0036]
+  vale(cerca(c10.pat.Rv, 15.59), `conductor de 10 m: ${c10.pat.Rv}`);
+  // 100/(2π·2.4)·[ln(4.8/0.00795) + ln(2.4/0.6) − 2 + 0.5 − 0.0625 + 0.00195]
+  vale(cerca(h24.pat.Rv, 41.31), `varilla horizontal de 2.4 m: ${h24.pat.Rv}`);
+  // Disco de 0.36 m² (a = 0.3385 m) a 0.90 m: 100/(8a) + 100/(4π·1.8)·(1 + 0.0103 + 0.0004)
+  vale(cerca(pl.pat.Rv, 41.4), `placa de 0.60 × 0.60 m: ${pl.pat.Rv}`);
+  // 100·[1/39.6 + 1/√500·(1 + 1/(1 + 0.6·√0.8))]
+  vale(cerca(ma.pat.Rv, 9.91) && ma.pat.Lc === 30, `malla de 5 × 5 m: ${ma.pat.Rv}`);
+  // Los que no llegan a 25 Ω se repiten (2 m o su longitud entre ellos) y dan menos que uno solo
+  vale(h24.pat.nVar > 1 && h24.pat.Rn <= 25 && h24.pat.sep === 2.4, "varillas horizontales en paralelo");
+  vale(h24.pat.Rn > h24.pat.Rt / h24.pat.nVar, "la influencia entre electrodos suma resistencia");
+  // Mínimos del CNE
+  const no = (x, g) => rev(con(x)).some(a => a[0] === false && a[1].startsWith(g));
+  vale(no({ patTipo: "zap", ptL: "5" }, "060-702(2)(a)"), "zapata con 5 m de conductor");
+  vale(no({ patTipo: "zap", ptS: "16" }, "Tabla 43"), "zapata con 16 mm²");
+  vale(no({ patTipo: "pla", ptPa: "0.3", ptPb: "0.3" }, "060-702(4)(a)"), "placa de 0.18 m² de contacto");
+  vale(no({ patTipo: "pla", ptPm: "fe", ptPe: "3" }, "060-702(4)(b)"), "placa de acero de 3 mm");
+  vale(no({ patTipo: "pla", ptH: "0.4" }, "060-702(4)(c)"), "placa a 0.40 m");
+  vale(!no({ patTipo: "pla" }, "060-702"), "placa por defecto");
+  vale(con({ patTipo: "zap", fr: "0.5" }).pat.fr === 1, "la zapata no lleva tratamiento");
+  vale(calc(base).pat.tipo === undefined, "por defecto, varilla vertical");
+  // Resistividad del cobre: 20 °C y las temperaturas de operación de siempre, y las de la tabla
+  const rho = t => calc({ ...base, rhoMode: t }).c.rho;
+  vale(rho("20") === 0.0175 && rho("70") === 0.0209 && rho("90") === 0.0223 && rho("50") === 0.0196, "ρ del cobre");
+  vale([0.0209, 0.0223].includes(rho("op")), "ρ a la temperatura de operación");
+  if (f.length) {
+    mal++;
+    console.log("✘ Puesta a tierra: " + f.join("; "));
+  } else
+    console.log(
+      "✔ Puesta a tierra: seis tipos de electrodo, mínimos de la Regla 060-702 y ρ del cobre por temperatura"
+    );
+}
 /* Metrado (Norma Técnica de Metrados, OE.5): el tablero general del edificio en OE.5.2.6 y una luminaria por salida
    de alumbrado en OE.5.5.1 */
 {

@@ -18,7 +18,7 @@ function abrirNodo(n, fs) {
   if (n === "servicios") return abrirTabla(multi ? "serv" : "cargas");
   if (n === "param" || n === "pat" || n === "metrado" || n === "presupuesto") {
     if (n === "metrado" || n === "presupuesto") return verVista(n);
-    return abrirParametros(n === "pat" ? "pat" : "car");
+    return n === "pat" ? puestaTierra(true) : abrirParametros("car");
   }
 }
 // Abren la ventana en una pestaña; si ya está abierta, solo cambian de pestaña (sin perder lo pendiente)
@@ -72,6 +72,7 @@ const FS_PARAM = {
   "fs-p-prot": "prot",
   "fs-p-dv": "prot",
   "fs-p-pat": "pat",
+  "fs-p-elec": "pat",
   "fs-p-met": "pat",
   "fs-p-pozo": "pat",
   "fs-p-alt": "alt",

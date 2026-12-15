@@ -12,6 +12,9 @@
    - calculo-vivienda.js (calcUni) y calculo-edificio.js (calcMulti);
    - verificaciones.js: alertas y recomendaciones.
    Cualquier cambio en el motor debe pasar «npm test» (34 casos contra pruebas/referencia.js). */
+// Resistividad del cobre a la temperatura t (°C), en Ω·mm²/m, con 4 decimales, y las temperaturas para elegir
+const rhoCuT = t => +(RHO_CU * (1 + ALFA_CU * (t - 20))).toFixed(4);
+const RHO_TEMP = [20, 30, 40, 50, 60, 70, 75, 80, 90];
 function ctx(p = estado()) {
   const g = id => (p[id] == null ? "" : String(p[id])),
     n = id => parseFloat(g(id)) || 0;
@@ -20,7 +23,8 @@ function ctx(p = estado()) {
     nag = +g("nag"),
     met = g("met"),
     ft = FT[aisl][temp] ?? 1,
-    fa = FA[nag] ?? 1;
+    fa = FA[nag] ?? 1,
+    rhoT = RHO_TEMP.includes(+g("rhoMode")) ? +g("rhoMode") : 0;
   return {
     aisl,
     temp,
@@ -68,15 +72,20 @@ function ctx(p = estado()) {
       dv: parseFloat(g("dv")),
       // Material de la varilla (Regla 060-702(3)(a)): cobre o acero recubierto de cobre
       mat: g("dvMat") === "acu" ? "acu" : "cu",
-      cab: g("pzCab") === "" ? 0.25 : Math.max(0, n("pzCab"))
+      cab: g("pzCab") === "" ? 0.25 : Math.max(0, n("pzCab")),
+      // Otro tipo de electrodo (js/calculo/puesta-tierra.js); con la varilla vertical no agrega nada
+      ...ptDatos(g, n)
     },
-    rho: g("rhoMode") === "20" ? RHO_CU : aisl === "pvc" ? 0.0209 : 0.0223,
+    // A la temperatura de operación del aislamiento («op»), a 20 °C o a otra temperatura elegida (rhoCuT)
+    rho: rhoT ? rhoCuT(rhoT) : aisl === "pvc" ? 0.0209 : 0.0223,
     rhoRef:
-      g("rhoMode") === "20"
+      rhoT === 20
         ? "Cobre a 20 °C"
-        : aisl === "pvc"
-          ? "Cobre a 70 °C · ρ20 (1 + 0,00393·50)"
-          : "Cobre a 90 °C · ρ20 (1 + 0,00393·70)",
+        : rhoT
+          ? `Cobre a ${rhoT} °C · ρ20 (1 + 0,00393·${rhoT - 20})`
+          : aisl === "pvc"
+            ? "Cobre a 70 °C · ρ20 (1 + 0,00393·50)"
+            : "Cobre a 90 °C · ρ20 (1 + 0,00393·70)",
     desig: g("desig").replace(/[<>]/g, "").trim(),
     // Tipo de cable (Regla 020-126): «auto» según el uso del edificio, o el que fija el proyectista (criterio)
     cableTipo: ["lsoh", "llama"].includes(g("cableTipo")) ? g("cableTipo") : "auto",

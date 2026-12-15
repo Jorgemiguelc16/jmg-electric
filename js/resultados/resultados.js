@@ -176,6 +176,13 @@ function cardSuministro(r, nro) {
 }
 function cardPozo(r, nro) {
   const p = r.pat;
+  if (p.tipo)
+    return `<section class="card"><h2><span><span class="num">${nro}</span>Sistema de puesta a tierra</span><span class="ref">${PT_TIPOS[p.tipo].regla.split("(")[0]} · 060-712 · Tabla 17</span></h2><div class="body">
+  <dl class="spec"><dt>Tipo de electrodo</dt><dd>${PT_TIPOS[p.tipo].n}</dd><dt>Electrodo</dt><dd style="white-space:normal">${esc(ptDesc(p))}</dd>
+  <dt>Resistividad del suelo</dt><dd>${fmt(p.rho, 0)} Ω·m</dd><dt>Resistencia sin tratamiento</dt><dd>${fmt(p.Rv, 2)} Ω</dd>
+  <dt>Resistencia de un electrodo</dt><dd>${fmt(p.Rt, 2)} Ω ${pill(p.ok, "≤ 25 Ω", "> 25 Ω")}</dd>
+  ${p.nVar > 1 ? `<dt>Electrodos requeridos</dt><dd>${p.nVar} · ≈ ${fmt(p.Rn, 2)} Ω ${pill(p.Rn <= PT_RMAX, "≤ 25 Ω", "> 25 Ω")}</dd>` : ""}
+  <dt>Conductor de puesta a tierra</dt><dd>${r.Selec} mm² Cu</dd></dl></div></section>`;
   return `<section class="card"><h2><span><span class="num">${nro}</span>Sistema de puesta a tierra</span><span class="ref">060-702 · 060-712 · Tabla 17</span></h2><div class="body">
   <dl class="spec"><dt>Resistividad del suelo</dt><dd>${fmt(p.rho, 0)} Ω·m</dd><dt>Varilla de ${varillaDe(p).n}</dt><dd>${fmt(p.Lv, 2)} m · Ø ${fmt(p.dv * 1000, 1)} mm</dd>
   <dt>Resistencia sin tratamiento</dt><dd>${fmt(p.Rv, 2)} Ω</dd><dt>Resistencia con tratamiento</dt><dd>${fmt(p.Rt, 2)} Ω ${pill(p.ok, "≤ 25 Ω", "> 25 Ω")}</dd>
