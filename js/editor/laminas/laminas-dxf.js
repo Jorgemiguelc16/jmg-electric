@@ -551,8 +551,8 @@ function laOcultarBorrados(s) {
   }
   return { s: L.join(nl), n };
 }
-/* Capas de arquitectura eliminadas en la plataforma (EPL.capX): quedan apagadas en el archivo (color negativo en la
-   tabla de capas), sin quitar sus objetos; se recuperan encendiéndolas en AutoCAD */
+/* Capas de arquitectura ocultas o eliminadas en la plataforma (laCapasOcultas): quedan apagadas en el archivo
+   (color negativo en la tabla de capas), sin quitar sus objetos; se recuperan encendiéndolas en AutoCAD */
 function laApagarCapas(s, nombres) {
   const X = new Set(nombres.map(n => n.toUpperCase()));
   if (!X.size) return s;
@@ -591,7 +591,7 @@ function laApagarCapas(s, nombres) {
 function laDxfCompleto(s, { esc = dsD().escala, hojas = [], op = {} } = {}) {
   if (s.startsWith("AutoCAD Binary DXF")) return null;
   const ob = laOcultarBorrados(s);
-  s = laApagarCapas(ob.s, EPL.capX || []);
+  s = ob.s;
   const ltsA = +(/\$LTSCALE\s*\r?\n\s*40\s*\r?\n\s*([-\d.eE]+)/.exec(s) || [])[1] || 1,
     { E, capas } = laCon(esc, null, () =>
       laDxf(false, ((/\$ACADVER\s*\r?\n\s*1\s*\r?\n\s*(AC\d+)/.exec(s) || [])[1] || "") >= "AC1018" ? "exacto" : true)
@@ -621,7 +621,7 @@ function laDxfCompleto(s, { esc = dsD().escala, hojas = [], op = {} } = {}) {
     ];
   }
   const t = dxfEnBase(ents, { capas: cps, tipos, estilos: DXF_ESTILOS, ext }, s);
-  return t === null ? null : laBytesDe(dxfEnMetros(t));
+  return t === null ? null : laBytesDe(dxfEnMetros(laApagarCapas(t, laCapasOcultas(cps.map(c => c[0])))));
 }
 /* Con el plano aplicado al proyecto (PLANO) y su arquitectura leída del navegador, sin el editor abierto: una copia,
    y al terminar todo queda como estaba. fn recibe el archivo DXF ({ nombre, buf }). Sin plano o sin su archivo, null */
@@ -772,5 +772,5 @@ function laDxfOriginal(buf) {
     .forEach(([n, col]) => poner(T.LAYER.fin, [0, "LAYER", 2, n, 70, 0, 62, col, 6, "CONTINUOUS"]));
   // Entidades del diseño al final del espacio modelo
   poner(iEntFin, E);
-  return laBytesDe(dxfUnir(L, ins, nl));
+  return laBytesDe(laApagarCapas(dxfUnir(L, ins, nl), laCapasOcultas([...capas.keys()])));
 }

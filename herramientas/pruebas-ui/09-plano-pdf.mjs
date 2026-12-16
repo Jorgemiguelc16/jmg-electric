@@ -161,6 +161,19 @@ export default ({
       /con arquitectura\.dxf$/.test(d.nom) && !d.pr.length && Math.abs(d.ancho - 20) < 0.04,
       `y con el diseño también (${d.ancho.toFixed(3)} m) ${d.pr.slice(0, 2)}`
     );
+    ok(
+      capa(d.txt, "A-MURO") > 0 &&
+        capa(d.txt, "IE-ALUMBRADO") < 0 &&
+        /ocultas van apagadas/.test(await ev("$('toast').textContent")),
+      "con el diseño, las capas ocultas también van apagadas y el aviso lo dice"
+    );
+    // Una capa oculta que se llama como una del diseño queda encendida: si no, el diseño no se vería
+    ok(
+      await ev(
+        "(() => { const c = DS_SIS[DS_CAT.nvr.s].capa, o = EPL.ocultas; PL_MOD.capas[c] = { n: 1 }; EPL.ocultas = [...o, c]; const si = laCapasOcultas().includes(c), no = laCapasOcultas([c]).includes(c); delete PL_MOD.capas[c]; EPL.ocultas = o; return si && !no; })()"
+      ),
+      "una capa oculta con el nombre de una del diseño queda encendida"
+    );
     // Lo borrado va en su capa
     await ev("EPL.f = 1; EPL.borr = [PL_MOD.trazos.find(t => t.capa === 'A-PUERTA').e]; 1");
     d = await bajar("dxfarq");

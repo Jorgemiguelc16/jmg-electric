@@ -41,12 +41,20 @@ function dxfEscalar(s, f) {
 }
 const dxfEnMetros = s => (esPlanoPdf() && Math.abs(EPL.f - 1) > 1e-9 ? dxfEscalar(s, EPL.f) : s);
 
+/* Capas de la arquitectura ocultas o eliminadas en el editor: van apagadas en todo DXF que lleve el plano. usadas: las
+   capas del diseño; si el archivo trae una con el mismo nombre, queda encendida para que el diseño se vea */
+function laCapasOcultas(usadas = []) {
+  const U = new Set(usadas.map(n => String(n).toUpperCase()));
+  return [...new Set([...(EPL.ocultas || []), ...(EPL.capX || [])])].filter(
+    n => PL_MOD.capas[n] && !U.has(n.toUpperCase())
+  );
+}
 /* El DXF del plano solo: { datos, apagadas, borrados }. Un DXF binario va tal cual (sin apagar capas ni apartar lo
    borrado); en un R12, lo borrado queda en su capa */
 function laDxfArq(buf) {
   let s = laTextoDe(buf);
   if (s.startsWith("AutoCAD Binary DXF")) return { datos: buf, apagadas: 0, borrados: 0 };
-  const oc = [...new Set([...(EPL.ocultas || []), ...(EPL.capX || [])])].filter(n => PL_MOD.capas[n]),
+  const oc = laCapasOcultas(),
     ob = laOcultarBorrados(s),
     con = ob.n
       ? dxfEnBase([], { capas: [["JMG-ARQ-BORRADO", -8, 1]], tipos: [], estilos: [], ext: plExtUtil() }, ob.s)

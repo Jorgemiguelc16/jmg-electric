@@ -255,12 +255,14 @@ async function lamDxf(conArq) {
     new Blob([datos || dxfEnMetros(laDxf(conArq))], { type: "application/dxf" }),
     `${nom} - diseño eléctrico${conArq ? " con arquitectura" : ""}.dxf`
   );
+  const ocu = laCapasOcultas().length ? "; las capas ocultas van apagadas" : "";
   toast(
     conArq
       ? datos
         ? esPlanoPdf()
-          ? "Plano del PDF convertido a DXF, con el diseño eléctrico agregado en sus capas"
-          : "DXF del arquitecto tal cual (capas, bloques y sombreados), con el diseño eléctrico agregado en sus capas"
+          ? "Plano del PDF convertido a DXF, con el diseño eléctrico agregado en sus capas" + ocu
+          : "DXF del arquitecto tal cual (capas, bloques y sombreados), con el diseño eléctrico agregado en sus capas" +
+            ocu
         : "DXF con la arquitectura dibujada de nuevo (el archivo original no se pudo usar) y el diseño eléctrico"
       : "DXF del diseño eléctrico en coordenadas reales: insértelo en el plano del arquitecto en 0,0"
   );
