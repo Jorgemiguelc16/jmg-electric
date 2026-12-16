@@ -39,7 +39,11 @@ const PT_VISTAS = [
   [
     "3d",
     "3D",
-    t3Html,
+    () =>
+      t3Html([
+        ["cotas", "Cotas y números"],
+        ["suelo", "Terreno"]
+      ]),
     r =>
       `Arrastre para girar, rueda para acercar, botón derecho para desplazar y doble clic para volver. Medidas del proyecto; varillas, placas y conductores van más gruesos para que se vean. ${tierraNotas(tierraGeo(r))}`
   ]

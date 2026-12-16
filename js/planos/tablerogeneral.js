@@ -5,6 +5,32 @@
    la puerta con su señal, vista interior con los conductores en sus colores, datos del tablero y cuadro de
    conexiones; abajo, notas y rótulo. Interruptor, conductores y fases salen del cálculo; las dimensiones del
    gabinete y de las barras son del fabricante. Nada de esto cambia el cálculo. */
+/* Salidas del tablero general del edificio: el banco de medidores, o un suministro por medidor si está junto al TG, y
+   el TSG si sale directo. Cada una con sus fases (filas: una pletina por fase) */
+function tgSalidas(r) {
+  const tri = SIST[r.sk].tri,
+    polos = tri ? ["R", "S", "T"] : ["R"],
+    aBM = r.alims.find(a => a.pKey === "bm"),
+    M = aBM
+      ? [
+          {
+            nom: "BM",
+            tipo: "Banco de medidores",
+            tab: "banco de medidores",
+            tri: aBM.s.tri,
+            fase: aBM.s.tri ? "RST" : "R",
+            kW: aBM.P / 1000,
+            a: aBM,
+            med: "",
+            bm: true
+          },
+          ...suministrosBanco(r, true).filter(m => m.tab === "TSG" && r.topo.tsgTG)
+        ]
+      : suministrosBanco(r, true),
+    filas = [];
+  M.forEach(m => (m.tri ? polos : [tri ? m.fase : "R"]).forEach(f => filas.push({ m, f })));
+  return { aBM, M, filas, polos, tri };
+}
 function tableroGeneral(r) {
   if (r.mode !== "multi") return null;
   const c = r.c,
@@ -28,28 +54,7 @@ function tableroGeneral(r) {
     polos = tri ? ["R", "S", "T"] : ["R"],
     barras = [...(conN ? ["N"] : []), ...polos],
     nomF = f => (f === "R" && !tri ? "F" : f),
-    /* Salidas del TG: con el banco junto al TG, una por suministro (cada medidor del banco toma su fase de las barras);
-       con el banco en otro lugar, el alimentador al banco y, si sale del TG, el del TSG */
-    aBM = r.alims.find(a => a.pKey === "bm"),
-    M = aBM
-      ? [
-          {
-            nom: "BM",
-            tipo: "Banco de medidores",
-            tab: "banco de medidores",
-            tri: aBM.s.tri,
-            fase: aBM.s.tri ? "RST" : "R",
-            kW: aBM.P / 1000,
-            a: aBM,
-            med: "",
-            bm: true
-          },
-          ...suministrosBanco(r, true).filter(m => m.tab === "TSG" && r.topo.tsgTG)
-        ]
-      : suministrosBanco(r, true);
-  // Salidas: una por fase de cada suministro (el TSG trifásico toma R, S y T) y su neutro
-  const filas = [];
-  M.forEach(m => (m.tri ? polos : [tri ? m.fase : "R"]).forEach(f => filas.push({ m, f })));
+    { aBM, M, filas } = tgSalidas(r);
   const cond = (n, S, St) => `${n}-1×${S} + 1×${St}(T) mm²`;
 
   T(20, 28, "TABLERO GENERAL DEL EDIFICIO", { s: 13, b: 1, f: NAVY });
@@ -288,12 +293,11 @@ function tableroGeneral(r) {
     T(dx + 186, yy + 9.5, `${m.a.s.tri ? 3 : 2}×${m.a.itm} A`, { s: 6.4 });
     yy += 13;
   });
-  // Filas libres hasta el pie de las vistas, para que los cuadros tengan su mismo alto
-  for (let i = M.length; yy < yc + bh - 0.5; i++) {
-    const h = Math.min(13, yc + bh - yy);
-    R(dx, yy, dw, h, { st: LN, fi: i % 2 ? "#fff" : "#f3f6f9", sw: 0.8 });
-    yy += h;
-  }
+  // Vista 3D, en lo que queda hasta el pie de las vistas (o más, si hay muchas salidas)
+  const hI = Math.max(170, yc + bh - yy - 10);
+  o.push(`</g><g data-capa="E-TABLEROS">`);
+  modeloIso(o, tgGeo(r), dx, yy + 10, dw, hI, { tit: "VISTA 3D DEL TABLERO TG" });
+  yy += 10 + hI;
   o.push(`</g>`);
 
   /* ---------- Notas y rótulo ---------- */
@@ -316,6 +320,6 @@ function tableroGeneral(r) {
 }
 function cardTableroGeneral(r, nro) {
   const u = tableroGeneral(r);
-  return `<section class="card"><h2><span><span class="num">${nro}</span>Tablero general del edificio</span></h2>
+  return `<section class="card"><h2><span><span class="num">${nro}</span>Tablero general del edificio</span><button type="button" class="btn-3d" data-ver3d="tg">Ver en 3D</button></h2>
   <div class="unif">${u.svg}</div><div class="body"><p class="hint">Interruptor general del alimentador general y barras de cobre N, R, S y T de las que sale la fase de cada suministro, según el balance, hacia su medidor. Se descarga en DXF, PNG y SVG desde la cinta (Planos).</p></div></section>`;
 }

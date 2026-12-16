@@ -517,11 +517,12 @@ function expediente(r, estilo = "formal", lamsDis = []) {
       ...[
         ...unifilarHojas(r, lam).map(h => ({ ...h, tit: "Diagrama unifilar" })),
         { ...alturas(r), hoja: "IE-02", tit: "Diagrama de alturas de montaje" },
-        {
-          ...detalles(r),
-          hoja: "IE-03",
-          tit: `Leyenda de símbolos y detalle ${r.pat.tipo ? "de la puesta a tierra" : "del pozo de puesta a tierra"}`
-        },
+        ...detallesHojas(r).map((h, i) => ({
+          ...h,
+          tit: i
+            ? "Vistas de la puesta a tierra"
+            : `Leyenda de símbolos y detalle ${r.pat.tipo ? "de la puesta a tierra" : "del pozo de puesta a tierra"}`
+        })),
         ...tablerosHojas(r, lam).map(h => ({ ...h, tit: "Detalle de tableros y señal de seguridad" })),
         ...(b => (b ? [{ ...b, hoja: "IE-05", tit: "Tablero general del edificio" }] : []))(tableroGeneral(r)),
         ...(b => (b ? [{ ...b, hoja: "IE-06", tit: "Banco de medidores y balance de fases" }] : []))(bancoMedidores(r))

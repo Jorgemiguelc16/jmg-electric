@@ -75,6 +75,29 @@ function suministrosBanco(r, conTSG = false) {
   out.forEach(m => (m.med = sinMed(m) ? "" : `M-${++n}`));
   return out;
 }
+/* Cajas del banco con las medidas de la concesionaria: las filas de abajo hacia arriba (abajo), la altura de cada una
+   (altoF) y su borde inferior desde el suelo (yb), el largo D y el borde superior (ytop), en metros */
+function bancoFilas(r, M = suministrosBanco(r)) {
+  const bm = r.c.bm;
+  const caja = m => (m.tri ? [bm.ltrA, bm.ltrH, "LTR"] : [bm.lrmA, bm.lrmH, "LRM"]);
+  // Con pocos medidores, una sola fila (hasta 4 cajas por fila antes de pasar a la siguiente: criterio de dibujo)
+  const nf = Math.min(bm.filas, Math.max(1, Math.ceil(M.length / 4))),
+    per = Math.ceil(M.length / nf),
+    filas = [];
+  for (let i = 0; i < M.length; i += per) filas.push(M.slice(i, i + per));
+  // Filas de abajo hacia arriba: la primera lista va arriba, como se lee el banco
+  const abajo = filas.slice().reverse(),
+    altoF = abajo.map(f => Math.max(...f.map(m => caja(m)[1]))),
+    largoF = abajo.map(f => f.reduce((s, m) => s + caja(m)[0], 0)),
+    D = Math.max(...largoF);
+  const yb = [];
+  let ytop = bm.tomaS + bm.base;
+  abajo.forEach((f, i) => {
+    yb.push(ytop);
+    ytop += altoF[i] + (i < abajo.length - 1 ? bm.sepF : 0);
+  });
+  return { M, caja, abajo, altoF, D, yb, ytop };
+}
 function bancoMedidores(r) {
   if (r.mode !== "multi") return null;
   const c = r.c,
@@ -113,24 +136,8 @@ function bancoMedidores(r) {
     yA = 58;
   titulo(xA, yA, wA, "VISTA EXTERIOR · CAJAS DE LA CONCESIONARIA");
   o.push(`<g data-capa="E-DETALLE">`);
-  const caja = m => (m.tri ? [bm.ltrA, bm.ltrH, "LTR"] : [bm.lrmA, bm.lrmH, "LRM"]);
-  // Con pocos medidores, una sola fila (hasta 4 cajas por fila antes de pasar a la siguiente: criterio de dibujo)
-  const nf = Math.min(bm.filas, Math.max(1, Math.ceil(M.length / 4))),
-    per = Math.ceil(M.length / nf),
-    filas = [];
-  for (let i = 0; i < M.length; i += per) filas.push(M.slice(i, i + per));
-  // Filas de abajo hacia arriba: la primera lista va arriba, como se lee el banco
-  const abajo = filas.slice().reverse(),
-    altoF = abajo.map(f => Math.max(...f.map(m => caja(m)[1]))),
-    largoF = abajo.map(f => f.reduce((s, m) => s + caja(m)[0], 0)),
-    D = Math.max(...largoF);
-  const yb = [];
-  let ytop = bm.tomaS + bm.base;
-  abajo.forEach((f, i) => {
-    yb.push(ytop);
-    ytop += altoF[i] + (i < abajo.length - 1 ? bm.sepF : 0);
-  });
-  const okH = ytop <= bm.hMax + 1e-9;
+  const { caja, abajo, altoF, D, yb, ytop } = bancoFilas(r, M),
+    okH = ytop <= bm.hMax + 1e-9;
   // Escala: el banco y sus cotas dentro del recuadro
   const anchoM = bm.tomaA + bm.sepT + D,
     altoM = Math.max(ytop, bm.hMax, bm.tomaS + bm.tomaH) + 0.15,
@@ -322,7 +329,14 @@ function bancoMedidores(r) {
   o.push(`</g>`);
 
   /* ---------- Cuadro de suministros y calibres de la concesionaria ---------- */
-  let yC = Math.max(yFinA, yBal) + 10;
+  // Vista 3D del banco, en lo que queda a la derecha de la vista frontal
+  const yI = yBal + 8,
+    hI = Math.max(210, yFinA - yI - 18);
+  titulo(xB, yI, wB, "VISTA 3D DEL BANCO DE MEDIDORES");
+  o.push(`<g data-capa="E-DETALLE">`);
+  modeloIso(o, bancoGeo(r), xB, yI + 18, wB, hI, { tit: "" });
+  o.push(`</g>`);
+  let yC = Math.max(yFinA, yI + 18 + hI) + 10;
   o.push(`<g data-capa="E-CUADROS">`);
   // Cuadros con el estilo técnico común de las láminas (js/planos/dibujo.js)
   const filasS = M.map((m, i) => {
@@ -406,7 +420,7 @@ function bancoMedidores(r) {
     rx = W - 480,
     rw = W - 20 - rx;
   const notas = [
-    `Medidas del banco según la concesionaria (${bm.conc}), editables en Parámetros › Banco de medidores; no las fija el CNE.`,
+    `Medidas del banco según la concesionaria (${bm.conc}), editables en Parámetros › Banco de medidores; no las fija el CNE. En la vista 3D, el fondo de las cajas de medidor, los tubos y el muro son esquemáticos.`,
     `La cajuela respeta ${fmt(bm.dist, 2)} m respecto a las instalaciones de gas, agua y desagüe; su fondo es de material noble; se respetan las distancias mínimas de seguridad del CNE.`,
     `Cada suministro se conecta a la fase que le asigna el balance de cargas (departamentos completos a una fase); el interruptor general y su alimentador son los del cálculo (lámina ${ieNum("IE-01")}).`,
     "Tabla de calibres transcrita de Luz del Sur: se verifica el mínimo del rango cuando la tabla indica uno solo y el máximo cuando lo indica. «Hasta 10 kW» monofásico solo da un máximo y «hasta 20 kW» trifásico da dos mínimos: confirmar con la concesionaria.",
@@ -423,6 +437,6 @@ function cardMedidores(r, nro) {
   const u = bancoMedidores(r);
   if (!u)
     return `<section class="card"><h2><span><span class="num">${nro}</span>Banco de medidores</span></h2><div class="body"><p class="hint">El banco de medidores corresponde a los edificios multifamiliares. En una vivienda unifamiliar el medidor va en su caja, según la concesionaria.</p></div></section>`;
-  return `<section class="card"><h2><span><span class="num">${nro}</span>Banco de medidores y balance de fases</span></h2>
+  return `<section class="card"><h2><span><span class="num">${nro}</span>Banco de medidores y balance de fases</span><button type="button" class="btn-3d" data-ver3d="bm">Ver en 3D</button></h2>
   <div class="unif">${u.svg}</div><div class="body"><p class="hint">Vista frontal con las medidas de la concesionaria (Parámetros › Banco de medidores, Luz del Sur por defecto), conexión de cada suministro a su fase según el balance y verificación del calibre de la instalación interna. Se descarga en DXF, PNG y SVG desde la cinta (Planos).</p></div></section>`;
 }

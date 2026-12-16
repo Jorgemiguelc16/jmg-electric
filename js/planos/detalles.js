@@ -420,7 +420,7 @@ function pozoCorte(r, o, px, yG, pw, datos = true) {
   return fin;
 }
 function cardDetalles(r, nro) {
-  const u = detalles(r);
-  return `<section class="card"><h2><span><span class="num">${nro}</span>Leyenda y detalles</span></h2>
-  <div class="unif">${u.svg}</div><div class="body"><p class="hint">Leyenda de los símbolos de la Norma DGE que usan los planos del proyecto y detalle de la puesta a tierra: el electrodo, el conductor y la resistencia salen del cálculo; las medidas y materiales, de Parámetros › Tierra y metrado. Se descarga en DXF, PNG y SVG desde la cinta (Planos).</p></div></section>`;
+  const hs = detallesHojas(r);
+  return `<section class="card"><h2><span><span class="num">${nro}</span>Leyenda y detalles</span><button type="button" class="btn-3d" data-ver3d="tierra">Ver en 3D</button></h2>
+  <div class="unif">${hs.map(h => h.svg).join('</div><div class="unif">')}</div><div class="body"><p class="hint">Leyenda de los símbolos de la Norma DGE que usan los planos del proyecto y detalle de la puesta a tierra: el electrodo, el conductor y la resistencia salen del cálculo; las medidas y materiales, de Parámetros › Tierra y metrado. Se descarga en DXF, PNG y SVG desde la cinta (Planos).</p></div></section>`;
 }

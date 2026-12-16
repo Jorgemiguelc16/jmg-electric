@@ -21,7 +21,7 @@ async function excelPlanos(X) {
     ],
     [
       wsD,
-      [detalles(r)],
+      detallesHojas(r),
       `LEYENDA DE SÍMBOLOS Y DETALLE ${r.pat.tipo ? "DE LA PUESTA A TIERRA" : "DEL POZO DE PUESTA A TIERRA"}`,
       `Hoja 5 de ${NH}`,
       `Símbolos de la Norma DGE (R.M. N.° 091-2002-EM/VME) usados en los planos. ${r.pat.tipo ? "Electrodo, conductor y resistencia" : "Varilla, conductor y resistencia del pozo"} según el cálculo (Reglas 060-702 y 060-712, Tabla 17); medidas y materiales: criterio de diseño.`

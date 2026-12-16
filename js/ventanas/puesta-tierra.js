@@ -115,7 +115,7 @@ function ptCalc() {
     mat: () => ptPanMat(r),
     sue: () => ptPanSue(p.rho)
   }[PT_PAN]();
-  if (PT_PAN === "det" && PT_VDET === "3d") t3Montar(r);
+  if (PT_PAN === "det" && PT_VDET === "3d") t3MontarTierra(r);
   // Resultado: la resistencia en una escala de 0 a 50 Ω con el límite al centro
   const ok = p.Rn <= PT_RMAX,
     rep = !p.tipo || p.tipo === "hor" || p.tipo === "pla";

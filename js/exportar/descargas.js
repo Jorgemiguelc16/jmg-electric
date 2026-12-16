@@ -253,7 +253,12 @@ const PLANOS = {
       corto: "Unifilar" + (a.length > 1 ? " " + h.hoja : "")
     })),
   alturas: () => [{ ...alturas(LAST), nom: "Diagrama de alturas", corto: "Alturas" }],
-  detalles: () => [{ ...detalles(LAST), nom: "Leyenda y detalles", corto: "Detalles" }],
+  detalles: () =>
+    detallesHojas(LAST).map((h, i) => ({
+      ...h,
+      nom: i ? "Vistas de la puesta a tierra" : "Leyenda y detalles",
+      corto: i ? "Detalles IE-03A" : "Detalles"
+    })),
   tableros: lam =>
     tablerosHojas(LAST, lam).map((h, i, a) => ({
       ...h,

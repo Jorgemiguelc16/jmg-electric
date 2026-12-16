@@ -307,7 +307,12 @@ const tierraNotas = G =>
    espesores muy chicos se amplían para que se vean */
 function tierraPlantaSvg(r) {
   const o = [],
-    W = 544,
+    G = tierraPlantaDib(o, r, 0, 0);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 544 340" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="${esc(`Vista superior: ${PT_TIPOS[G.t].n}`)}"><rect width="544" height="340" fill="#fff"/>${o.join("")}</svg>`;
+}
+// El dibujo, de 544 × 340, desde (dx, dy)
+function tierraPlantaDib(o, r, dx, dy) {
+  const W = 544,
     H = 340,
     G = tierraGeo(r),
     { L, T, R, C, TRI } = trazos(o),
@@ -317,12 +322,12 @@ function tierraPlantaSvg(r) {
     // Zona del dibujo, dejando lugar a los números (arriba) y a las cotas (abajo)
     [zx, zy, zw, zh] = [54, 84, W - 54 - 66, 204 - 20 * G.cotas.filter(c => c[3] === "y").length],
     k = Math.min(zw / (u.x1 - u.x0), zh / (u.y1 - u.y0)),
-    ox = zx + (zw - (u.x1 - u.x0) * k) / 2,
-    oy = zy + (zh - (u.y1 - u.y0) * k) / 2,
+    ox = dx + zx + (zw - (u.x1 - u.x0) * k) / 2,
+    oy = dy + zy + (zh - (u.y1 - u.y0) * k) / 2,
     X = v => ox + (v - u.x0) * k,
     Y = v => oy + (u.y1 - v) * k,
     rect = (q, m, e) => R(X(q.x0) + m, Y(q.y1) + m, (q.x1 - q.x0) * k - 2 * m, (q.y1 - q.y0) * k - 2 * m, e);
-  T(12, 20, "VISTA SUPERIOR", { s: 8.5, b: 1, f: NAVY });
+  T(dx + 12, dy + 20, "VISTA SUPERIOR", { s: 8.5, b: 1, f: NAVY });
   // Excavaciones (lo enterrado), con su relleno
   G.huecos.forEach(h => {
     const e = { fi: TI_COL.rel, st: INK, sw: 0.9 };
@@ -397,21 +402,25 @@ function tierraPlantaSvg(r) {
   [
     `Tapa de ${fmt(G.caja.tapa, 2)} × ${fmt(G.caja.tapa, 2)} m; en trazos, la caja que cubre.`,
     `Diámetros ampliados para que se vean. ${tierraNotas(G)}`
-  ].forEach((s, i) => T(12, H - 23 + i * 11, s, { s: 7, f: GR }));
+  ].forEach((s, i) => T(dx + 12, dy + H - 23 + i * 11, s, { s: 7, f: GR }));
   // Escala gráfica: un tramo redondo, en cuatro partes
   const e = [0.2, 0.4, 1, 2, 4, 10, 20, 40].find(v => v * k >= 60) || 100,
-    ex = W - 28 - e * k;
+    ex = dx + W - 28 - e * k;
   for (let i = 0; i < 4; i++)
-    R(ex + (i * e * k) / 4, H - 20, (e * k) / 4, 4, { fi: i % 2 ? "#fff" : INK, st: INK, sw: 0.7 });
+    R(ex + (i * e * k) / 4, dy + H - 20, (e * k) / 4, 4, { fi: i % 2 ? "#fff" : INK, st: INK, sw: 0.7 });
   [0, e / 2, e].forEach(v =>
-    T(ex + v * k, H - 24, fmt(v, Number.isInteger(v) ? 0 : 1) + (v === e ? " m" : ""), { s: 6.8, a: "middle", f: GR })
+    T(ex + v * k, dy + H - 24, fmt(v, Number.isInteger(v) ? 0 : 1) + (v === e ? " m" : ""), {
+      s: 6.8,
+      a: "middle",
+      f: GR
+    })
   );
   // Números del cuadro de materiales, arriba y en el orden de lo que señalan
   const M = G.marcas.sort((a, b) => a.p[0] - b.p[0] || a.p[1] - b.p[1]),
     paso = (W - 40) / M.length;
   M.forEach((m, i) => {
-    const gx = 26 + i * paso,
-      gy = 46;
+    const gx = dx + 26 + i * paso,
+      gy = dy + 46;
     // Con varios electrodos, cada número señala el más cercano (el conductor y su tubo son uno solo)
     if (G.k > 1 && m.nom !== "Conductor" && m.nom !== "Tubo") {
       const j = Math.round((X(m.p[0]) - gx) / (G.sep * k));
@@ -424,5 +433,5 @@ function tierraPlantaSvg(r) {
     T(gx, gy + 2.7, String(m.n), { s: 7.5, b: 1, a: "middle", f: NAVY });
     T(gx + 10, gy + 2.7, m.nom, { s: 6.8, f: GR });
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="${esc(`Vista superior: ${PT_TIPOS[G.t].n}`)}"><rect width="${W}" height="${H}" fill="#fff"/>${o.join("")}</svg>`;
+  return G;
 }

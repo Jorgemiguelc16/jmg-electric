@@ -9,6 +9,118 @@ let TAB_PEINADO = false;
 try {
   TAB_PEINADO = localStorage.getItem("jmg-electric-peinado") === "1";
 } catch (e) {}
+// Módulos de riel DIN de un tablero: ancho por polo en el dibujo
+const TAB_MW = 20;
+/* Dispositivos de un tablero en el orden del cuadro de cargas (M) y repartidos en filas de riel DIN (filas, con la
+   posición x de cada uno), con su gabinete (gm). Los usan la lámina y la vista 3D (js/planos/modelo-tableros.js) */
+function tableroModulos(r, tb) {
+  const MW = TAB_MW,
+    c = r.c;
+  const pt = polosTablero(r, tb),
+    // Polos por fila: los que caben en el ancho del gabinete de catálogo, como en un tablero real (criterio)
+    gm = gabineteDe(r, tb, pt.m),
+    ancho = gm.pf * MW + 18,
+    a = r.alims[tb.feeder],
+    sys = a.s,
+    conN = !sys.tri || sys.n === 4;
+  // Bornes de un módulo según el sistema: F y N (monofásico), R S T (y N con neutro); los de 2 polos en
+  // trifásico, la fase del balance y N, o las dos fases si no hay neutro
+  const bornes = (pol, fase) => {
+    if (!sys.tri) return ["F", "N"].slice(0, pol);
+    if (pol >= 4) return ["R", "S", "T", "N"];
+    if (pol === 3) return ["R", "S", "T"];
+    if (fase && fase.includes("-")) return fase.split("-");
+    return conN ? [/^[RST]$/.test(fase || "") ? fase : "R", "N"] : ["R", "S"];
+  };
+  const cond = (n, S, St) => `${n}-1×${S} + 1×${St}(T) mm²`;
+  // Lista de módulos en el orden del cuadro de cargas
+  const M = [];
+  const EQC = {
+    dps: ["DPS", "20 kA", "DPS"],
+    rel: ["U> U<", "", "Relé U"],
+    med: ["", "", "Medidor"],
+    ctr: ["KM", "reloj", "Contactor"]
+  };
+  // Interruptor general del tablero (Regla 150-400(4)), en la cabecera, aguas arriba de equipos y diferenciales
+  if (pt.gen)
+    M.push({
+      pol: pt.gen.pol,
+      t1: `${pt.gen.pol}×${pt.gen.itm} A`,
+      t3: "curva C",
+      t2: "General",
+      fi: "#fff",
+      g: "gen",
+      gen: 1
+    });
+  pt.eqs.forEach(e => {
+    const [t1, t3, t2] = EQC[e.k] || [e.d.c, "", ""];
+    M.push({ pol: e.pol, t1, t3, t2, fi: "#f3f6f9", g: "eq", eq: e.k });
+  });
+  pt.fd.forEach((f, i) => {
+    const p = f.s.tri ? 3 : 2,
+      dest = r.tabs.find(t => t.feeder === i + 1);
+    M.push({
+      pol: p,
+      t1: `${p}×${f.itm} A`,
+      t3: "Alimentador",
+      t2: dest ? dest.tab : "",
+      fi: "#fff",
+      g: "fd",
+      dst: dest ? `Tablero ${dest.tab}` : "Alimentador",
+      cnd: cond(f.s.n, f.S, f.St)
+    });
+  });
+  pt.ids.forEach((d, gi) => {
+    M.push({
+      pol: d.pol,
+      t1: `${d.pol}×${d.rat} A`,
+      t3: `30 mA · ${d.tipo}`,
+      t2: d.nom,
+      fi: "#eaf2fb",
+      g: "id" + gi,
+      id: 1,
+      fase: (d.circ[0] || {}).fase
+    });
+    d.circ.forEach(q =>
+      M.push({
+        pol: q.f3 ? 3 : 2,
+        t1: `${q.f3 ? 3 : 2}×${q.itm} A`,
+        t3: `curva ${q.curva}`,
+        t2: q.id,
+        fi: "#fff",
+        g: "id" + gi,
+        idn: d.nom,
+        fase: q.fase,
+        dst: q.desc,
+        cnd: cond(q.f3 ? 3 : 2, q.S, q.St)
+      })
+    );
+  });
+  for (let i = 0; i < c.reserva; i++)
+    M.push({ pol: 2, t1: "2×16 A", t3: "curva C", t2: "Reserva", fi: "#fff", g: "res", res: 1 });
+  // Distribución en filas de riel DIN (6 px entre grupos)
+  const filas = [[]];
+  let ux = 0,
+    gAnt = null;
+  // Ancho de cada grupo (un diferencial con sus circuitos): si no cabe en la fila, pasa entero a la siguiente
+  const anchoG = {};
+  M.forEach(m => (anchoG[m.g] = (anchoG[m.g] || 0) + m.pol * MW));
+  M.forEach(m => {
+    const nuevo = gAnt !== m.g,
+      gap = gAnt !== null && nuevo ? 6 : 0,
+      w = m.pol * MW,
+      need = nuevo && anchoG[m.g] <= ancho ? anchoG[m.g] : w;
+    if (ux + gap + need > ancho && filas[filas.length - 1].length) {
+      filas.push([]);
+      ux = 0;
+    } else ux += gap;
+    m.x = ux;
+    ux += w;
+    gAnt = m.g;
+    filas[filas.length - 1].push(m);
+  });
+  return { pt, gm, a, sys, conN, bornes, cond, M, filas };
+}
 function tableros(r, op = {}) {
   // Una lámina: sus tableros (todos, o los que le tocan si el plano se divide), si lleva el detalle de la señal (la
   // última) y su número
@@ -39,30 +151,14 @@ function tableros(r, op = {}) {
     }
   );
   // Módulos de riel DIN: ancho por polo y alto
-  const MW = 20,
+  const MW = TAB_MW,
     MH = 60,
     x1 = W - 20;
   let yb = 58;
   TABS.forEach(tb => {
-    const pt = polosTablero(r, tb),
-      // Polos por fila: los que caben en el ancho del gabinete de catálogo, como en un tablero real (criterio)
-      gm = gabineteDe(r, tb, pt.m),
-      ancho = gm.pf * MW + 18,
-      a = r.alims[tb.feeder],
+    const { pt, gm, a, sys, conN, bornes, cond, M, filas } = tableroModulos(r, tb),
       pa = a.s.tri ? 3 : 2,
-      sys = a.s,
-      conN = !sys.tri || sys.n === 4;
-    // Bornes de un módulo según el sistema: F y N (monofásico), R S T (y N con neutro); los de 2 polos en
-    // trifásico, la fase del balance y N, o las dos fases si no hay neutro
-    const bornes = (pol, fase) => {
-      if (!sys.tri) return ["F", "N"].slice(0, pol);
-      if (pol >= 4) return ["R", "S", "T", "N"];
-      if (pol === 3) return ["R", "S", "T"];
-      if (fase && fase.includes("-")) return fase.split("-");
-      return conN ? [/^[RST]$/.test(fase || "") ? fase : "R", "N"] : ["R", "S"];
-    };
-    const bAlim = !sys.tri ? ["F", "N"] : sys.n === 4 ? ["R", "S", "T", "N"] : ["R", "S", "T"],
-      cond = (n, S, St) => `${n}-1×${S} + 1×${St}(T) mm²`,
+      bAlim = !sys.tri ? ["F", "N"] : sys.n === 4 ? ["R", "S", "T", "N"] : ["R", "S", "T"],
       origen =
         r.mode === "uni" && tb.feeder > 0
           ? "tablero TG"
@@ -70,92 +166,6 @@ function tableros(r, op = {}) {
             ? "banco de medidores"
             : "medidor";
     o.push(`<g data-capa="E-TABLEROS">`);
-    // Lista de módulos en el orden del cuadro de cargas
-    const M = [];
-    const EQC = {
-      dps: ["DPS", "20 kA", "DPS"],
-      rel: ["U> U<", "", "Relé U"],
-      med: ["", "", "Medidor"],
-      ctr: ["KM", "reloj", "Contactor"]
-    };
-    // Interruptor general del tablero (Regla 150-400(4)), en la cabecera, aguas arriba de equipos y diferenciales
-    if (pt.gen)
-      M.push({
-        pol: pt.gen.pol,
-        t1: `${pt.gen.pol}×${pt.gen.itm} A`,
-        t3: "curva C",
-        t2: "General",
-        fi: "#fff",
-        g: "gen",
-        gen: 1
-      });
-    pt.eqs.forEach(e => {
-      const [t1, t3, t2] = EQC[e.k] || [e.d.c, "", ""];
-      M.push({ pol: e.pol, t1, t3, t2, fi: "#f3f6f9", g: "eq", eq: e.k });
-    });
-    pt.fd.forEach((f, i) => {
-      const p = f.s.tri ? 3 : 2,
-        dest = r.tabs.find(t => t.feeder === i + 1);
-      M.push({
-        pol: p,
-        t1: `${p}×${f.itm} A`,
-        t3: "Alimentador",
-        t2: dest ? dest.tab : "",
-        fi: "#fff",
-        g: "fd",
-        dst: dest ? `Tablero ${dest.tab}` : "Alimentador",
-        cnd: cond(f.s.n, f.S, f.St)
-      });
-    });
-    pt.ids.forEach((d, gi) => {
-      M.push({
-        pol: d.pol,
-        t1: `${d.pol}×${d.rat} A`,
-        t3: `30 mA · ${d.tipo}`,
-        t2: d.nom,
-        fi: "#eaf2fb",
-        g: "id" + gi,
-        id: 1,
-        fase: (d.circ[0] || {}).fase
-      });
-      d.circ.forEach(q =>
-        M.push({
-          pol: q.f3 ? 3 : 2,
-          t1: `${q.f3 ? 3 : 2}×${q.itm} A`,
-          t3: `curva ${q.curva}`,
-          t2: q.id,
-          fi: "#fff",
-          g: "id" + gi,
-          idn: d.nom,
-          fase: q.fase,
-          dst: q.desc,
-          cnd: cond(q.f3 ? 3 : 2, q.S, q.St)
-        })
-      );
-    });
-    for (let i = 0; i < c.reserva; i++)
-      M.push({ pol: 2, t1: "2×16 A", t3: "curva C", t2: "Reserva", fi: "#fff", g: "res", res: 1 });
-    // Distribución en filas de riel DIN (6 px entre grupos)
-    const filas = [[]];
-    let ux = 0,
-      gAnt = null;
-    // Ancho de cada grupo (un diferencial con sus circuitos): si no cabe en la fila, pasa entero a la siguiente
-    const anchoG = {};
-    M.forEach(m => (anchoG[m.g] = (anchoG[m.g] || 0) + m.pol * MW));
-    M.forEach(m => {
-      const nuevo = gAnt !== m.g,
-        gap = gAnt !== null && nuevo ? 6 : 0,
-        w = m.pol * MW,
-        need = nuevo && anchoG[m.g] <= ancho ? anchoG[m.g] : w;
-      if (ux + gap + need > ancho && filas[filas.length - 1].length) {
-        filas.push([]);
-        ux = 0;
-      } else ux += gap;
-      m.x = ux;
-      ux += w;
-      gAnt = m.g;
-      filas[filas.length - 1].push(m);
-    });
     const filasD = [
         ["Sistema", a.s.txt],
         ["Poder de corte", `${tb.pdc} kA`],
@@ -425,8 +435,13 @@ function tableros(r, op = {}) {
         yy += 13;
       });
     }
-    o.push(`</g></g>`);
-    yb = yc + bh + 28;
+    o.push(`</g>`);
+    // Vista 3D con la puerta abierta, en lo que queda de la columna hasta el pie de las vistas
+    const yI = yc + (PEIN && sal.length ? dH + 12 + cH : dH) + 10,
+      hI = Math.max(170, yc + bh - yI);
+    modeloIso(o, tableroGeo(r, tb), dx, yI, dw, hI, { tit: `VISTA 3D DEL TABLERO ${tb.tab}` });
+    o.push(`</g>`);
+    yb = Math.max(yc + bh, yI + hI - 10) + 28;
   });
 
   /* ---------- Señal de seguridad 141-02-02 (en la última lámina) ---------- */
@@ -547,7 +562,7 @@ function tablerosHojas(r, lam = laminaPlano(), peinado = TAB_PEINADO) {
 function cardTableros(r, nro) {
   const hs = tablerosHojas(r),
     u = { svg: hs.map(h => h.svg).join('</div><div class="unif">') };
-  return `<section class="card"><h2><span><span class="num">${nro}</span>Detalle de tableros</span></h2>
+  return `<section class="card"><h2><span><span class="num">${nro}</span>Detalle de tableros</span><button type="button" class="btn-3d" data-ver3d="t-${r.tabs[0].tab}">Ver en 3D</button></h2>
   <div class="unif">${u.svg}</div><div class="body"><p class="hint">Vista de la puerta con la señal «¡Peligro! Riesgo eléctrico» (Norma DGE 141-02-02) y vista interior de cada tablero con sus dispositivos según el cálculo. Se descarga en DXF, PNG y SVG desde la cinta (Planos).${hs.length > 1 ? ` Dividido en ${hs.length} láminas (${hs.map(h => h.hoja).join(", ")}) para que, impreso en ${hs[0].lam}, el dibujo ocupe todo el ancho de la lámina.` : ""}</p></div></section>`;
 }
 

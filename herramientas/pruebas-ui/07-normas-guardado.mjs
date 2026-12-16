@@ -709,6 +709,67 @@ export default ({
     }
   );
 
+  prueba("Vista 3D de tableros, tablero general y banco de medidores, en su ventana y en las láminas", async ok => {
+    const mirar = async () =>
+      J(`(() => {
+        const mal = [], px = () => { t3Dibujar(); const g = T3.gl, w = T3.cv.width, h = T3.cv.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b);
+          let n = 0, q = 0; for (let i = 0; i < b.length; i += 4) if (b[i] + b[i + 1] + b[i + 2] < 750) { n++; q = (q * 31 + b[i] + i) % 1e9; } return [n / (w * h), q]; };
+        vista3D();
+        if (!T3.gl) return ["sin WebGL"];
+        const V = [...document.querySelectorAll("#e3Lista [data-e3]")].map(b => b.dataset.e3);
+        const pide = [...(LAST.mode === "multi" ? ["tg", "bm"] : []), ...LAST.tabs.map(t => "t-" + t.tab)];
+        if (V.join() !== pide.join()) mal.push("lista: " + V);
+        V.forEach(k => ["abierta", "cerrada", "sin"].forEach(p => {
+          const id = k + " " + p;
+          document.querySelector('[data-e3="' + k + '"]').click();
+          const b = document.querySelector('[data-e3p="' + p + '"]');
+          if (!b) { if (k !== "bm") mal.push(id + ": sin puerta"); if (p !== "abierta") return; } else b.click();
+          const a = px(), e = T3.gl.getError(), G = T3.G, c = px();
+          t3Girar(40, 10);
+          if (a[0] < 0.05 || e) mal.push(id + ": vacío " + a + " " + e);
+          if (px()[1] === a[1]) mal.push(id + ": no gira");
+          if (/NaN|undefined|null/.test($("e3Vista").innerHTML) || T3.E.op.d.some(Number.isNaN)) mal.push(id + ": datos vacíos");
+          // Nada se sale del gabinete ni del muro
+          const l = G.lim, f = 0.03;
+          if (G.piezas.some(q => q.x0 > q.x1 || q.y0 > q.y1 || q.z1 > q.z0 || q.x0 < l.x0 - f || q.x1 > l.x1 + f || q.y0 < l.y0 - f || q.y1 > l.y1 + f || q.z1 < l.z - f || q.z0 > l.zt + f)) mal.push(id + ": pieza afuera");
+          // Los dispositivos, los del cuadro de cargas
+          const T = G.textos.map(q => q.t);
+          if (k.startsWith("t-")) {
+            const tb = LAST.tabs.find(t => "t-" + t.tab === k);
+            tableroModulos(LAST, tb).M.forEach(m => { if (m.t2 && !T.includes(m.t2)) mal.push(id + ": falta " + m.t2); if (m.t1 && m.eq !== "med" && !T.includes(m.t1.replace(" A", "A"))) mal.push(id + ": falta " + m.t1); });
+          }
+          if (k === "bm" && !bancoFilas(LAST).M.every(m => T.includes(m.med || m.nom))) mal.push("medidores");
+          t3Vista("iso");
+        }));
+        if (document.querySelectorAll("#e3Dlg canvas").length !== 1) mal.push("más de un lienzo");
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        if (!$("e3Dlg").hidden) mal.push("Escape no cierra");
+        // Láminas: con su vista 3D
+        const s = [...tablerosHojas(LAST), ...(LAST.mode === "multi" ? [tableroGeneral(LAST), bancoMedidores(LAST)] : []), tierraVistas(LAST)].map(x => x.svg);
+        if (s.some(x => /NaN|undefined/.test(x))) mal.push("lámina con datos vacíos");
+        LAST.tabs.forEach(t => { if (!s.some(x => x.includes("VISTA 3D DEL TABLERO " + t.tab))) mal.push("lámina sin vista 3D: " + t.tab); });
+        if (LAST.mode === "multi" && !s.some(x => x.includes("VISTA 3D DEL BANCO"))) mal.push("IE-06 sin vista 3D");
+        return mal;
+      })()`);
+    for (const e of ["uni", "multi"]) {
+      await ejemplo(e);
+      const m = await mirar();
+      ok(!m.length, `${e}: cada tablero con la puerta abierta, cerrada y sin puerta ${m.slice(0, 4).join("; ")}`);
+    }
+    const B = await J(`(() => {
+      const ab = [];
+      document.querySelector('#ws .rs[data-ver3d=""]').click(); ab.push(!$("e3Dlg").hidden); vista3D(false);
+      const d = document.createElement("div"); document.body.append(d);
+      d.innerHTML = [cardDetalles, cardTableros, cardTableroGeneral, cardMedidores].map(f => f(LAST)).join("");
+      const K = [...d.querySelectorAll("[data-ver3d]")];
+      ab.push(K.map(b => b.dataset.ver3d).join() === "tierra,t-" + LAST.tabs[0].tab + ",tg,bm");
+      K.slice(1).forEach(b => { b.click(); ab.push(!$("e3Dlg").hidden && E3_SEL === b.dataset.ver3d); vista3D(false); });
+      K[0].click(); ab.push(!$("ptDlg").hidden && !!document.querySelector("#ptVista canvas")); puestaTierra(false); d.remove();
+      return ab;
+    })()`);
+    ok(B.length === 6 && B.every(Boolean), `se abre desde la cinta y con «Ver en 3D» de cada plano ${B}`);
+  });
+
   prueba(
     "Revisión del motor: sección mínima 2.5 mm² (030-002), reserva (050-108), material de la varilla (060-702), cocina (050-300) y termas en departamentos (050-202)",
     async ok => {

@@ -2593,6 +2593,22 @@
                     <path d="M3 3h8l10 10-8 8L3 11z" />
                     <circle cx="7.5" cy="7.5" r="1.2" /></svg
                   ><span>N.° CIP del rótulo</span></button
+                ><button
+                  type="button"
+                  class="rs"
+                  data-ver3d=""
+                  title="Tableros, tablero general y banco de medidores en 3D: se giran con el mouse"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#14304f"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z" />
+                    <path d="M3.5 7 12 11.5 20.5 7M12 11.5v10" stroke="#c77d2e" /></svg
+                  ><span>Vista 3D de tableros</span></button
                 ></div
               ><div class="col"
                 ><label
@@ -6531,6 +6547,28 @@
         >
       </div>
     </div>
+    <!-- Vista 3D de tableros y medidores (js/ventanas/equipos-3d.js) -->
+    <div class="welcome vw-ov" id="e3Dlg" hidden>
+      <div class="vw" role="dialog" aria-modal="true" aria-labelledby="e3T">
+        <div class="vw-bar"
+          ><svg class="vw-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7zM2 4.7l6 3.2 6-3.2M8 7.9v6.6" /></svg
+          ><span id="e3T">Vista 3D de tableros y medidores</span
+          ><button type="button" data-e3a="max" title="Maximizar o restaurar" aria-label="Maximizar o restaurar"
+            ><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1">
+              <rect x="1.5" y="1.5" width="9" height="9" /></svg></button
+          ><button type="button" class="vw-x" data-e3a="x" title="Cerrar (Esc)" aria-label="Cerrar">×</button></div
+        >
+        <div class="pt-cuerpo e3-cuerpo"
+          ><div class="pt-izq" id="e3Lista" role="listbox" aria-label="Qué ver"></div
+          ><div class="pt-vista" id="e3Vista"></div
+        ></div>
+        <div class="vw-pie"
+          ><span class="vw-nota">El mismo dibujo, en líneas, está en las láminas de tableros y medidores.</span
+          ><button class="vw-btn def" type="button" data-e3a="x">Cerrar</button></div
+        >
+      </div>
+    </div>
     <!-- Puesta a tierra (js/ventanas/puesta-tierra.js) -->
     <div class="welcome vw-ov" id="ptDlg" hidden>
       <div class="vw" role="dialog" aria-modal="true" aria-labelledby="ptT">
@@ -8216,6 +8254,9 @@
     <script src="js/planos/alturas.js?v=3.4.0-b2"></script>
     <script src="js/planos/detalle-tierra.js?v=3.4.0-b2"></script>
     <script src="js/planos/planta-tierra.js?v=3.4.0-b2"></script>
+    <script src="js/planos/vista-iso.js?v=3.4.0-b2"></script>
+    <script src="js/planos/tierra-vistas.js?v=3.4.0-b2"></script>
+    <script src="js/planos/modelo-tableros.js?v=3.4.0-b2"></script>
     <script src="js/planos/detalles.js?v=3.4.0-b2"></script>
     <script src="js/planos/tableros.js?v=3.4.0-b2"></script>
     <script src="js/planos/medidores.js?v=3.4.0-b2"></script>
@@ -8250,9 +8291,11 @@
     <script src="js/ventanas/longitudes.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/precios.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/materiales.js?v=3.4.0-b2"></script>
+    <script src="js/ventanas/visor-3d.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/puesta-tierra-3d.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/puesta-tierra-paneles.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/puesta-tierra.js?v=3.4.0-b2"></script>
+    <script src="js/ventanas/equipos-3d.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/ficha-tablero.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/tabla-cargas.js?v=3.4.0-b2"></script>
     <script src="js/ventanas/parametros.js?v=3.4.0-b2"></script>

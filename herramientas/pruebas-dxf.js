@@ -24,6 +24,9 @@ const { ctx, cargar, run, raiz } = crearContexto([
   "js/planos/alturas.js",
   "js/planos/detalle-tierra.js",
   "js/planos/planta-tierra.js",
+  "js/planos/vista-iso.js",
+  "js/planos/tierra-vistas.js",
+  "js/planos/modelo-tableros.js",
   "js/planos/detalles.js",
   "js/planos/tableros.js",
   "js/planos/medidores.js",
@@ -122,16 +125,21 @@ const proyectoDe = run("proyectoDe"),
   planos = run("PLANOS"),
   svgDxf = run("svgDxf");
 let nDxf = 0;
-// La lámina IE-03 con cada tipo de electrodo de puesta a tierra, con uno y con varios electrodos
+// Las láminas IE-03 e IE-03A con cada tipo de electrodo de puesta a tierra, con uno y con varios electrodos
 for (const t of Object.keys(run("PT_TIPOS")))
-  for (const rho of ["100", "700"]) {
+  for (const [rho, lam] of [
+    ["100", "detalles"],
+    ["700", "detalles"],
+    ["100", "tierraVistas"],
+    ["700", "tierraVistas"]
+  ]) {
     const p = { ...JSON.parse(JSON.stringify(run("CASOS_PRUEBA")[0].p)), patTipo: t, rho_s: rho, ptRoca: "1" },
-      x = run("detalles")(calcular(proyectoDe(p))),
+      x = run(lam)(calcular(proyectoDe(p))),
       txt = svgDxf(typeof x === "string" ? x : x.svg, { lamina: "A3", colores: "jmg" }),
       pr = dxf2013Problemas(txt);
     ok(
       !pr.length && modeloDxf(txt).trazos.length > 100 && !/NaN|undefined/.test(txt),
-      `IE-03 · ${t} en ${rho} Ω·m: DXF de AutoCAD 2013 bien formado (${pr.join("; ")})`
+      `${lam === "detalles" ? "IE-03" : "IE-03A"} · ${t} en ${rho} Ω·m: DXF de AutoCAD 2013 bien formado (${pr.join("; ")})`
     );
   }
 for (const cp of run("CASOS_PRUEBA").slice(0, 3)) {

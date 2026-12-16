@@ -1,14 +1,14 @@
 // Huellas de las hojas del Excel de cada caso de pruebas (herramientas/pruebas-excel.mjs). No editar a mano:
 // se regeneran con «npm run pruebas-excel -- --actualizar» después de revisar el libro.
 const HUELLAS_EXCEL = {
- "fecha": "2026-12-15",
+ "fecha": "2026-12-16",
  "casos": {
   "C1": {
    "Memoria": "16ad9baca69316c4",
    "Cálculos": "c8ce483fd80f5cc7",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "8cd17f22a8862ff2",
    "Anexos": "66de00d411c329a8"
@@ -18,7 +18,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "76a6fa9997e6f426",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "3356ffa52579a9f3",
    "Anexos": "66de00d411c329a8"
@@ -28,7 +28,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "20e0492285609cea",
    "Unifilar": "1d319b5bcb79061c",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "57bc80463c63f113",
+   "Detalles": "c43aa0978582c1e8",
    "Tableros": "d26733f7c5a9c0b1",
    "Metrado": "426c960d8e117964",
    "Anexos": "66de00d411c329a8"
@@ -38,7 +38,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "bfe38f00ef4c234a",
    "Unifilar": "c13ea7753bfe2668",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "aad30a570df44a54",
    "Metrado": "f15fdfa335183577",
    "Anexos": "66de00d411c329a8"
@@ -48,7 +48,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "6b900533276a6469",
    "Unifilar": "9846f993c65a1bde",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "343e31a1aa513b1b",
    "Metrado": "0d9aa9e476e704b0",
    "Anexos": "66de00d411c329a8"
@@ -58,7 +58,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "ef4debcd386914ca",
    "Unifilar": "b775640de55cf22d",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "3bb1ac745a2c3fc5",
    "Metrado": "471b55101a420669",
    "Anexos": "66de00d411c329a8"
@@ -68,7 +68,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "19500440123018fc",
    "Unifilar": "2408f806d0791ef3",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "522c97ea61fd691c",
+   "Detalles": "73e3064347729355",
    "Tableros": "63763c4573209862",
    "TG": "ed75f99ac02a3657",
    "Medidores": "b95fb26dc01b4a31",
@@ -80,7 +80,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "b738e51fef510864",
    "Unifilar": "2408f806d0791ef3",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "522c97ea61fd691c",
+   "Detalles": "73e3064347729355",
    "Tableros": "63763c4573209862",
    "TG": "ed75f99ac02a3657",
    "Medidores": "b95fb26dc01b4a31",
@@ -92,7 +92,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "3f6e641bc381ed4c",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "447e04fd30c17de2",
    "Anexos": "6004ea02b513d928"
@@ -102,7 +102,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "0679612baccfc1ea",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "de2b926c1932c36e",
    "Metrado": "27c04f641f7e5417",
    "Anexos": "ba04298119d8b77c"
@@ -112,7 +112,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "ca6847bd307a68ad",
    "Unifilar": "1d319b5bcb79061c",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "61055f4d5f207e71",
    "Metrado": "91d63f722d8d4675",
    "Anexos": "ba24d0dc610da2e9"
@@ -122,7 +122,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "be6e33909fa4bb9a",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "67ff91bef8d83d51",
+   "Detalles": "35f206d8007355bb",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "6c0a638eeef08447",
    "Anexos": "66de00d411c329a8"
@@ -132,7 +132,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "9aab796faacfb9b5",
    "Unifilar": "c13ea7753bfe2668",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "4ca845151ace5176",
    "Anexos": "66de00d411c329a8"
@@ -142,7 +142,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "00425835419e455d",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "7cb6dd5c33273219",
    "Metrado": "26ddddfadcf2377e",
    "Anexos": "66de00d411c329a8"
@@ -152,7 +152,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "8f0e1eb6d3df0e29",
    "Unifilar": "c13ea7753bfe2668",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "d26733f7c5a9c0b1",
    "Metrado": "76ae9dd08cf077b3",
    "Anexos": "66de00d411c329a8"
@@ -162,10 +162,10 @@ const HUELLAS_EXCEL = {
    "Cálculos": "a3d93b79a0514217",
    "Unifilar": "826fb38fd1b93c31",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "0c6c4f306ccf8103",
+   "Detalles": "9b31c5eaa525554d",
    "Tableros": "f86eb19afd6cdd79",
    "TG": "2041c8a404fd9f72",
-   "Medidores": "494bb500aab0d156",
+   "Medidores": "0219ea5d8a8eea0b",
    "Metrado": "484b0e6cf0f99ce7",
    "Anexos": "24b627d22c54050b"
   },
@@ -174,9 +174,9 @@ const HUELLAS_EXCEL = {
    "Cálculos": "829bd9490892db92",
    "Unifilar": "9234aa26c56f4e61",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "4926f035b99a892c",
+   "Detalles": "0760b6b84c47da2b",
    "Tableros": "ba3a3c53c30c5511",
-   "TG": "f063a3ad8d348d04",
+   "TG": "1491b314cd8aba2d",
    "Medidores": "16674cc543be4589",
    "Metrado": "b086e4e4825177d6",
    "Anexos": "24b627d22c54050b"
@@ -186,7 +186,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "3f9d83e1dcd781c6",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "30a61ce89e6a89cc",
    "Anexos": "c8cfeb3bbbaf8eed"
@@ -196,7 +196,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "4b9c8c4a757176dd",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "b39c4c395a61c6bd",
    "Anexos": "66de00d411c329a8"
@@ -206,7 +206,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "50614b8b9706ff7f",
    "Unifilar": "2408f806d0791ef3",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "522c97ea61fd691c",
+   "Detalles": "73e3064347729355",
    "Tableros": "63763c4573209862",
    "TG": "ed75f99ac02a3657",
    "Medidores": "b95fb26dc01b4a31",
@@ -218,7 +218,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "0e91d65a225c5a84",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "36d0b0f78d9deb67",
    "Anexos": "66de00d411c329a8"
@@ -228,7 +228,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "17dd1b6a6e0868ea",
    "Unifilar": "8d8b9b99dedbebbc",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "1016c67aa9826732",
    "Metrado": "115cb2e306e0de40",
    "Anexos": "66de00d411c329a8"
@@ -238,7 +238,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "52f4223e01eefa18",
    "Unifilar": "2408f806d0791ef3",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "522c97ea61fd691c",
+   "Detalles": "73e3064347729355",
    "Tableros": "63763c4573209862",
    "TG": "ed75f99ac02a3657",
    "Medidores": "b95fb26dc01b4a31",
@@ -250,7 +250,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "c0d6a10fc0191b68",
    "Unifilar": "c13ea7753bfe2668",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "aad30a570df44a54",
    "Metrado": "eff2289c9475fb5a",
    "Anexos": "66de00d411c329a8"
@@ -260,7 +260,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "9fc2a71f16606019",
    "Unifilar": "b775640de55cf22d",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "10950c4323eeceb8",
    "Metrado": "832a01f2291c1ff1",
    "Anexos": "66de00d411c329a8"
@@ -270,7 +270,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "cfb90f9383f81139",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "7cb6dd5c33273219",
    "Metrado": "f4f6c71e7b5d53fa",
    "Anexos": "66de00d411c329a8"
@@ -280,7 +280,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "fec28e6510c42854",
    "Unifilar": "806efbfe955505c3",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "b179e9a1cce7a45e",
    "Anexos": "66de00d411c329a8"
@@ -290,7 +290,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "ec9ec8f768dafcd1",
    "Unifilar": "b775640de55cf22d",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "10950c4323eeceb8",
    "Metrado": "059b24b63c60093b",
    "Anexos": "66de00d411c329a8"
@@ -300,7 +300,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "ffe31578953f4431",
    "Unifilar": "e52434c564f3828c",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "284a0077402d5268",
    "Metrado": "6658491a97486e09",
    "Anexos": "66de00d411c329a8"
@@ -310,7 +310,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "b5e8a333701132b8",
    "Unifilar": "50817711fd192b47",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "6ccf6937efff9df4",
+   "Detalles": "9603b1c7393c4e41",
    "Tableros": "61bbefad79575c11",
    "Metrado": "db4398b8388a8201",
    "Anexos": "66de00d411c329a8"
@@ -320,7 +320,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "be8bd14e773c2e25",
    "Unifilar": "2408f806d0791ef3",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "522c97ea61fd691c",
+   "Detalles": "73e3064347729355",
    "Tableros": "63763c4573209862",
    "TG": "ed75f99ac02a3657",
    "Medidores": "b95fb26dc01b4a31",
@@ -332,7 +332,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "3f2de3cedd426e15",
    "Unifilar": "2408f806d0791ef3",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "5ac1b7e3700e20cc",
+   "Detalles": "6b7470450849a372",
    "Tableros": "0fec4f959732c550",
    "TG": "ed75f99ac02a3657",
    "Medidores": "b95fb26dc01b4a31",
@@ -344,7 +344,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "19500440123018fc",
    "Unifilar": "a23ba0c4e339fb88",
    "Alturas": "feabdd5f29b25985",
-   "Detalles": "112e19e1037baf98",
+   "Detalles": "ceb35f830d5a675b",
    "Tableros": "5d676e611c166cc3",
    "TG": "ed75f99ac02a3657",
    "Medidores": "b95fb26dc01b4a31",
@@ -356,7 +356,7 @@ const HUELLAS_EXCEL = {
    "Cálculos": "c8ce483fd80f5cc7",
    "Unifilar": "cbcbf2e0b22d9090",
    "Alturas": "2ccf26e51c5cab18",
-   "Detalles": "57bc80463c63f113",
+   "Detalles": "c43aa0978582c1e8",
    "Tableros": "cb5caab848ae7bab",
    "Metrado": "80f5c54cdf7a7020",
    "Anexos": "66de00d411c329a8"
