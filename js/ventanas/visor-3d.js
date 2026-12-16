@@ -1,8 +1,9 @@
 /* VISOR 3D
    Lienzo común de las vistas 3D que se giran: la puesta a tierra (js/ventanas/puesta-tierra-3d.js) y los tableros y el
    banco de medidores (js/ventanas/equipos-3d.js). Se gira arrastrando, se acerca con la rueda y se desplaza con el
-   botón derecho o con Mayúsculas. Escrito con WebGL, sin librerías: un solo lienzo, que se conserva mientras la página
+   botón derecho o con Mayúsculas. Escrito con WebGL 2, sin librerías: un solo lienzo, que se conserva mientras la página
    está abierta y pasa de una ventana a otra, y encima un SVG con cotas y números.
+   Las mallas están en js/ventanas/mallas-3d.js y la luz, en js/ventanas/luz-3d.js.
    Cada vista entrega su modelo G (lim: lo que ocupa; cotas; marcas) y su escena (t3Obra): mallas opacas, transparentes,
    aristas, textos y, en la puesta a tierra, el bloque de terreno, que se ve cortado: el piso y las caras de adelante
    son transparentes, y el fondo, opaco. */
@@ -14,180 +15,24 @@ const T3 = {
   pan: [0, 0],
   cotas: true,
   suelo: true,
+  pared: true,
   gl: null,
   cv: null,
   pend: 0
 };
 const T3_VISTAS = { iso: [-62, 24], fre: [-90, 4], lat: [0, 4], sup: [-90, 89.9] };
 const t3rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-/* ---------- Mallas ---------- */
-// Cada vértice: posición, normal, color y clase (0 liso, 1 metal, 2 terreno, 3 concreto)
-function t3Malla() {
-  const v = [],
-    put = (p, n, c, k) => v.push(...p, ...n, ...c, k),
-    tri = (a, b, c, n, col, k) => [a, b, c].forEach(p => put(p, n, col, k));
-  return {
-    v,
-    // Caja de x0..x1, y0..y1, z0 (arriba)..z1 (abajo)
-    caja({ x0, x1, y0, y1, z0, z1 }, col, k = 0) {
-      [
-        [
-          [x0, y0, z1],
-          [x1, y0, z1],
-          [x1, y0, z0],
-          [x0, y0, z0],
-          [0, -1, 0]
-        ],
-        [
-          [x1, y1, z1],
-          [x0, y1, z1],
-          [x0, y1, z0],
-          [x1, y1, z0],
-          [0, 1, 0]
-        ],
-        [
-          [x0, y1, z1],
-          [x0, y0, z1],
-          [x0, y0, z0],
-          [x0, y1, z0],
-          [-1, 0, 0]
-        ],
-        [
-          [x1, y0, z1],
-          [x1, y1, z1],
-          [x1, y1, z0],
-          [x1, y0, z0],
-          [1, 0, 0]
-        ],
-        [
-          [x0, y0, z0],
-          [x1, y0, z0],
-          [x1, y1, z0],
-          [x0, y1, z0],
-          [0, 0, 1]
-        ],
-        [
-          [x0, y1, z1],
-          [x1, y1, z1],
-          [x1, y0, z1],
-          [x0, y0, z1],
-          [0, 0, -1]
-        ]
-      ].forEach(([a, b, c, d, n]) => {
-        tri(a, b, c, n, col, k);
-        tri(a, c, d, n, col, k);
-      });
-    },
-    // Cilindro de a hasta b (radios ra y rb), con sus tapas; rb = 0 es una punta
-    cil(a, b, ra, rb, col, k = 1, N = 28) {
-      const d = t3uni(t3res(b, a)),
-        s = t3uni(t3cruz(d, Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])),
-        t = t3cruz(d, s),
-        dir = i => {
-          const q = (i / N) * 2 * Math.PI;
-          return s.map((x, j) => x * Math.cos(q) + t[j] * Math.sin(q));
-        },
-        en = (c, n, r) => c.map((x, j) => x + n[j] * r),
-        atras = d.map(x => -x);
-      for (let i = 0; i < N; i++) {
-        const n0 = dir(i),
-          n1 = dir(i + 1),
-          [a0, a1, b0, b1] = [en(a, n0, ra), en(a, n1, ra), en(b, n0, rb), en(b, n1, rb)];
-        [
-          [a0, n0],
-          [a1, n1],
-          [b1, n1],
-          [a0, n0],
-          [b1, n1],
-          [b0, n0]
-        ].forEach(([p, n]) => put(p, n, col, k));
-        tri(a, a1, a0, atras, col, k);
-        if (rb > 0) tri(b, b0, b1, d, col, k);
-      }
-    }
-  };
-}
-/* Constructor de una escena: op (opacos), tr (transparentes, cada uno con su centro, para pintarlos de atrás a
-   adelante), ar (aristas) y las piezas que las llenan */
-function t3Obra() {
-  const op = t3Malla(),
-    tr = [],
-    ar = [],
-    arista = (a, b) => ar.push(...a, ...b),
-    vidrio = (f, c, alfa) => {
-      const m = t3Malla();
-      f(m);
-      tr.push({ v: m.v, c, alfa });
-    };
-  return {
-    op,
-    tr,
-    ar,
-    arista,
-    vidrio,
-    // Aristas de una caja
-    marco({ x0, x1, y0, y1, z0, z1 }) {
-      const e = [
-        [x0, y0],
-        [x1, y0],
-        [x1, y1],
-        [x0, y1]
-      ];
-      e.forEach((a, i) => {
-        const b = e[(i + 1) % 4];
-        arista([...a, z0], [...b, z0]);
-        arista([...a, z1], [...b, z1]);
-        arista([...a, z0], [...a, z1]);
-      });
-    },
-    // Caja o cilindro transparente
-    solido(h, z0, z1, col, k, alfa) {
-      const z = (z0 + z1) / 2;
-      if (h.r) vidrio(m => m.cil([h.cx, h.cy, z0], [h.cx, h.cy, z1], h.r, h.r, col, k, 40), [h.cx, h.cy, z], alfa);
-      else vidrio(m => m.caja({ ...h, z0, z1 }, col, k), [(h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, z], alfa);
-    },
-    cable: (pts, r, col) => pts.slice(1).forEach((q, i) => op.cil(pts[i], q, r, r, col, 1, 14)),
-    fin: (extra = {}) => ({ op: op.v, tr, ar, ...extra })
-  };
-}
-
 /* ---------- Lienzo ---------- */
-const T3_VS = `attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute float k;uniform mat4 m;
-varying vec3 vp,vn,vc;varying float vk;void main(){vp=p;vn=n;vc=c;vk=k;gl_Position=m*vec4(p,1.);}`;
-const T3_FS = `precision highp float;varying vec3 vp,vn,vc;varying float vk;uniform vec3 ojo;uniform float alfa;uniform sampler2D tx;
-float h(vec3 q){return fract(sin(dot(floor(q),vec3(12.99,78.23,37.72)))*43758.55);}
-void main(){vec3 n=normalize(vn)*(gl_FrontFacing?1.:-1.),v=normalize(ojo-vp),l=normalize(v+vec3(.35,-.2,.9));
-float d=.62+.42*max(dot(n,l),0.);vec3 c=vc;
-if(vk>3.5){vec4 t=texture2D(tx,vc.xy);if(t.a<.06)discard;gl_FragColor=vec4(t.rgb*min(1.,d+.12),t.a);return;}
-if(vk>1.5&&vk<2.5){c*=.93+.1*h(vp*38.)+.05*h(vp*11.);if(h(vp*52.)>.985)c*=.74;c*=1.+.1*clamp(vp.z/3.,-1.,0.);}
-if(vk>2.5){c*=.95+.08*h(vp*60.);}
-c*=d;if(vk>.5&&vk<1.5){c+=vec3(1.,.9,.75)*pow(max(dot(n,normalize(v+l)),0.),42.)*.55;}
-gl_FragColor=vec4(c,alfa);}`;
-const T3_LV = `attribute vec3 p;uniform mat4 m;void main(){gl_Position=m*vec4(p,1.);gl_Position.z-=.0006*gl_Position.w;}`;
-const T3_LF = `precision mediump float;uniform vec4 col;void main(){gl_FragColor=col;}`;
-function t3Programa(gl, v, f) {
-  const g = gl.createProgram();
-  [
-    [gl.VERTEX_SHADER, v],
-    [gl.FRAGMENT_SHADER, f]
-  ].forEach(([t, s]) => {
-    const x = gl.createShader(t);
-    gl.shaderSource(x, s);
-    gl.compileShader(x);
-    gl.attachShader(g, x);
-  });
-  gl.linkProgram(g);
-  return g;
-}
 function t3Iniciar() {
   if (T3.cv) return !!T3.gl;
   const cv = (T3.cv = document.createElement("canvas")),
-    gl = (T3.gl = cv.getContext("webgl", { antialias: true, alpha: false }));
+    gl = (T3.gl = cv.getContext("webgl2", { antialias: true, alpha: false }));
   if (!gl) return false;
   cv.tabIndex = 0;
   cv.setAttribute("role", "img");
-  T3.pg = t3Programa(gl, T3_VS, T3_FS);
-  T3.pl = t3Programa(gl, T3_LV, T3_LF);
+  T3.L = t3Luz(gl);
+  T3.pg = T3.L.pg;
+  T3.pl = T3.L.pl;
   // Si el equipo suelta el lienzo (se suspende, cambia de tarjeta), se arma otra vez
   cv.addEventListener("webglcontextlost", () => {
     T3.cv = T3.gl = T3.E = null;
@@ -255,30 +100,68 @@ function t3Vista(v) {
   if (v === "iso" && x1 - x0 > 4 * (y1 - y0)) T3.yaw = -28;
   T3.zoom = 1;
   T3.pan = [0, 0];
+  t3Centrar();
   t3Pintar();
 }
-// Cámara: matriz, posición del ojo y la función que lleva un punto a la pantalla (fracciones de 0 a 1)
-function t3Camara(asp) {
-  const l = T3.G.lim,
-    c = [(l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, (l.z + (l.zt || 0)) / 2],
-    y = (T3.yaw * Math.PI) / 180,
+// Ejes de la cámara: hacia el ojo, a la derecha y arriba
+function t3Ejes() {
+  const y = (T3.yaw * Math.PI) / 180,
     p = (T3.pit * Math.PI) / 180,
     f = [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), Math.sin(p)],
-    s = [-Math.sin(y), Math.cos(y), 0],
-    u = t3cruz(f, s),
+    s = [-Math.sin(y), Math.cos(y), 0];
+  return { f, s, u: t3cruz(f, s) };
+}
+// Punto al que se mira: el centro de lo que se ve desde la vista elegida; al girar a mano se conserva
+function t3Centrar() {
+  const { s, u } = t3Ejes(),
+    l = T3.G.lim,
+    c = [(l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, (l.z + (l.zt || 0)) / 2],
+    m = e => {
+      const q = T3.esq.map(p => t3esc(t3res(p, c), e));
+      return (Math.min(...q) + Math.max(...q)) / 2;
+    },
+    [a, b] = [m(s), m(u)];
+  T3.cen = c.map((x, i) => x + s[i] * a + u[i] * b);
+}
+// Puntos que limitan el modelo: los extremos de sus piezas en varias direcciones, o las esquinas de lo que ocupa
+function t3Extremos(G) {
+  const { lim: l } = G,
+    Q = [];
+  (G.piezas || [{ ...l, z1: l.z, z0: l.zt ?? 0.15 }]).forEach(p => {
+    for (const x of [p.x0, p.x1]) for (const y of [p.y0, p.y1]) for (const z of [p.z0, p.z1]) Q.push([x, y, z]);
+  });
+  const E = new Set();
+  for (let a = 0; a < 24; a++)
+    for (let b = -3; b <= 3; b++) {
+      const [t, p] = [(a * Math.PI) / 12 + 0.05, b * 0.48 + 0.03],
+        d = [Math.cos(p) * Math.cos(t), Math.cos(p) * Math.sin(t), Math.sin(p)];
+      let m = -Infinity,
+        k = null;
+      Q.forEach(q => {
+        const e = t3esc(q, d);
+        if (e > m) [m, k] = [e, q];
+      });
+      E.add(k);
+    }
+  return [...E];
+}
+// Cámara: matriz, posición del ojo y la función que lleva un punto a la pantalla (fracciones de 0 a 1)
+function t3Camara(asp, corre) {
+  const c = T3.cen,
+    { f, s, u } = t3Ejes(),
     foc = 1 / Math.tan((13 * Math.PI) / 180),
-    esq = [];
-  for (const X of [l.x0, l.x1])
-    for (const Y of [l.y0, l.y1]) for (const Z of [l.z, l.zt ?? 0.15]) esq.push(t3res([X, Y, Z], c));
+    esq = T3.esq.map(q => t3res(q, c));
   // Distancia con la que todo el bloque entra en la vista, con lugar a los lados para los números
   let d = 0.2;
   esq.forEach(q => {
     const z = t3esc(q, f);
-    d = Math.max(d, z + (foc / asp / 0.7) * Math.abs(t3esc(q, s)), z + (foc / 0.86) * Math.abs(t3esc(q, u)));
+    d = Math.max(d, z + (foc / asp / 0.66) * Math.abs(t3esc(q, s)), z + (foc / 0.86) * Math.abs(t3esc(q, u)));
   });
   const R = Math.max(...esq.map(q => Math.hypot(...q))),
-    n = Math.max(d * 0.02, d - R * 1.2),
-    F = d + R * 1.2,
+    // Con pared, de muy cerca a muy lejos, para que no se corte
+    pa = T3.pared && T3.E && T3.E.pa,
+    n = pa ? d * 0.06 : Math.max(d * 0.02, d - R * 1.2),
+    F = d + R * (pa ? 14 : 1.2),
     ojo = c.map((v, i) => v + f[i] * d),
     fila = (v, k) => [...v.map(x => x * k), -t3esc(v, ojo) * k],
     rs = fila(s, (foc / asp) * T3.zoom),
@@ -286,8 +169,8 @@ function t3Camara(asp) {
     rf = fila(f, 1),
     // Filas de la matriz; w es la distancia al ojo en el eje de la vista
     M = [
-      rs.map((v, i) => v - T3.pan[0] * rf[i]),
-      ru.map((v, i) => v - T3.pan[1] * rf[i]),
+      rs.map((v, i) => v - (T3.pan[0] + (corre ? corre[0] : 0)) * rf[i]),
+      ru.map((v, i) => v - (T3.pan[1] + (corre ? corre[1] : 0)) * rf[i]),
       rf.map((v, i) => ((F + n) * v + (i === 3 ? 2 * F * n : 0)) / (n - F)),
       rf.map(v => -v)
     ],
@@ -305,18 +188,48 @@ function t3Camara(asp) {
 }
 function t3Pintar() {
   if (T3.pend) return;
-  T3.pend = requestAnimationFrame(() => {
+  T3.pend = requestAnimationFrame(t => {
     T3.pend = 0;
+    // Si al girar el equipo no alcanza, se pinta con menos puntos hasta que la vista se queda quieta
+    const dt = t - (T3.antes || 0);
+    T3.ms = dt < 400 ? (T3.ms || 16) * 0.7 + dt * 0.3 : 16;
+    T3.antes = t;
+    clearTimeout(T3.quieta);
+    T3.rapido = T3.ms > 55;
     t3Dibujar();
+    if (T3.rapido) {
+      T3.quieta = setTimeout(() => {
+        T3.antes = 0;
+        t3Pintar();
+      }, 160);
+      return;
+    }
+    if (T3.L && T3.L.decimal) t3Afinar(1);
   });
 }
-function t3Dibujar() {
+// Con la vista quieta, suma tandas de luces, una por cuadro, hasta que las sombras quedan continuas
+function t3Afinar(v) {
+  if (!T3.E || !T3.cv.isConnected) return;
+  if (v === 1) t3Promedio(T3, 1);
+  T3.afina = requestAnimationFrame(() => {
+    if (T3.pend || !T3.E || !T3.cv.isConnected) return;
+    t3Dibujar(v);
+    t3Promedio(T3, v + 1);
+    if (v + 1 < T3_TANDAS) t3Afinar(v + 1);
+  });
+}
+// tanda: la de luces; desde la segunda, la imagen se corre una fracción de punto, para suavizar los bordes
+function t3Dibujar(tanda = 0) {
   const { gl, cv, pg, pl, E } = T3;
+  if (!tanda) cancelAnimationFrame(T3.afina);
   if (!gl || !E || !cv.isConnected || !cv.clientWidth || !cv.clientHeight) return;
   const w = cv.clientWidth,
     h = cv.clientHeight,
-    dpr = Math.min(2, (devicePixelRatio || 1) * 1.25),
-    K = t3Camara(w / h),
+    dpr = Math.min(2, (devicePixelRatio || 1) * 1.25) * (T3.rapido ? 0.55 : 1),
+    K = t3Camara(
+      w / h,
+      tanda && [((tanda * 0.754878) % 1) - 0.5, ((tanda * 0.56984) % 1) - 0.5].map((x, i) => (2 * x) / [w, h][i] / dpr)
+    ),
     U = (g, n) => gl.getUniformLocation(g, n),
     datos = v => {
       if (!v.b) {
@@ -340,17 +253,60 @@ function t3Dibujar() {
       gl.uniform1f(U(pg, "alfa"), alfa);
       gl.drawArrays(gl.TRIANGLES, 0, v.d.length / 10);
     };
-  cv.width = Math.round(w * dpr);
-  cv.height = Math.round(h * dpr);
+  // Centro y radio de lo que da sombra; los mapas de sombras se hacen una vez por modelo
+  const l = T3.G.lim,
+    cen = [(l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, (l.z + (l.zt || 0)) / 2],
+    rad = Math.hypot(l.x1 - l.x0, l.y1 - l.y0, (l.zt || 0.15) - l.z) * 0.54,
+    sueltos = () => {
+      for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+    };
+  if (E.som !== tanda) {
+    t3Sombras(
+      T3,
+      tanda,
+      cen,
+      rad,
+      g => {
+        datos(E.op);
+        sueltos();
+        campo(g, "p", 3, 40, 0);
+      },
+      E.op.d.length / 10
+    );
+    E.som = tanda;
+    sueltos();
+  }
+  if (!tanda) {
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+  }
   gl.viewport(0, 0, cv.width, cv.height);
   gl.clearColor(1, 1, 1, 1);
   gl.depthMask(true);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.disable(gl.CULL_FACE);
+  sueltos();
+  gl.useProgram(T3.L.pb);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
-  gl.disable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(pg);
+  t3PonerLuz(T3, cen, rad);
+  // Pared: se desvanece lejos del equipo y al mirarlo de costado, para no taparlo
+  const pv = Math.max(0, Math.min(1, (-K.f[1] - 0.2) / 0.25));
+  if (T3.pared && E.pa && pv) {
+    const m = Math.max(l.x1 - l.x0, l.zt - l.z);
+    gl.uniform3f(U(pg, "lim"), (l.x1 - l.x0) / 2 + m * 0.8, m * 3, (l.zt - l.z) / 2 + m * 0.6);
+    gl.enable(gl.BLEND);
+    gl.depthMask(pv === 1);
+    caras(E.pa, pv);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+  gl.uniform3f(U(pg, "lim"), 0, 0, 0);
   gl.uniformMatrix4fv(U(pg, "m"), false, K.m);
   gl.uniform3fv(U(pg, "ojo"), K.ojo);
   // Del terreno, el fondo y las caras de atrás
@@ -377,16 +333,16 @@ function t3Dibujar() {
       gl.cullFace(gl.BACK);
       caras(q.v, q.alfa);
     });
-  if (T3.suelo && E.bl) caras(E.bl, 0.1);
+  if (T3.suelo && E.bl) caras(E.bl, 0.05);
   // Aristas: las que quedan detrás de algo opaco no se ven
   gl.useProgram(pl);
   gl.uniformMatrix4fv(U(pl, "m"), false, K.m);
-  gl.uniform4f(U(pl, "col"), 0.08, 0.13, 0.18, 0.5);
-  for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+  gl.uniform4f(U(pl, "col"), 0.08, 0.13, 0.18, 0.32);
+  sueltos();
   datos(E.ar);
   campo(pl, "p", 3, 12, 0);
   gl.drawArrays(gl.LINES, 0, E.ar.d.length / 3);
-  t3Rotulos(K, w, h);
+  if (!tanda) t3Rotulos(K, w, h);
 }
 // Cotas y números del cuadro de materiales, encima del lienzo
 function t3Rotulos(K, w, h) {
@@ -417,8 +373,9 @@ function t3Rotulos(K, w, h) {
       o.push(`<path class="co" d="M${px2(x0)} ${px2(y0)}L${px2(x1)} ${px2(y1)}${tope(x0, y0)}${tope(x1, y1)}"/>`);
       txt((x0 + x1) / 2, (y0 + y1) / 2 + 4, t, "ct");
     });
-    // Números en dos columnas, a los lados
-    vistaNumeros(marcas, A, 0, 0, w, h, 18, Math.max(100, ...marcas.map(m => 32 + m.nom.length * 6.2))).forEach(m => {
+    // Números en dos columnas, a los lados; los de un gabinete, solo si se ve por dentro
+    const visibles = T3.G.pared === undefined || K.f[1] < -0.15 ? marcas : [];
+    vistaNumeros(visibles, A, 0, 0, w, h, 18, Math.max(100, ...marcas.map(m => 32 + m.nom.length * 6.2))).forEach(m => {
       const [x, y, qx, qy] = [m.x, m.y, ...m.q].map(px2);
       o.push(
         `<path class="gu" d="M${m.der ? x - 10 : x + 20 + m.nom.length * 6} ${y}L${qx} ${qy}"/><circle class="pt" cx="${qx}" cy="${qy}" r="2.2"/><circle class="gl" cx="${x}" cy="${y}" r="10"/>`
@@ -570,17 +527,27 @@ function t3Montar(c, G, escena, nombre, rehacer) {
   }
   // Se sueltan las mallas anteriores
   if (T3.E) {
-    [T3.E.op, T3.E.bl, T3.E.ar, T3.E.tx, ...T3.E.tr.map(q => q.v)].forEach(v => v && v.b && T3.gl.deleteBuffer(v.b));
+    [T3.E.op, T3.E.bl, T3.E.pa, T3.E.ar, T3.E.tx, ...T3.E.tr.map(q => q.v)].forEach(
+      v => v && v.b && T3.gl.deleteBuffer(v.b)
+    );
     if (T3.E.tx) T3.gl.deleteTexture(T3.E.tx.img);
   }
   const E = escena(G),
     d = v => (v ? { d: v } : null);
   T3.G = G;
   T3.rehacer = rehacer;
-  T3.E = { op: d(E.op), bl: d(E.bl), ar: d(E.ar), tr: E.tr.map(q => ({ ...q, v: d(q.v) })) };
+  T3.E = {
+    op: d(E.op),
+    bl: d(E.bl),
+    pa: E.pa && E.pa.length ? d(E.pa) : null,
+    ar: d(E.ar),
+    tr: E.tr.map(q => ({ ...q, v: d(q.v) }))
+  };
   if (G.textos && G.textos.length) T3.E.tx = t3Textos(G.textos);
+  T3.esq = t3Extremos(G);
   // La vista elegida se acomoda al modelo nuevo; si se giró a mano, se conserva
   if (T3.vista) t3Vista(T3.vista);
+  else t3Centrar();
   T3.cv.setAttribute("aria-label", `Vista 3D: ${nombre}`);
   c.append(T3.cv, document.createElementNS("http://www.w3.org/2000/svg", "svg"));
   t3Pintar();

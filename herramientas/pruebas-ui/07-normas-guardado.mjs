@@ -516,8 +516,10 @@ export default ({
         const s = ver("sup").innerHTML;
         if (!s.includes("VISTA SUPERIOR") || /NaN|undefined|Infinity/.test(s)) mal.push(id + ": vista superior");
         ver("3d");
-        const px = () => { t3Dibujar(); const g = T3.gl, w = T3.cv.width, h = T3.cv.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b);
-          let n = 0, q = 0; for (let i = 0; i < b.length; i += 4) if (b[i] + b[i + 1] + b[i + 2] < 750) { n++; q = (q * 31 + b[i] + i) % 1e9; } return [n / (w * h), q]; };
+        const leer = () => { t3Dibujar(); const g = T3.gl, w = T3.cv.width, h = T3.cv.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); return b; },
+          // Parte de la imagen que ocupa el modelo (lo distinto del fondo solo) y su huella
+          px = () => { const b = leer(), E = T3.E; T3.E = { op: { d: [] }, ar: { d: [] }, tr: [] }; const f = leer(); T3.E = E; delete E.som;
+          let n = 0, q = 0; for (let i = 0; i < b.length; i += 4) if (Math.abs(b[i] - f[i]) + Math.abs(b[i + 1] - f[i + 1]) + Math.abs(b[i + 2] - f[i + 2]) > 24) { n++; q = (q * 31 + b[i] + i) % 1e9; } return [n / (b.length / 4), q]; };
         if (!T3.gl) return mal.push(id + ": sin WebGL");
         const a = px(), e3 = T3.gl.getError(); t3Girar(40, 10); const b = px();
         if (a[0] < 0.05 || e3) mal.push(id + ": 3D vacío " + a + " " + e3);
@@ -712,8 +714,10 @@ export default ({
   prueba("Vista 3D de tableros, tablero general y banco de medidores, en su ventana y en las láminas", async ok => {
     const mirar = async () =>
       J(`(() => {
-        const mal = [], px = () => { t3Dibujar(); const g = T3.gl, w = T3.cv.width, h = T3.cv.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b);
-          let n = 0, q = 0; for (let i = 0; i < b.length; i += 4) if (b[i] + b[i + 1] + b[i + 2] < 750) { n++; q = (q * 31 + b[i] + i) % 1e9; } return [n / (w * h), q]; };
+        const mal = [], leer = () => { t3Dibujar(); const g = T3.gl, w = T3.cv.width, h = T3.cv.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); return b; },
+          // Parte de la imagen que ocupa el modelo (lo distinto del fondo solo) y su huella
+          px = () => { const b = leer(), E = T3.E; T3.E = { op: { d: [] }, ar: { d: [] }, tr: [] }; const f = leer(); T3.E = E; delete E.som;
+          let n = 0, q = 0; for (let i = 0; i < b.length; i += 4) if (Math.abs(b[i] - f[i]) + Math.abs(b[i + 1] - f[i + 1]) + Math.abs(b[i + 2] - f[i + 2]) > 24) { n++; q = (q * 31 + b[i] + i) % 1e9; } return [n / (b.length / 4), q]; };
         vista3D();
         if (!T3.gl) return ["sin WebGL"];
         const V = [...document.querySelectorAll("#e3Lista [data-e3]")].map(b => b.dataset.e3);
@@ -756,6 +760,26 @@ export default ({
       const m = await mirar();
       ok(!m.length, `${e}: cada tablero con la puerta abierta, cerrada y sin puerta ${m.slice(0, 4).join("; ")}`);
     }
+    // Con la vista quieta las sombras se afinan, y en un equipo lento se gira con menos puntos y después se repinta
+    const A = JSON.parse(
+      await ev(`(async () => {
+      const esperar = async f => { for (let i = 0; i < 400 && !f(); i++) await new Promise(r => setTimeout(r, 25)); return f(); };
+      const enlazados = () => [T3.L.pg, T3.L.pl, T3.L.pb, T3.L.ps, T3.L.pm].every(p => T3.gl.getProgramParameter(p, T3.gl.LINK_STATUS));
+      vista3D("t-" + LAST.tabs[0].tab);
+      const a = [enlazados()];
+      a.push(!T3.L.decimal || (await esperar(() => T3.E.som === T3_TANDAS - 1)));
+      const w = T3.cv.width;
+      T3.ms = 1000; T3.antes = performance.now(); t3Pintar();
+      a.push(await esperar(() => T3.cv.width < w));
+      a.push(await esperar(() => T3.cv.width === w));
+      a.push(T3.gl.getError() === 0);
+      const pared = document.querySelector('[data-t3c="pared"]');
+      a.push(!!pared && pared.checked);
+      vista3D(false);
+      return JSON.stringify(a);
+    })()`)
+    );
+    ok(A.length === 6 && A.every(Boolean), `luz, afinado de sombras, modo rápido y pared ${A}`);
     const B = await J(`(() => {
       const ab = [];
       document.querySelector('#ws .rs[data-ver3d=""]').click(); ab.push(!$("e3Dlg").hidden); vista3D(false);

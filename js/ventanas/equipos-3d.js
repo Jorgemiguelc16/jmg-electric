@@ -15,24 +15,6 @@ const E3_PUERTAS = [
   ["cerrada", "Cerrada"],
   ["sin", "Sin puerta"]
 ];
-// Escena de un modelo hecho de cajas, cables y textos
-function t3EscenaPiezas(G) {
-  const o = t3Obra(),
-    diag = Math.hypot(G.lim.x1 - G.lim.x0, G.lim.y1 - G.lim.y0, G.lim.zt - G.lim.z);
-  G.piezas.forEach(p => {
-    const c = t3rgb(p.c);
-    if (p.al) o.solido(p, p.z0, p.z1, c, 0, p.al);
-    else o.op.caja(p, c, p.k || ([MD_COL.cobre, MD_COL.riel].includes(p.c) ? 1 : 0));
-    o.marco(p);
-  });
-  G.cables.forEach(q => {
-    const r = Math.max(q.r, diag * 0.0009);
-    o.cable(q.p, r, t3rgb(q.f === "S" ? "#26292e" : q.c));
-    // Codos redondeados
-    q.p.slice(1, -1).forEach(([x, y, z]) => o.op.cil([x, y, z + r], [x, y, z - r], r, r, t3rgb(q.c), 1, 14));
-  });
-  return o.fin();
-}
 // Lo que se puede ver: los tableros, en el orden del proyecto, y en un edificio el TG y el banco de medidores
 function e3Lista(r) {
   const multi = r.mode === "multi";
@@ -79,7 +61,7 @@ function e3Render() {
       `<button type="button" role="option" data-e3="${esc(c)}" aria-selected="${c === k}"${c === k ? ' class="on"' : ""}><b>${esc(n)}</b><small>${esc(d)}</small></button>`
   ).join("");
   $("e3Vista").innerHTML =
-    `<div class="e3-cab"><h3>${esc(nom)}</h3>${puerta ? `<div class="pt-vs" role="group" aria-label="Puerta">${E3_PUERTAS.map(([c, n]) => `<button type="button" data-e3p="${c}" aria-pressed="${c === E3_PUERTA}">${n}</button>`).join("")}</div>` : ""}</div>${t3Html()}<p class="pt-d">Arrastre para girar, rueda para acercar, botón derecho para desplazar y doble clic para volver. ${esc(G.notas)}</p>`;
+    `<div class="e3-cab"><h3>${esc(nom)}</h3>${puerta ? `<div class="pt-vs" role="group" aria-label="Puerta">${E3_PUERTAS.map(([c, n]) => `<button type="button" data-e3p="${c}" aria-pressed="${c === E3_PUERTA}">${n}</button>`).join("")}</div>` : ""}</div>${t3Html([["cotas", "Cotas y números"], ...(puerta ? [["pared", "Pared"]] : [])])}<p class="pt-d">Arrastre para girar, rueda para acercar, botón derecho para desplazar y doble clic para volver. ${esc(G.notas)}</p>`;
   t3Montar(document.querySelector("#e3Vista .pt-3l"), G, t3EscenaPiezas, nom, e3Render);
 }
 $("e3Dlg").addEventListener("click", e => {
