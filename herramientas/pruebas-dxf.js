@@ -121,6 +121,18 @@ const proyectoDe = run("proyectoDe"),
   planos = run("PLANOS"),
   svgDxf = run("svgDxf");
 let nDxf = 0;
+// La lámina IE-03 con cada tipo de electrodo de puesta a tierra, con uno y con varios electrodos
+for (const t of Object.keys(run("PT_TIPOS")))
+  for (const rho of ["100", "700"]) {
+    const p = { ...JSON.parse(JSON.stringify(run("CASOS_PRUEBA")[0].p)), patTipo: t, rho_s: rho, ptRoca: "1" },
+      x = run("detalles")(calcular(proyectoDe(p))),
+      txt = svgDxf(typeof x === "string" ? x : x.svg, { lamina: "A3", colores: "jmg" }),
+      pr = dxf2013Problemas(txt);
+    ok(
+      !pr.length && modeloDxf(txt).trazos.length > 100 && !/NaN|undefined/.test(txt),
+      `IE-03 · ${t} en ${rho} Ω·m: DXF de AutoCAD 2013 bien formado (${pr.join("; ")})`
+    );
+  }
 for (const cp of run("CASOS_PRUEBA").slice(0, 3)) {
   ponerLast(calcular(proyectoDe(JSON.parse(JSON.stringify(cp.p)))));
   for (const k of Object.keys(planos))

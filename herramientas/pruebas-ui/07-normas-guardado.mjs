@@ -450,7 +450,9 @@ export default ({
       "(() => { const c = $('pt-ptH'); c.value = '0.4'; c.dispatchEvent(new Event('input', { bubbles: true })); })()"
     );
     ok(await ev("!!document.querySelector('#ptRev li.no')"), "avisa la placa a menos de 0.60 m");
-    await ev("document.querySelector('[data-ptrho=\"500\"]').click(); 1");
+    await ev(
+      "document.querySelector('[data-ptp=sue]').click(); document.querySelector('[data-ptrho=\"500\"]').click(); 1"
+    );
     ok(
       (await ev("$('pt-rho_s').value")) === "500" && (await ev("$('pt-ptH').value")) === "0.4",
       "la Tabla A2-06 pone la resistividad y conserva lo escrito"
@@ -459,6 +461,38 @@ export default ({
     ok(
       await ev("$('ptDlg').hidden && PROY.patTipo === 'pla' && PROY.rho_s === '500' && LAST.pat.nVar > 1"),
       "al aceptar, se guarda y se calcula"
+    );
+    // Las pestañas del centro, con cada tipo y en un suelo que pide varios electrodos
+    const V = await J(`(() => {
+      const mal = [];
+      puestaTierra(true);
+      Object.keys(PT_TIPOS).forEach(t => {
+        document.querySelector('#ptTipos [data-ptt="' + t + '"]').click();
+        const r = previaCampos(PT_PEND) || LAST, p = r.pat;
+        PT_PANELES.forEach(([k]) => {
+          document.querySelector('[data-ptp="' + k + '"]').click();
+          const h = $("ptVista").innerHTML;
+          if (/NaN|undefined|Infinity/.test(h)) mal.push(t + "/" + k + ": " + h.match(/.{40}(NaN|undefined|Infinity)/)?.[0]);
+          if ($("ptVista").scrollWidth > $("ptVista").clientWidth + 1) mal.push(t + "/" + k + " se sale a lo ancho");
+          const x = $("ptVista").textContent;
+          if (k === "mem" && !(x.includes(fmt(p.Rv, 2) + " Ω") && x.includes(fmt(p.Rn, 2) + " Ω"))) mal.push(t + ": memoria sin el resultado");
+          if (k === "cur" && $("ptVista").querySelectorAll("svg").length !== 2) mal.push(t + ": curvas");
+          if (k === "mat") {
+            const n = $("ptVista").querySelectorAll("tbody tr").length, lam = detalles(r), s = typeof lam === "string" ? lam : lam.svg;
+            [...$("ptVista").querySelectorAll("tbody td:last-child")].forEach(d => { if (!s.includes(esc(d.textContent))) mal.push(t + ": «" + d.textContent + "» no está en la IE-03"); });
+            if (n < 5) mal.push(t + ": faltan materiales");
+          }
+        });
+      });
+      return mal;
+    })()`);
+    ok(!V.length, `seis pestañas con los seis tipos; los materiales, los de la IE-03 ${V.slice(0, 3).join("; ")}`);
+    ok(
+      await ev(`(() => { document.querySelector('[data-ptt="var"]').click(); document.querySelector('[data-ptp="cur"]').click();
+        const s = $("ptVista").querySelector("svg"), b = s.getBoundingClientRect();
+        s.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }));
+        const t = s.nextElementSibling, v = !t.hidden && /Ω/.test(t.textContent); puestaTierra(false); return v; })()`),
+      "al pasar el mouse por la curva se lee el valor"
     );
     // Todo lo que se entrega, con cada tipo: sin datos vacíos y con las fórmulas del Excel iguales al cálculo
     const R = await J(`["hor", "con", "pla", "zap", "mal"].map(t => {

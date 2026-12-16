@@ -161,17 +161,9 @@ function detalles(r) {
 /* Detalle del pozo con varilla vertical: corte, conexión ampliada, datos del cálculo y cuadro de materiales, en el
    recuadro de ancho pw desde (px, y0). Devuelve dónde termina (my) y las notas de la lámina */
 function detallePozo(r, o, px, y0, pw) {
-  const c = r.c,
-    p = r.pat,
-    pz = c.pozo,
-    { L, T, R, C, TRI } = trazos(o),
-    { INK, NAVY, CU, GR, LN } = PAL;
-  const cx = px + 190,
-    yG = 116,
-    hp = 250,
-    yH = yG + 42,
-    yB = yH + hp,
-    trat = p.fr < 1 && (pz.sal > 0 || pz.carb > 0);
+  const p = r.pat,
+    { T, R } = trazos(o),
+    { NAVY, GR } = PAL;
   R(px, y0, pw, 18, { st: "", fi: NAVY });
   T(px + pw / 2, y0 + 12.5, "DETALLE DEL POZO DE PUESTA A TIERRA · ESCALA S/E", {
     s: 8.5,
@@ -179,6 +171,51 @@ function detallePozo(r, o, px, y0, pw) {
     a: "middle",
     f: "#fff"
   });
+  const { M, yB, nV, cab, trat, PULGD } = pozoCorte(r, o, px, 116, pw);
+  // Cuadro de materiales (cantidades totales para todos los pozos), con el cuadro técnico común de las láminas
+  let my = yB + 30;
+  my += cuadroSvg(o, px, my, {
+    tit: `CUADRO DE MATERIALES DEL POZO DE PUESTA A TIERRA${nV > 1 ? ` · ${nV} POZOS` : ""}`,
+    cols: [
+      { t: "ÍTEM", w: 38, a: "middle" },
+      { t: "CANT.", w: 50, a: "end" },
+      { t: "UND.", w: 42, a: "middle" },
+      { t: "DESCRIPCIÓN", w: pw - 130, a: "start" }
+    ],
+    filas: M.map(([n, q, u, d]) => [
+      { t: String(n), b: 1, f: NAVY },
+      { t: fmt(q, Number.isInteger(+q.toFixed(2)) ? 0 : 1), b: 1 },
+      { t: u, f: GR },
+      d
+    ]),
+    rh: 15,
+    s: 7.4
+  });
+  return {
+    my,
+    notas: [
+      `Varilla de ${varillaDe(p).n} de ${fmt(p.Lv, 2)} m × ${PULGD} (mínimo 2 m y ${p.mat === "acu" ? "16 mm" : "13 mm"}, Regla 060-702), con la cabeza a ${fmt(cab, 2)} m bajo el terreno y la punta a ${fmt(p.prof ?? cab + p.Lv, 2)} m de profundidad (al menos 2.5 m, Regla 060-702(3)(d)), y conductor de ${r.Selec} mm² según la Tabla 17; resistencia no mayor de 25 Ω (Regla 060-712).`,
+      "Medidas del hoyo y de la caja, y cantidades de materiales: criterio de diseño (Parámetros › Tierra y metrado). Verifíquelas con el estudio de resistividad del terreno.",
+      trat
+        ? "Relleno de tierra cernida compactada por capas, con las capas de sal y carbón del tratamiento; puede emplearse bentonita o gel con el factor de tratamiento correspondiente."
+        : "Relleno de tierra cernida compactada por capas; sin tratamiento del suelo (factor 1).",
+      nV > 1 ? `Se requieren ${nV} pozos iguales, unidos entre sí con conductor desnudo de cobre.` : ""
+    ]
+  };
+}
+/* Corte del pozo con sus cotas, la conexión ampliada, la numeración del cuadro de materiales y los datos del cálculo
+   (datos = false: sin ellos, para la ventana Puesta a tierra). yG: nivel del terreno */
+function pozoCorte(r, o, px, yG, pw, datos = true) {
+  const c = r.c,
+    p = r.pat,
+    pz = c.pozo,
+    { L, T, R, C, TRI } = trazos(o),
+    { INK, NAVY, CU, GR, LN } = PAL;
+  const cx = px + 190,
+    hp = 250,
+    yH = yG + 42,
+    yB = yH + hp,
+    trat = p.fr < 1 && (pz.sal > 0 || pz.carb > 0);
   // Escala vertical: el hoyo (su profundidad, si se indicó) y la varilla deben caber en el dibujo
   const Htot = pz.h || p.Lv + 0.6,
     cab = p.cab ?? 0.25,
@@ -366,6 +403,8 @@ function detallePozo(r, o, px, y0, pw) {
     balon(5, bx, capas[1] + 6, cx + HW - 4, capas[1] + 6);
   }
   balon(6, bx, yB - 20, cx + 40, yB - 30);
+  const fin = { M, yB, nV, cab, trat, PULGD };
+  if (!datos) return fin;
   // Datos del cálculo
   const dx = px + pw - 150;
   R(dx, yG + 34, 140, 95, { st: LN, fi: "#f3f6f9", sw: 0.8 });
@@ -378,36 +417,7 @@ function detallePozo(r, o, px, y0, pw) {
     `Punta a ${fmt(p.prof ?? cab + p.Lv, 2)} m (mín. 2.5 m)`,
     "Reglas 060-702 y 060-712"
   ].forEach((t, i) => T(dx + 8, yG + 62 + i * 11, t, { s: 7.2 }));
-  // Cuadro de materiales (cantidades totales para todos los pozos), con el cuadro técnico común de las láminas
-  let my = yB + 30;
-  my += cuadroSvg(o, px, my, {
-    tit: `CUADRO DE MATERIALES DEL POZO DE PUESTA A TIERRA${nV > 1 ? ` · ${nV} POZOS` : ""}`,
-    cols: [
-      { t: "ÍTEM", w: 38, a: "middle" },
-      { t: "CANT.", w: 50, a: "end" },
-      { t: "UND.", w: 42, a: "middle" },
-      { t: "DESCRIPCIÓN", w: pw - 130, a: "start" }
-    ],
-    filas: M.map(([n, q, u, d]) => [
-      { t: String(n), b: 1, f: NAVY },
-      { t: fmt(q, Number.isInteger(+q.toFixed(2)) ? 0 : 1), b: 1 },
-      { t: u, f: GR },
-      d
-    ]),
-    rh: 15,
-    s: 7.4
-  });
-  return {
-    my,
-    notas: [
-      `Varilla de ${varillaDe(p).n} de ${fmt(p.Lv, 2)} m × ${PULGD} (mínimo 2 m y ${p.mat === "acu" ? "16 mm" : "13 mm"}, Regla 060-702), con la cabeza a ${fmt(cab, 2)} m bajo el terreno y la punta a ${fmt(p.prof ?? cab + p.Lv, 2)} m de profundidad (al menos 2.5 m, Regla 060-702(3)(d)), y conductor de ${r.Selec} mm² según la Tabla 17; resistencia no mayor de 25 Ω (Regla 060-712).`,
-      "Medidas del hoyo y de la caja, y cantidades de materiales: criterio de diseño (Parámetros › Tierra y metrado). Verifíquelas con el estudio de resistividad del terreno.",
-      trat
-        ? "Relleno de tierra cernida compactada por capas, con las capas de sal y carbón del tratamiento; puede emplearse bentonita o gel con el factor de tratamiento correspondiente."
-        : "Relleno de tierra cernida compactada por capas; sin tratamiento del suelo (factor 1).",
-      nV > 1 ? `Se requieren ${nV} pozos iguales, unidos entre sí con conductor desnudo de cobre.` : ""
-    ]
-  };
+  return fin;
 }
 function cardDetalles(r, nro) {
   const u = detalles(r);

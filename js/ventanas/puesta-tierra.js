@@ -1,15 +1,16 @@
 /* VENTANA PUESTA A TIERRA
-   Diseño del sistema de puesta a tierra (cinta: Parámetros › Puesta a tierra): se elige el tipo de electrodo (vertical:
-   varilla o placa; horizontal: varilla echada, conductor en zanja, conductor en la zapata o malla), sus medidas y el
-   suelo (con la Tabla A2-06 del CNE), y se ve al lado el corte con sus cotas, la resistencia y la revisión de cada
-   regla. Al pie, los seis tipos comparados en el mismo suelo.
+   Diseño del sistema de puesta a tierra (cinta: Parámetros › Puesta a tierra). A la izquierda, el tipo de electrodo con
+   su resistencia en este suelo (vertical: varilla o placa; horizontal: varilla echada, conductor en zanja, conductor en
+   la zapata o malla) y sus datos; al centro, las pestañas (js/ventanas/puesta-tierra-paneles.js); a la derecha, el
+   resultado y la revisión de cada regla.
    El cálculo está en js/calculo/puesta-tierra.js y el dibujo en js/planos/detalle-tierra.js. Los datos son los campos
    fs-p-pat y fs-p-elec de Parámetros: los cambios quedan pendientes (PT_PEND) hasta «Aplicar» o «Aceptar». */
-let PT_PEND = null;
-const PT_VW = ventanaMovil(document.querySelector("#ptDlg .vw"), "jmg-electric-puesta-tierra", {
-  w: 1180,
-  h: 720,
-  minW: 900,
+let PT_PEND = null,
+  PT_PAN = "det";
+const PT_VW = ventanaMovil(document.querySelector("#ptDlg .vw"), "jmg-electric-puesta-tierra-2", {
+  w: 1340,
+  h: 780,
+  minW: 980,
   minH: 480
 });
 // Los tipos por su posición en el terreno, y el dibujo de su tarjeta (28 × 22, el piso a los 5)
@@ -51,11 +52,11 @@ function ptCampo(id) {
     v = ptValor(id),
     a = `data-ptc="${id}" id="pt-${id}"`,
     n = nom.replace(/^(Placa|Malla): /, "").replace(/^./, x => x.toUpperCase());
-  return `<label class="pt-c${id in PT_PEND ? " mod" : ""}" title="${esc(lb.dataset.ayuda || c.dataset.ayuda || "")}"><span>${esc(id === "ptH" ? "Profundidad" : n)}${uni ? ` <i>(${esc(uni)})</i>` : ""}</span>${
+  return `<label class="pt-c${id in PT_PEND ? " mod" : ""}" title="${esc(lb.dataset.ayuda || c.dataset.ayuda || "")}"><span>${esc(id === "ptH" ? "Profundidad" : n)}</span><span class="u">${
     c.tagName === "SELECT"
       ? `<select ${a}>${[...c.options].map(o => `<option value="${esc(o.value)}"${o.value === v ? " selected" : ""}>${esc(o.textContent)}</option>`).join("")}</select>`
       : `<input ${a} type="number"${["step", "min", "max"].map(k => (c.getAttribute(k) ? ` ${k}="${esc(c.getAttribute(k))}"` : "")).join("")} value="${esc(v)}">`
-  }</label>`;
+  }<i>${esc(uni || "")}</i></span></label>`;
 }
 // Los seis tipos con los datos de la ventana, en el mismo suelo
 function ptComparar(r) {
@@ -65,75 +66,89 @@ function ptComparar(r) {
     const g = id => (id === "patTipo" ? t : ptValor(id)),
       p = pozo({ ...base, ...ptDatos(g, id => parseFloat(g(id)) || 0) }),
       R = ptRevisar(p, r.alims[0].Izc, r.Selec);
-    return { t, p, est: R.some(x => x[0] === false) ? false : R.some(x => x[0] === "warn") ? "warn" : true };
+    return { t, p, R, est: R.some(x => x[0] === false) ? false : R.some(x => x[0] === "warn") ? "warn" : true };
   });
 }
 const PT_EST = { true: ["ok", "Cumple"], warn: ["av", "Por confirmar"], false: ["no", "No cumple"] };
 const ptPill = e => `<span class="pt-e ${PT_EST[e][0]}">${PT_EST[e][1]}</span>`;
 function ptRender() {
   if (!PT_PEND) return;
-  const t = ptValor("patTipo"),
-    T = PT_TIPOS[t];
-  $("ptTipos").innerHTML = PT_GRUPOS.map(
-    ([g, ts]) =>
-      `<div class="pt-gt"><h4>${g}</h4><div class="pt-ts">${ts
-        .map(
-          k =>
-            `<button type="button" role="radio" aria-checked="${k === t}" class="pt-t${k === t ? " on" : ""}" data-ptt="${k}"><svg viewBox="0 0 28 22" aria-hidden="true"><path class="su" d="M1 5h26"/>${PT_ICO[k]}</svg><span><b>${esc(PT_TIPOS[k].n)}</b><small>${esc(PT_TIPOS[k].regla)}</small></span></button>`
-        )
-        .join("")}</div></div>`
-  ).join("");
+  const T = PT_TIPOS[ptValor("patTipo")];
   $("ptDat").innerHTML =
-    `<h3>${esc(T.n)}</h3><p class="pt-d">${esc(T.d)}</p><div class="pt-cs">${T.campos.map(ptCampo).join("")}</div>`;
-  $("ptSue").innerHTML = `<h3>Suelo</h3><div class="pt-cs">${PT_SUELO.map(ptCampo).join("")}</div>
-    <p class="pt-d" id="ptFr"></p>
-    <details${PT_TAB ? " open" : ""}><summary>Tabla A2-06 del CNE: resistividad de terrenos típicos</summary>
-    <table class="pt-tb"><thead><tr><th></th><th>Terreno</th><th>Ω·m</th><th>Usar</th></tr></thead><tbody id="ptA2"></tbody></table>
-    <p class="pt-d">Valores referenciales: dependen de la humedad del terreno. Use el mayor si no tiene medición, y mida en campo (método de Wenner) antes de construir.</p></details>`;
+    `<h3>Datos: ${esc(T.n.toLowerCase())}</h3><p class="pt-d">${esc(T.d)}</p><div class="pt-cs">${T.campos.map(ptCampo).join("")}</div>`;
+  $("ptSue").innerHTML =
+    `<h3>Suelo</h3><div class="pt-cs">${PT_SUELO.map(ptCampo).join("")}</div><p class="pt-d" id="ptFr"></p>`;
   ptCalc();
 }
-let PT_TAB = false;
-// Lo que depende del cálculo: el dibujo, los resultados, la revisión y la comparación (sin tocar los campos)
+// Lo que depende del cálculo: los tipos, la pestaña abierta, los resultados y la revisión (sin tocar los campos)
 function ptCalc() {
   if (!PT_PEND) return;
   const hay = Object.keys(PT_PEND).length,
     r = (hay && previaCampos(PT_PEND)) || LAST,
     p = r.pat,
     t = p.tipo || "var",
-    rho = parseFloat(ptValor("rho_s"));
-  $("ptA2").innerHTML = TA2_06.map(
-    ([s, n, a, b]) =>
-      `<tr${rho >= a && rho <= b ? ' class="on"' : ""}><td>${s}</td><td>${esc(n)}</td><td>${a} – ${b}</td><td><button type="button" data-ptrho="${b}" title="Usar ${b} Ω·m, el mayor del terreno">${b}</button></td></tr>`
+    C = ptComparar(r);
+  $("ptTipos").innerHTML = PT_GRUPOS.map(
+    ([g, ts]) =>
+      `<div class="pt-gr"><h4>${g}</h4>${ts
+        .map(k => {
+          const x = C.find(c => c.t === k),
+            [c, n] = PT_EST[x.est];
+          return `<button type="button" role="radio" aria-checked="${k === t}" class="pt-t${k === t ? " on" : ""}" data-ptt="${k}" title="${esc(PT_TIPOS[k].d)}"><svg viewBox="0 0 28 22" aria-hidden="true"><path class="su" d="M1 5h26"/>${PT_ICO[k]}</svg><span><b>${esc(PT_TIPOS[k].n)}</b><small>${PT_TIPOS[k].regla}</small></span><span class="v"><b>${fmt(x.p.Rn, 1)} Ω</b><small class="pt-e ${c}" title="${x.p.nVar > 1 ? `Con ${x.p.nVar} electrodos. ` : ""}${n}">${x.p.nVar > 1 ? `× ${x.p.nVar} · ` : ""}${n}</small></span></button>`;
+        })
+        .join("")}</div>`
   ).join("");
   $("ptFr").textContent =
     t === "zap" || t === "mal"
-      ? "En la zapata y en la malla no se aplica el factor de tratamiento: se calcula con el suelo natural."
-      : "Factor 1 sin tratamiento; 0.3 a 0.6 con bentonita o gel (criterio).";
-  $("ptDib").innerHTML = tierraSvg(p);
-  const rev = ptRevisar(p, r.alims[0].Izc, r.Selec),
-    ok = p.Rn <= PT_RMAX;
+      ? "En la zapata y en la malla no se aplica el factor: se calcula con el suelo natural."
+      : "1 sin tratamiento; 0.3 a 0.6 con bentonita o gel (criterio).";
+  // Pestaña abierta
+  $("ptTabs").innerHTML = PT_PANELES.map(
+    ([k, n]) =>
+      `<button type="button" role="tab" data-ptp="${k}" aria-selected="${k === PT_PAN}"${k === PT_PAN ? ' class="on"' : ""}>${n}</button>`
+  ).join("");
+  $("ptVista").innerHTML = {
+    det: () => ptPanDet(r),
+    mem: () => ptPanMem(r),
+    cur: () => ptPanCur(r),
+    cmp: () => ptPanCmp(r, C),
+    mat: () => ptPanMat(r),
+    sue: () => ptPanSue(p.rho)
+  }[PT_PAN]();
+  // Resultado: la resistencia en una escala de 0 a 50 Ω con el límite al centro
+  const ok = p.Rn <= PT_RMAX,
+    rep = !p.tipo || p.tipo === "hor" || p.tipo === "pla";
   $("ptRes").innerHTML =
-    `<div class="pt-big ${ok ? "ok" : "no"}"><b>${fmt(p.Rn, 1)} Ω</b><span>${ok ? "≤ 25 Ω" : "> 25 Ω"}<small>Regla 060-712</small></span></div>
-    <dl><dt>${p.nVar > 1 ? "Electrodos" : "Electrodo"}</dt><dd>${p.nVar > 1 ? `${p.nVar}, separados ${ptSepTxt(p)} m o más` : "1"}</dd>
-    <dt>Un electrodo</dt><dd>${fmt(p.Rv, 1)} Ω${p.fr < 1 ? ` · con tratamiento ${fmt(p.Rt, 1)} Ω` : ""}</dd>
-    <dt>Conductor al tablero</dt><dd>${r.Selec} mm² Cu · Tabla 17</dd></dl>`;
+    `<h3>Resistencia de puesta a tierra</h3><div class="pt-big ${ok ? "ok" : "no"}"><b>${fmt(p.Rn, 1)} <i>Ω</i></b>${ptPill(ok)}</div>
+    <div class="pt-esc ${ok ? "ok" : "no"}" aria-hidden="true"><i style="width:${Math.min(100, (p.Rn / 50) * 100).toFixed(1)}%"></i><u></u><span>0</span><span>25 Ω · 060-712</span><span>50</span></div>
+    <dl>${[
+      rep ? ["Electrodos", p.nVar > 1 ? `${p.nVar}, cada ${ptSepTxt(p)} m o más` : "1"] : "",
+      ["Un electrodo", `${fmt(p.Rv, 1)} Ω`],
+      p.fr < 1 ? ["Con el suelo tratado", `${fmt(p.Rt, 1)} Ω`] : "",
+      ["Cumple hasta un suelo de", `${fmt(Math.floor(ptRhoMax(p)), 0)} Ω·m`],
+      ["Conductor al tablero", `${r.Selec} mm² Cu`]
+    ]
+      .filter(Boolean)
+      .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`)
+      .join("")}</dl>`;
+  const rev = ptRevisar(p, r.alims[0].Izc, r.Selec);
+  // 060-806(3): el conductor de puesta a tierra de 10 mm² o menos, con protección metálica
+  if (r.Selec <= 10)
+    rev.push([
+      true,
+      "060-806(3)",
+      `El conductor de puesta a tierra de ${r.Selec} mm² (10 mm² o menos) va en tubería metálica: así sale en el metrado y en la IE-03.`
+    ]);
+  // Primero lo que falta
+  const orden = [false, "warn", true],
+    cuenta = orden.map(e => [e, rev.filter(x => x[0] === e).length]).filter(x => x[1]);
   $("ptRev").innerHTML =
-    `<h3>Revisión con el CNE</h3><ul>${rev.map(([e, g, x]) => `<li class="${PT_EST[e][0]}"><b>${esc(g)}</b> ${esc(x)}</li>`).join("")}${
-      // 060-806(3): el conductor de puesta a tierra de 10 mm² o menos, con protección metálica
-      r.Selec <= 10
-        ? `<li class="ok"><b>060-806(3)</b> El conductor de puesta a tierra de ${r.Selec} mm² (10 mm² o menos) va en tubería metálica: así sale en el metrado y en la IE-03.</li>`
-        : ""
-    }</ul><p class="pt-d">La resistencia sale de ${t === "mal" ? "la fórmula de Sverak (IEEE Std 80)" : "las fórmulas de Dwight (IEEE Std 142)"}: es criterio, el CNE no da fórmulas. Confírmela midiendo en obra.</p>`;
-  const bien = v => `<td class="n">${v}</td>`;
-  $("ptCmp").innerHTML =
-    `<h3>Los seis tipos en este suelo</h3><table class="pt-tb"><thead><tr><th>Tipo</th><th class="n">Un electrodo</th><th class="n">Cantidad</th><th class="n">Conjunto</th><th>Revisión</th><th></th></tr></thead><tbody>${ptComparar(
-      r
-    )
-      .map(
-        x =>
-          `<tr${x.t === t ? ' class="on"' : ""}><td title="${esc(ptDesc(x.p))}">${esc(PT_TIPOS[x.t].n)}</td>${bien(`${fmt(x.p.Rt, 1)} Ω`)}${bien(x.p.nVar)}${bien(`${fmt(x.p.Rn, 1)} Ω`)}<td>${ptPill(x.est)}</td><td>${x.t === t ? "Elegido" : `<button type="button" data-ptt="${x.t}">Elegir</button>`}</td></tr>`
-      )
-      .join("")}</tbody></table>`;
+    `<h3>Revisión con el CNE</h3><p class="pt-cu">${cuenta.map(([e, n]) => `<span class="pt-e ${PT_EST[e][0]}">${n} ${{ true: n > 1 ? "cumplen" : "cumple", warn: "por confirmar", false: n > 1 ? "no cumplen" : "no cumple" }[e]}</span>`).join("")}</p>
+    <ul>${orden
+      .flatMap(e => rev.filter(x => x[0] === e))
+      .map(([e, g, x]) => `<li class="${PT_EST[e][0]}"><b>${esc(g)}</b><span>${esc(x)}</span></li>`)
+      .join("")}</ul>
+    <p class="pt-d">La resistencia es una estimación (criterio: ${t === "mal" ? "Sverak, IEEE Std 80" : "Dwight, IEEE Std 142"}). Confírmela midiendo en obra.</p>`;
   const n = Object.keys(PT_PEND).length;
   $("ptApply").disabled = !n;
   $("ptNota").textContent = n ? `${n} cambio${n > 1 ? "s" : ""} sin aplicar` : "";
@@ -165,8 +180,14 @@ $("ptDlg").addEventListener("click", e => {
     rho = e.target.closest("[data-ptrho]");
   if (tp || rho) {
     ptMarcar(tp ? "patTipo" : "rho_s", tp ? tp.dataset.ptt : rho.dataset.ptrho);
-    PT_TAB = !!$("ptSue").querySelector("details")?.open;
     return ptRender();
+  }
+  const pan = e.target.closest("[data-ptp]");
+  if (pan) {
+    PT_PAN = pan.dataset.ptp;
+    ptCalc();
+    $("ptVista").scrollTop = 0;
+    return $("ptTabs").querySelector(".on").focus();
   }
   const b = e.target.closest("[data-pta]");
   if (!b) return;
@@ -187,6 +208,14 @@ $("ptDlg").addEventListener("click", e => {
     puestaTierra(false);
     abrirParametros("pat");
   }
+});
+["pointermove", "pointerleave"].forEach(x => $("ptVista").addEventListener(x, ptCurvaLeer));
+// Flechas entre las pestañas
+$("ptTabs").addEventListener("keydown", e => {
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!d) return;
+  const n = PT_PANELES.length;
+  $("ptTabs").children[(PT_PANELES.findIndex(x => x[0] === PT_PAN) + d + n) % n].click();
 });
 addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("ptDlg").hidden) puestaTierra(false);
