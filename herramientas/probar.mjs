@@ -72,7 +72,10 @@ pasos.push(["Cálculo desde el plano", "node", ["herramientas/pruebas-calc-plano
 if (hay(/^js\/(planos|calculo|base|editor\/(laminas|dibujo|calculo))\//))
   pasos.push(["Planos (huellas)", "node", ["herramientas/pruebas-planos.js"]]);
 if (hay(/^js\/(editor\/(plano|laminas|dibujo)|exportar)\/|^herramientas\/dxf/))
-  pasos.push(["DXF", "node", ["herramientas/pruebas-dxf.js"]]);
+  pasos.push(
+    ["DXF", "node", ["herramientas/pruebas-dxf.js"]],
+    ["Planos en PDF", "node", ["herramientas/pruebas-pdf.mjs"]]
+  );
 if (hay(/^js\/(exportar|calculo|base|resultados)\//))
   pasos.push(["Excel (muestra de 9 casos)", "node", ["herramientas/pruebas-excel.mjs", "--muestra"]]);
 if (archivosUI.size)

@@ -219,7 +219,7 @@ const PLA_VW = ventanaMovil(document.querySelector("#plaDlg .vw"), "jmg-electric
   minH: 320
 });
 function plaAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   $("plaDlg").hidden = false;
   vwFondo();
@@ -344,7 +344,7 @@ const VER_VW = ventanaMovil(document.querySelector("#verDlg .vw"), "jmg-electric
   minH: 300
 });
 function verAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   $("verDlg").hidden = false;
   vwFondo();

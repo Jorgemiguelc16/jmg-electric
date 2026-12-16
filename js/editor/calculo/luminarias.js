@@ -10,7 +10,7 @@ const LU_VW = ventanaMovil(document.querySelector("#lumDlg .vw"), "jmg-electric-
   minH: 260
 });
 function lumAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   $("lumDlg").hidden = false;
   vwFondo();

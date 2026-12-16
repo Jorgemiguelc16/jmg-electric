@@ -31,7 +31,7 @@ const ED_PASO_ICO = {
 // Botones de cada paso: [acción, texto, ayuda]. La acción «def» es la que se resalta cuando el paso tiene algo pendiente
 const CD_ACC = {
   plano: [
-    ["abrir", "Abrir DXF", "Abre el plano de arquitectura (DXF)"],
+    ["abrir", "Abrir plano", "Abre el plano de arquitectura (DXF o PDF)"],
     ["planta", "Encuadrar plantas", "Encuadre con dos esquinas cada planta del edificio (1er piso, 2do piso…)"],
     ["escala", "Comprobar escala", "Designe dos puntos de una medida conocida y escriba cuánto mide"],
     ["capas", "Capas", "Capas del plano de arquitectura y del diseño"]
@@ -138,7 +138,7 @@ function edPasosEstado() {
         d: `${plNomUnidad(EPL.f)}${nPl ? ` · ${cdS(nPl, "planta", "plantas")}` : " · sin plantas encuadradas"}`,
         f: []
       }
-    : { st: "no", d: "Abra el DXF", f: [] };
+    : { st: "no", d: "Abra el plano", f: [] };
   /* Ambientes: las áreas marcadas que no son el área del piso (el contorno exterior o un área sin tipo que encierra a
      otras, js/editor/ambientes/area-piso.js), las que no tienen tipo y las que se suman dos veces */
   const todas = apAreas(),
@@ -460,7 +460,7 @@ function cdCuerpo(k, e) {
 function cdAccion(a) {
   const herr = h => document.querySelector(`#editor [data-pl="${h}"]`)?.click();
   if (a === "abrir") return $("plArchivo").click();
-  if (!(EPL && PL_MOD)) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!(EPL && PL_MOD)) return toast("Primero abra el plano de arquitectura");
   if (a === "planta") {
     herr("planta");
     return toast("Encuadre cada planta del plano: dos clics en sus esquinas");

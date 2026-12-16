@@ -156,7 +156,7 @@ export default ({
       "el proyecto se calcula con el diseño y el editor se abre solo"
     );
     ok(
-      /Abra el DXF/.test(await ev("$('cdPasos').textContent")) &&
+      /Abra el plano/.test(await ev("$('cdPasos').textContent")) &&
         /Para calcular falta/.test(await ev("$('edVivo').textContent")),
       "pasos del diseño (abra el DXF) y lo que falta para calcular"
     );

@@ -58,10 +58,10 @@ function plMostrar() {
   if (!(m && hay)) {
     $("plVacioT").innerHTML = hay
       ? `El plano <b>${esc(EPL.nombre)}</b> no está guardado en este navegador`
-      : "Abra el plano de arquitectura en DXF";
+      : "Abra el plano de arquitectura en DXF o PDF";
     $("plVacioS").innerHTML = hay
       ? "Ábralo de nuevo para continuar: se conservan la escala, las capas ocultas y las plantas del proyecto."
-      : "Desde AutoCAD o cualquier programa de dibujo, con sus medidas reales. También puede arrastrar el archivo aquí.";
+      : "Exportado desde AutoCAD o cualquier programa de dibujo. Si tiene los dos, prefiera el DXF: es más exacto. También puede arrastrar el archivo aquí.";
   }
   document.querySelectorAll("#editor [data-pl-req]").forEach(b => (b.disabled = !(m && hay)));
   $("plTenue").checked = !!(EPL && EPL.tenue);

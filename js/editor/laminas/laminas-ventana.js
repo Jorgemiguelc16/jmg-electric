@@ -10,7 +10,7 @@ const LA_VW = ventanaMovil(document.querySelector("#lamDlg .vw"), "jmg-electric-
   minH: 420
 });
 function lamAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   laLista();
   $("lamDlg").hidden = false;
@@ -234,7 +234,7 @@ function laImprimirYa(todas) {
   setTimeout(() => window.print(), 80);
 }
 async function lamDxf(conArq) {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   if (!dsD().els.length) return toast("El diseño eléctrico aún no tiene elementos");
   const nom = ($("p_nombre").value.trim() || "Proyecto").replace(/[\\/:*?"<>|]/g, "").slice(0, 60);

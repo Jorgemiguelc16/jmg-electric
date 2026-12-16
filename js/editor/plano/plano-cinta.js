@@ -128,7 +128,7 @@ $("editor").addEventListener("click", e => {
   const a = b.dataset.pl;
   if (a === "abrir") return $("plArchivo").click();
   if (a === "actarq") {
-    if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+    if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
     PLH.actArq = true;
     toast("Elija la versión nueva del plano de arquitectura (DXF): se compara con la actual y el diseño se conserva");
     return $("plArchivo").click();
@@ -249,7 +249,7 @@ $("editor").addEventListener("click", e => {
       }
     );
   }
-  if (!PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!PL_MOD) return toast("Primero abra el plano de arquitectura");
   if (a === "ajustar") plAjustar();
   else if (a === "fondo0") {
     DSU.fondo = "tema";

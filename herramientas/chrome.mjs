@@ -28,6 +28,8 @@ export async function abrirApp() {
       `--remote-debugging-port=${PUERTO}`,
       `--user-data-dir=${perfil}`,
       "--no-first-run",
+      // El lector de PDF es un módulo: abierto desde un archivo local, Chrome lo pide así
+      "--allow-file-access-from-files",
       "--window-size=1366,768",
       "about:blank"
     ]);

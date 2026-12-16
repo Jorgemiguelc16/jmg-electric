@@ -289,7 +289,7 @@ function amTabs() {
   else luxRender();
 }
 function ambAbrir() {
-  if (!amHayPlano()) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!amHayPlano()) return toast("Primero abra el plano de arquitectura");
   amVentana("amb");
 }
 function ambCerrar() {

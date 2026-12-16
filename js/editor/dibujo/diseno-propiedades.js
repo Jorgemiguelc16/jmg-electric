@@ -244,11 +244,13 @@ function dsProps(c) {
             "Potencia",
             `<input type="number" data-dsp="p" value="${el.p ?? ""}" placeholder="${pd != null ? pd : ""}" step="10" min="0" max="100000"><i>${cat.u}</i>`
           ) +
-          (cl === "esp" && el.p == null
-            ? `<p class="ds-crit ds-falta">Escriba la potencia: el cálculo la necesita.</p>`
-            : cl === "al" || cl === "to"
-              ? `<p class="ds-crit">Vacía: ${dsLumT(el.lt) && dsLumT(el.lt).w > 0 ? `la del tipo ${el.lt}` : "la de Parámetros (W por salida)"}.</p>`
-              : "")
+          (cl === "esp" && PL_ESP[el.k] && PL_ESP[el.k][3] && pd
+            ? `<p class="ds-crit">${el.p == null ? "Vacía" : "Si la deja vacía"}: la de Parámetros › Cargas y circuitos (${fmt(pd, 0)} W, criterio). Escriba la de la placa del equipo.</p>`
+            : cl === "esp" && el.p == null
+              ? `<p class="ds-crit ds-falta">Escriba la potencia: el cálculo la necesita.</p>`
+              : cl === "al" || cl === "to"
+                ? `<p class="ds-crit">Vacía: ${dsLumT(el.lt) && dsLumT(el.lt).w > 0 ? `la del tipo ${el.lt}` : "la de Parámetros (W por salida)"}.</p>`
+                : "")
         : "") +
       (cl === "al"
         ? campo(

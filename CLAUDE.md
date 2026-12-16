@@ -44,7 +44,7 @@ Un archivo, un tema, hasta ~800 líneas; una ventana nueva, un archivo nuevo. Ma
 
 Entre cambio y cambio: `npm run mapa -- texto` (dónde está algo: pantalla, funciones, estilos, pruebas) y
 `npm run probar` (solo las pruebas de lo que cambió; `-- palabra` suma las de ese tema). Antes de publicar, todo:
-`npm run verificar` = ESLint + orden de carga + Prettier + cálculo (34 casos) + cálculo desde plano + planos (huellas) + DXF + Excel + interfaz (Chrome).
+`npm run verificar` = ESLint + orden de carga + Prettier + cálculo (34 casos) + cálculo desde plano + planos (huellas) + DXF + PDF + Excel + interfaz (Chrome).
 
 - Cambio intencional de planos/Excel: revisar y `npm run pruebas-planos -- --actualizar` / `npm run pruebas-excel -- --actualizar`.
 - Prueba de UI nueva para cada función nueva (`herramientas/pruebas-ui.mjs`); del cálculo desde plano en `herramientas/pruebas-calc-plano.js`.

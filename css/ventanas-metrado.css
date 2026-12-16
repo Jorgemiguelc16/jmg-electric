@@ -327,6 +327,18 @@
   font-weight: 600;
 }
 /* Guía «Guardar como PDF»: la casilla junto a su texto */
+/* Páginas de un plano en PDF (js/editor/plano/plano-pdf.js) */
+#cfmDlg .pdf-pag {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  font-weight: 600;
+}
+#cfmDlg .pdf-pag input {
+  width: 140px;
+}
 #cfmDlg .cfm-no {
   display: inline-flex;
   flex-direction: row;

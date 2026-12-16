@@ -608,7 +608,7 @@ const MU_VW = ventanaMovil(document.querySelector("#murDlg .vw"), "jmg-electric-
   minH: 300
 });
 function murAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   const sel = dpCapasMuro() || new Set(),
     cnt = {};
   PL_MOD.trazos.forEach(t => (cnt[t.capa] = (cnt[t.capa] || 0) + 1));

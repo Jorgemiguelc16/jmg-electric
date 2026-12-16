@@ -131,7 +131,17 @@ const KEYS = [
   "lumEf",
   "lumHd",
   "lumDa",
-  "lumSep"
+  "lumSep",
+  // Equipos modernos: potencia sugerida y W por puerto PoE (criterio del proyectista)
+  "eqNvr",
+  "eqRack",
+  "eqAlaP",
+  "eqCiInc",
+  "eqPortM",
+  "eqCortM",
+  "eqCargVE",
+  "eqPoeCam",
+  "eqPoeMov"
 ];
 const SKEY = BETA ? "jmg-electric-beta-v1" : "jmg-electric-v1",
   DEFV = {};

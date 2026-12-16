@@ -247,7 +247,7 @@ function dcAvisos() {
   return dcDatos().R.avisos;
 }
 function dcAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   DC_TAB = "res";
   DC_VER = { tab: "", cir: "", ids: null, t: "" };

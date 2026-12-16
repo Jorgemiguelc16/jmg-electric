@@ -24,7 +24,7 @@ const PP_VW = ventanaMovil(document.querySelector("#ppDlg .vw"), "jmg-electric-p
 });
 // Secciones: los grupos del formulario que reúne cada una, su título y su ícono (trazos de 24 × 24)
 const PP_TABS = {
-  car: ["fs-p-car"],
+  car: ["fs-p-car", "fs-p-eq"],
   cond: ["fs-p-cond"],
   prot: ["fs-p-prot", "fs-p-dv"],
   pat: ["fs-p-pat", "fs-p-elec", "fs-p-pozo", "fs-p-met"],
@@ -127,7 +127,7 @@ function ppTarjeta(lb) {
       .map(o => o.split(":"))
       .map(
         ([x, n, d]) =>
-          `<button type="button" class="pp-op${parseFloat(v) === parseFloat(x) ? " on" : ""}" data-ppop="${id}" data-v="${esc(x)}" title="${esc(d ? `${n}: ${d}` : n)}">${esc(n)} · ${esc(fmt(parseFloat(x), 1))}</button>`
+          `<button type="button" class="pp-op${parseFloat(v) === parseFloat(x) ? " on" : ""}" data-ppop="${id}" data-v="${esc(x)}" title="${esc(d ? `${n}: ${d}` : n)}">${esc(n)} · ${esc(fmt(parseFloat(x), x >= 100 ? 0 : 1))}${uni ? " " + esc(uni) : ""}</button>`
       )
       .join("");
   return `<div class="pp-c${mod ? " mod" : ""}${inv}" data-ppc="${id}">

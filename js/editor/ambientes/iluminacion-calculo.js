@@ -21,7 +21,7 @@ function ilCalc() {
   return lumCalc({ f: EPL.f, plantas: EPL.plantas, dis: dsD() }, ctx(estado()), lumPar(PROY));
 }
 function ilAbrir() {
-  if (!amHayPlano()) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!amHayPlano()) return toast("Primero abra el plano de arquitectura");
   amVentana("cal");
 }
 // Vuelve a esta pestaña al cerrar la ventana que se abrió desde ella (Tipos de luminaria o Parámetros)

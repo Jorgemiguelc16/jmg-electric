@@ -259,7 +259,10 @@ function edProps() {
     c.innerHTML =
       `<div class="ed-pt">Plano de arquitectura</div>` +
       fila("Archivo", `<span title="${esc(EPL.nombre)}">${esc(EPL.nombre)}</span>`) +
-      fila("Formato", `DXF · AutoCAD ${PL_VER[m.version] || m.version}`) +
+      fila(
+        "Formato",
+        /\.pdf$/i.test(EPL.nombre) ? "PDF (convertido a DXF)" : `DXF · AutoCAD ${PL_VER[m.version] || m.version}`
+      ) +
       fila("Tamaño", `${fmt(EPL.kb / 1024, 1)} MB`) +
       fila("Unidad", `${plNomUnidad(EPL.f)}<small>${PL_DE[EPL.de] || ""}</small>`) +
       fila("Capas", `${capas.filter(n => !oc.has(n)).length} visibles de ${capas.length}`) +

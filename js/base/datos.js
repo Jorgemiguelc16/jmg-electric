@@ -432,6 +432,24 @@ const HLP = {
   hTomaEm:
     "Tomacorriente donde se enchufa la luminaria de emergencia (equipo autónomo), encima de ella. Criterio del proyectista (valor usual 2.20 m).",
   hCam: "Cámaras de videovigilancia en pared, sensores de movimiento y sirenas. Criterio del proyectista (valor usual 2.40 m): fuera del alcance de la mano. Las cámaras domo, los detectores y los equipos Wi-Fi van en el techo.",
+  eqNvr:
+    "Criterio del proyectista (60 W por defecto, valor usual). Grabador de video (NVR o DVR), sin las cámaras: si las alimenta por el cable de red, sume los puertos PoE con el botón de sus Propiedades. Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",
+  eqRack:
+    "Criterio del proyectista (150 W por defecto, valor usual). Gabinete con el enrutador, el switch y los equipos de red. Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",
+  eqAlaP:
+    "Criterio del proyectista (40 W por defecto, valor usual). Central de alarma contra intrusión con sus sensores y su batería en carga. Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",
+  eqCiInc:
+    "Criterio del proyectista (100 W por defecto, valor usual). Central de alarma contra incendio con sus detectores y su batería en carga. Va en un circuito independiente (Regla 370-108). Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",
+  eqPortM:
+    "Criterio del proyectista (400 W por defecto, valor usual). Motor de puerta de garaje o portón. Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",
+  eqCortM:
+    "Criterio del proyectista (150 W por defecto, valor usual). Motor de cortina, persiana o toldo. Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",
+  eqCargVE:
+    "Criterio del proyectista (7040 W por defecto: 32 A a 220 V, monofásico). Cargador de vehículo eléctrico. Otros tamaños usuales, a 220 V: 10 A, 2200 W; 16 A, 3520 W; 20 A, 4400 W; 40 A, 8800 W. Desde 20 A lleva un circuito independiente (Regla 440-300). Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",
+  eqPoeCam:
+    "Criterio del proyectista (15.4 W por defecto: lo máximo que entrega un puerto PoE según la IEEE 802.3af). Potencia por cada cámara fija alimentada por el cable de red, para el botón «Usar … W» del grabador o del gabinete. La ficha de la cámara suele dar menos (5 a 12 W).",
+  eqPoeMov:
+    "Criterio del proyectista (30 W por defecto: lo máximo que entrega un puerto PoE+ según la IEEE 802.3at). Potencia por cada cámara con movimiento o punto de acceso Wi-Fi alimentado por el cable de red, para el botón «Usar … W» del grabador o del gabinete.",
   hTab: "Hasta el borde superior del tablero. Criterio del proyectista (valor usual 1.80 m): que se opere de pie sin obstáculos.",
   hTerma: "Salida para terma o ducha eléctrica. Criterio del proyectista (valor usual 1.50 m), según el equipo.",
   hInt: "Interruptores, pulsadores e intercomunicador. La Norma A.120 del RNE fija un máximo de 1.35 m (Art. 11 d) y un alcance frontal de 0.40 a 1.20 m (Art. 10); rige en edificaciones con atención al público y en áreas comunes de edificios con ascensor.",

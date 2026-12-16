@@ -591,6 +591,17 @@ module.exports = function probarPlano(ctx) {
     [qEq("Videovigilancia").P, qEq("vehículo").P, !!qEq("vehículo").elec],
     [120, 7040, true]
   );
+  // Sin potencia propia, la de Parámetros (criterio); en 0 no hay sugerida y se pide
+  {
+    const SP = JSON.parse(JSON.stringify(EQ));
+    SP.els.forEach(e => (e.id === "e3" || e.id === "e5") && delete e.p);
+    const rS = o => calc({ ...PROY, ...o, calPlano: "1", PLANO: { ...PROY.PLANO, dis: SP } }),
+      pS = r => ["Videovigilancia", "vehículo"].map(n => (r.circ.find(q => q.desc.includes(n)) || {}).P),
+      falta = r => r.plano.avisos.filter(a => a.k === "pot").length;
+    ver("equipos sin potencia propia: la de Parámetros", [pS(rS({})), falta(rS({}))], [[60, 7040], 0]);
+    ver("cambiada en Parámetros, la toman", pS(rS({ eqNvr: "85", eqCargVE: "3520" })), [85, 3520]);
+    ver("en 0, se pide la potencia", falta(rS({ eqNvr: "0" })), 1);
+  }
   ver(
     "validar conserva las tuberías de comunicaciones",
     vm

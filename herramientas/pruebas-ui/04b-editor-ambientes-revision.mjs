@@ -1248,7 +1248,8 @@ export default ({
         deviceScaleFactor: 1,
         mobile: false
       });
-      await esperar(300);
+      // Con la computadora ocupada, la cinta tarda en acomodarse: se espera hasta 3 s
+      for (let i = 0; i < 30 && (await J(`${g}.classList.contains('plegado')`)); i++) await esperar(100);
       ok(!(await J(`${g}.classList.contains('plegado')`)), "a 1920 px el grupo se ve completo, como siempre");
       await cdp("Emulation.setDeviceMetricsOverride", {
         width: 1366,
@@ -1410,7 +1411,7 @@ export default ({
     );
     ok((await J("biBuscar('camara')")).length >= 3, "la búsqueda «camara» encuentra las cámaras");
     await ev("bibCerrar(); 1");
-    // El grabador se coloca con su potencia sugerida
+    // El grabador se coloca con la potencia sugerida de Parámetros
     const ids = await J(`(() => {
       const D = dsD(), a = o => dsAgregar(o).id, X = ${OX}, Y = ${OY},
         s = (k, x, y, o = {}) => a({ t: "sim", k, x: X + x, y: Y + y, r: 0, capa: DS_SIS[DS_CAT[k].s].capa, ...eqIniciales(k), ...o }),
@@ -1424,7 +1425,11 @@ export default ({
     })()`);
     const el = id => J(`dsD().els.find(e => e.id === "${id}")`);
     ok(
-      (await el(ids.nvr)).p === 60 && (await el(ids.ve)).p === 7040 && (await el(ids.ve)).elc === true,
+      (
+        await J(
+          `[${JSON.stringify(ids.nvr)}, ${JSON.stringify(ids.ve)}].map(i => dsPotEl(dsD().els.find(e => e.id === i)))`
+        )
+      ).join() === "60,7040" && (await el(ids.ve)).elc === true,
       "potencias sugeridas: grabador 60 W, cargador 7040 W con electrónica"
     );
     ok(

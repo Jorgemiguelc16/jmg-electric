@@ -28,7 +28,7 @@ function colocarVentana(o) {
   const C = { pl: -1, sel: {}, vista: null, volver: false };
   C.vw = ventanaMovil(dlg.querySelector(".vw"), o.clave, o.tam);
   C.abrir = () => {
-    if (!amHayPlano()) return toast("Primero abra el plano de arquitectura en DXF");
+    if (!amHayPlano()) return toast("Primero abra el plano de arquitectura");
     const no = o.antes ? o.antes() : "";
     if (no) return toast(no);
     C.vista = null;

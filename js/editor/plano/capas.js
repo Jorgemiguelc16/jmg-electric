@@ -40,7 +40,7 @@ const caApagadas = () => {
   return Object.keys(PL_MOD.capas).filter(n => PL_MOD.capas[n].n > 0 && oc.has(n) && !X.has(n));
 };
 function capasAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   $("capasDlg").hidden = false;
   vwFondo();

@@ -1055,7 +1055,7 @@
                 <div class="step"
                   ><span class="n">PASO 2</span><h3>Diseñar sobre el plano</h3
                   ><p
-                    >En la pestaña Diseño, «Editor de diseño» abre el plano de arquitectura en DXF. Coloque los
+                    >En la pestaña Diseño, «Editor de diseño» abre el plano de arquitectura en DXF o PDF. Coloque los
                     tableros, las salidas con los símbolos DGE, las tuberías y las áreas; el diseño se guarda solo en el
                     proyecto y el cálculo toma de él los circuitos, las longitudes y las áreas.</p
                   ></div
@@ -2467,7 +2467,7 @@
                   type="button"
                   class="rs"
                   data-pl="abrirEd"
-                  title="Abre el editor de diseño y elige el plano de arquitectura en DXF"
+                  title="Abre el editor de diseño y elige el plano de arquitectura en DXF o PDF"
                   ><svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -2478,7 +2478,7 @@
                   >
                     <path d="M3 6h6l2 2h10v11H3z" />
                     <path d="M3 10h18" /></svg
-                  ><span>Abrir plano DXF</span></button
+                  ><span>Abrir plano</span></button
                 ></div
               ></div
             ><div class="gl">Plano de arquitectura</div></div
@@ -3193,6 +3193,96 @@
             <p class="hint"
               >Máximo 12 salidas por circuito (Regla 070-3000). W por salida y por tomacorriente se usan en el modo
               multifamiliar.</p
+            >
+          </div></fieldset
+        >
+        <fieldset id="fs-p-eq"
+          ><legend>Potencia de los equipos modernos <small>criterio</small></legend
+          ><div class="fs">
+            <div class="row"
+              ><label
+                >Grabador de video (W)<input
+                  type="number"
+                  id="eqNvr"
+                  min="0"
+                  max="100000"
+                  step="10"
+                  value="60" /></label
+              ><label
+                >Gabinete de comunicaciones (W)<input
+                  type="number"
+                  id="eqRack"
+                  min="0"
+                  max="100000"
+                  step="10"
+                  value="150" /></label
+            ></div>
+            <div class="row"
+              ><label
+                >Alarma contra intrusión (W)<input
+                  type="number"
+                  id="eqAlaP"
+                  min="0"
+                  max="100000"
+                  step="10"
+                  value="40" /></label
+              ><label
+                >Alarma contra incendio (W)<input
+                  type="number"
+                  id="eqCiInc"
+                  min="0"
+                  max="100000"
+                  step="10"
+                  value="100" /></label
+            ></div>
+            <div class="row"
+              ><label
+                >Puerta eléctrica (W)<input
+                  type="number"
+                  id="eqPortM"
+                  min="0"
+                  max="100000"
+                  step="10"
+                  value="400" /></label
+              ><label
+                >Cortina motorizada (W)<input
+                  type="number"
+                  id="eqCortM"
+                  min="0"
+                  max="100000"
+                  step="10"
+                  value="150" /></label
+            ></div>
+            <label
+              >Cargador de vehículo eléctrico (W)<input
+                type="number"
+                id="eqCargVE"
+                min="0"
+                max="100000"
+                step="10"
+                value="7040"
+                data-ops="2200:10 A:2 200 W|3520:16 A:3 520 W|4400:20 A:4 400 W|7040:32 A:7 040 W|8800:40 A:8 800 W" /></label
+            ><div class="row"
+              ><label
+                >Cámara fija, por el cable de red (W)<input
+                  type="number"
+                  id="eqPoeCam"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  value="15.4" /></label
+              ><label
+                >Cámara con movimiento o Wi-Fi, por el cable de red (W)<input
+                  type="number"
+                  id="eqPoeMov"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  value="30" /></label
+            ></div>
+            <p class="hint"
+              >Valores usuales: cambian con la marca y el modelo. Valen para los equipos del plano que no tienen su
+              propia potencia.</p
             >
           </div></fieldset
         >
@@ -4246,7 +4336,7 @@
                   type="button"
                   class="rb"
                   data-pl="abrir"
-                  title="Abre el plano de arquitectura del proyecto en formato DXF. El archivo se lee en esta computadora y no se sube a internet"
+                  title="Abre el plano de arquitectura del proyecto, en DXF o en PDF exportado desde un programa de dibujo. El archivo se lee en esta computadora y no se sube a internet"
                   ><svg viewBox="0 0 24 24" class="ico-app">
                     <path
                       d="M9 2h9l4 4v15.5a.5.5 0 0 1-.5.5H9a.5.5 0 0 1-.5-.5v-19A.5.5 0 0 1 9 2z"
@@ -4264,7 +4354,7 @@
                       stroke-linecap="round"
                       stroke-linejoin="round"
                     /></svg
-                  ><span>Abrir plano<br />DXF</span></button
+                  ><span>Abrir<br />plano</span></button
                 ><div class="col"
                   ><button
                     type="button"
@@ -6000,11 +6090,11 @@
                 <path d="M4 4h56v40H4z" />
                 <path d="M4 22h20v22M24 4v12M36 4v18h24M36 30v14M24 30h12" stroke-width="2.6" />
                 <path d="M24 16a6 6 0 0 1 6 6M36 22a8 8 0 0 0 8 8" stroke-dasharray="2 2" /></svg
-              ><h3 id="plVacioT">Abra el plano de arquitectura en DXF</h3><p id="plVacioS"></p
-              ><button type="button" class="btn" id="plVacioB">Abrir plano DXF</button
+              ><h3 id="plVacioT">Abra el plano de arquitectura en DXF o PDF</h3><p id="plVacioS"></p
+              ><button type="button" class="btn" id="plVacioB">Abrir plano</button
               ><p class="pl-nota"
                 >El archivo se lee en esta computadora y no se sube a internet. ¿Su plano está en DWG? En AutoCAD use
-                <b>Guardar como › DXF</b>.</p
+                <b>Guardar como › DXF</b>. Un PDF escaneado (una imagen) no sirve: no tiene líneas que leer.</p
               ></div
             ><div class="pl-carga" id="plCarga" hidden><i></i><span>Leyendo el plano…</span></div></div
           ><aside class="pl-lado ed-der" id="edProp"
@@ -6099,7 +6189,7 @@
             ><option value="12">Media</option
             ><option value="20">Alta: desde más lejos</option></select
           ><p>Mantenga <b>Mayús</b> para colocar o mover sin enganche. <b>F3</b> lo activa o desactiva.</p></div
-        ><input type="file" id="plArchivo" accept=".dxf,.dwg" hidden /></div
+        ><input type="file" id="plArchivo" accept=".dxf,.pdf,.dwg" hidden /></div
       ><div class="toast" id="toast" hidden></div>
     </div>
 
@@ -8129,6 +8219,7 @@
     <script src="js/interfaz/panel.js?v=3.4.0-b2"></script>
     <script src="js/interfaz/menus-cinta.js?v=3.4.0-b2"></script>
     <script src="js/editor/plano/dxf.js?v=3.4.0-b2"></script>
+    <script src="js/editor/plano/plano-pdf.js?v=3.4.0-b2"></script>
     <script src="js/editor/plano/plano-archivo.js?v=3.4.0-b2"></script
     ><script src="js/editor/plano/plano-vista.js?v=3.4.0-b2"></script
     ><script src="js/editor/plano/plano-enganche.js?v=3.4.0-b2"></script

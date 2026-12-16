@@ -239,21 +239,21 @@ const PL_ART = {
 // Los demás (interruptores, pulsadores, interfono, relojes…) van a la altura de los interruptores
 const plArt = k => PL_ART[k] || ["", "int"];
 /* Cargas especiales: tipo de carga para la máxima demanda (TIPOS), fases y descripción por defecto. En los equipos
-   modernos, también la potencia sugerida al colocarlos (W; criterio, valores usuales: manda la placa) y si llevan
-   electrónica de potencia. Cargador de vehículo: 32 A a 220 V, monofásico */
+   modernos, también el parámetro con su potencia sugerida (Parámetros › Cargas y circuitos: criterio, se puede cambiar;
+   vale para los equipos sin potencia propia) y si llevan electrónica de potencia */
 const PL_ESP = {
   coc: ["cocina", 3, "Cocina eléctrica"],
   aire: ["aire", 1, "Aire acondicionado"],
   fza: ["otra", 1, "Carga de fuerza"],
   terma: ["calentador", 1, "Terma eléctrica"],
   vent: ["otra", 1, "Ventilador"],
-  nvr: ["otra", 1, "Videovigilancia (CCTV)", 60],
-  alaP: ["otra", 1, "Alarma contra intrusión", 40],
-  ciInc: ["otra", 1, "Alarma contra incendio", 100],
-  rack: ["otra", 1, "Gabinete de comunicaciones", 150],
-  cargVE: ["otra", 1, "Cargador de vehículo eléctrico", 7040, true],
-  cortM: ["motor", 1, "Cortina motorizada", 150],
-  portM: ["motor", 1, "Puerta eléctrica", 400]
+  nvr: ["otra", 1, "Videovigilancia (CCTV)", "eqNvr"],
+  alaP: ["otra", 1, "Alarma contra intrusión", "eqAlaP"],
+  ciInc: ["otra", 1, "Alarma contra incendio", "eqCiInc"],
+  rack: ["otra", 1, "Gabinete de comunicaciones", "eqRack"],
+  cargVE: ["otra", 1, "Cargador de vehículo eléctrico", "eqCargVE", true],
+  cortM: ["motor", 1, "Cortina motorizada", "eqCortM"],
+  portM: ["motor", 1, "Puerta eléctrica", "eqPortM"]
 };
 /* Equipos de baja tensión o de datos: no necesitan un circuito de 220 V y sus conductores no comparten tubo ni caja con
    los de alumbrado o fuerza (CNE-U 090-212(3), Clase 2, y 340-308(3), comunicaciones). Uno que se conecta a 220 V lleva

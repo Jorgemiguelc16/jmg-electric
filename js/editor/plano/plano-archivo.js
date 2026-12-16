@@ -3,7 +3,8 @@
    que se trabaja con el plano) y trabaja sobre una copia del plano del proyecto, que se guarda sola en el proyecto
    medio segundo después de cada cambio (autoguardado); «Descartar cambios» lo vuelve a como estaba al abrir.
    Tiene su propio deshacer (Ctrl+Z / Ctrl+Y) mientras está abierto.
-   - Plano de arquitectura en DXF (js/editor/plano/dxf.js): zoom con la rueda del mouse (centrado en el cursor), desplazamiento
+   - Plano de arquitectura en DXF (js/editor/plano/dxf.js) o en PDF, que se convierte en DXF al abrirlo
+     (js/editor/plano/plano-pdf.js): zoom con la rueda del mouse (centrado en el cursor), desplazamiento
      arrastrando, capas que se muestran u ocultan, plano atenuado, escala comprobada con una medida conocida y
      plantas encuadradas por el usuario.
    - La arquitectura es una referencia bloqueada (como una referencia externa de AutoCAD): no se mueve; un clic en
@@ -131,11 +132,20 @@ async function plAbrir(file) {
   if (!file) return;
   if (/\.dwg$/i.test(file.name))
     return toast("Los archivos DWG no se pueden leer: en AutoCAD use Guardar como › DXF y abra ese archivo");
-  if (!/\.dxf$/i.test(file.name)) return toast("Elija un archivo DXF (.dxf)");
+  const pdf = /\.pdf$/i.test(file.name);
+  if (!pdf && !/\.dxf$/i.test(file.name)) return toast("Elija un archivo DXF (.dxf) o PDF (.pdf)");
   plCargando(true);
   try {
-    const buf = await file.arrayBuffer(),
-      sha = await plHuella(buf);
+    let buf = await file.arrayBuffer(),
+      P = null;
+    // Un PDF se convierte en DXF y el proyecto guarda ese DXF (js/editor/plano/plano-pdf.js)
+    if (pdf) {
+      P = await pdfADxf(buf, pdfPedirPaginas, t => plCargando(true, t));
+      if (!P) return;
+      buf = P.buf;
+      plCargando(true);
+    }
+    const sha = await plHuella(buf);
     await new Promise(r => setTimeout(r, 30));
     const m = modeloDxf(buf);
     try {
@@ -158,7 +168,7 @@ async function plAbrir(file) {
       sha,
       kb: Math.round(buf.byteLength / 1024),
       f: sigue ? EPL.f : m.unidad.f,
-      de: sigue ? EPL.de : m.unidad.de,
+      de: sigue ? EPL.de : P ? pdfDe(P.pags) : m.unidad.de,
       ocultas: sigue
         ? EPL.ocultas
         : Object.entries(m.capas)
@@ -183,6 +193,7 @@ async function plAbrir(file) {
     if (!(sigue && plVistaGuardada())) plAjustar();
     edCambio();
     if (act) return dpCompararArq(ant, m, antE);
+    if (P && !sigue) return pdfAbierto(P.pags);
     toast(
       sigue
         ? "Plano abierto: se conservan la escala, las capas ocultas y las plantas del proyecto"
@@ -200,8 +211,9 @@ const PL_DE = {
   tamaño: "según el tamaño del dibujo",
   manual: "comprobada por el usuario"
 };
-function plCargando(on) {
+function plCargando(on, txt) {
   $("plCarga").hidden = !on;
+  $("plCarga").querySelector("span").textContent = txt || "Leyendo el plano…";
 }
 // Lee del navegador el archivo de la copia del editor, si aún no está leído
 async function plCargarGuardado() {

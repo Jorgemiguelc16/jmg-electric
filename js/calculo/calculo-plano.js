@@ -12,7 +12,8 @@
      suma lo que sube o baja hasta su altura de montaje (la suya o la de Parámetros › Alturas), y en el tablero
      desde su borde superior; la tubería por la pared va a la altura del artefacto donde empieza;
    - montantes: cada par subida–bajada suma la altura de entrepiso por cada piso que atraviesa;
-   - potencia de cada salida: la suya; si no tiene, la de su tipo de luminaria o la de Parámetros (W por salida);
+   - potencia de cada salida: la suya; si no tiene, la de su tipo de luminaria o la de Parámetros (W por salida, o la
+     del equipo: cámaras, alarmas, cargador…);
    - agrupamiento (Tabla 5C, ítem 1): el mayor número de circuitos que van juntos en alguna tubería del circuito;
    - áreas: las marcadas en el plano, por piso (Regla 050-110: dimensiones interiores en vivienda; Regla 050-210:
      exteriores en otros usos; esa elección la hace calcUni). */
@@ -252,6 +253,10 @@ function planoCalc(PL, c, v) {
         }
         if (p === null && cl === "to" && !PL_TRI.has(s.k)) {
           p = tipo === "tc" ? v.tc_p : v.tg_p;
+          de = "Parámetros";
+        }
+        if (p === null && cl === "esp" && c.eq[s.k] > 0) {
+          p = c.eq[s.k];
           de = "Parámetros";
         }
         if (p === null) {

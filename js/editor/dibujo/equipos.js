@@ -1,25 +1,24 @@
 /* DISEÑO ELÉCTRICO · EQUIPOS MODERNOS (cámaras, seguridad, alarma contra incendio, redes, automatización y cargador de
-   vehículo eléctrico): potencia sugerida, alimentación PoE, notas de la norma en Propiedades y tuberías de comunicaciones.
+   vehículo eléctrico): alimentación PoE, notas de la norma en Propiedades y tuberías de comunicaciones.
    Los símbolos están en js/planos/simbolos-equipos.js; qué equipos son de baja tensión (PL_SEN), centrales (PL_CEN) y de
    alarma contra incendio (PL_INC), en js/calculo/plano-base.js; su revisión, en js/editor/revision/revision-equipos.js. */
-// Potencia por puerto que entrega un switch PoE (W): IEEE 802.3af, 15.4 W; 802.3at, 30 W (cámaras con movimiento y Wi-Fi)
-const EQ_POE = { cam: 15.4, camD: 15.4, camP: 30, wifi: 30 };
-/* Con qué datos se coloca un equipo: su potencia sugerida (criterio; la cambia el proyectista por la de la placa) y si
-   lleva electrónica de potencia */
-function eqIniciales(k) {
-  const e = PL_ESP[k];
-  return e && e[3] ? { p: e[3], ...(e[4] ? { elc: true } : {}) } : {};
-}
+/* Potencia por puerto de un switch PoE (W), de Parámetros: por defecto, lo máximo que entrega el puerto (IEEE 802.3af,
+   15.4 W; 802.3at, 30 W, para las cámaras con movimiento y los Wi-Fi) */
+const EQ_POE = { cam: "eqPoeCam", camD: "eqPoeCam", camP: "eqPoeMov", wifi: "eqPoeMov" };
+const eqPar = id => parseFloat(PROY[id]) || 0;
+/* Con qué datos se coloca un equipo: si lleva electrónica de potencia. Su potencia es la de Parámetros (criterio) hasta que
+   el proyectista escriba la de la placa */
+const eqIniciales = k => (PL_ESP[k] && PL_ESP[k][4] ? { elc: true } : {});
 // Potencia del grabador o del gabinete con su switch PoE: la propia más la de los puertos de las cámaras y los Wi-Fi
 function eqPoe(k) {
   const L = dsD() ? dsD().els.filter(e => e.t === "sim" && EQ_POE[e.k] && !e.cir) : [],
-    w = L.reduce((s, e) => s + EQ_POE[e.k], 0);
-  return { n: L.length, w, p: Math.ceil((PL_ESP[k][3] + w) / 10) * 10 };
+    w = L.reduce((s, e) => s + eqPar(EQ_POE[e.k]), 0);
+  return { n: L.length, w, p: Math.ceil((eqPar(PL_ESP[k][3]) + w) / 10) * 10 };
 }
 // Nota de cada equipo en sus propiedades: lo que pide el CNE o la norma del equipo
 const EQ_NOTA = {
   cargVE:
-    "CNE-U 440-300: desde 20 A, circuito independiente que no alimente otras cargas; 440-302: carga continua. La potencia sugerida es la de un cargador monofásico de 32 A (criterio): use la de la placa. La IEC 60364-7-722 pide diferencial tipo B, o tipo A si el cargador detecta 6 mA de corriente continua.",
+    "CNE-U 440-300: desde 20 A, circuito independiente que no alimente otras cargas; 440-302: carga continua. La IEC 60364-7-722 pide diferencial tipo B, o tipo A si el cargador detecta 6 mA de corriente continua.",
   ciInc:
     "CNE-U 370-108: circuito independiente, identificado, con el medio de desconexión pintado de rojo y bloqueable en «cerrado». 370-102(3): sus conductores no comparten tubo ni caja con otros.",
   dHumo:
@@ -41,12 +40,9 @@ function eqProps(el) {
           "Baja tensión o datos: no necesita circuito de 220 V. Elíjalo solo si este equipo se conecta a 220 V. Su tubería no lleva conductores de 220 V (CNE-U 090-212(3) y 340-308(3))."
         )
       : "") +
-    (PL_ESP[el.k] && PL_ESP[el.k][3] && el.k !== "cargVE"
-      ? c("La potencia sugerida es un valor usual (criterio): use la de la placa del equipo.")
-      : "") +
     (poe && poe.n
       ? c(
-          `Si el switch PoE está en este equipo: ${poe.n} equipo${poe.n === 1 ? "" : "s"} del plano (cámaras y Wi-Fi) piden ${fmt(poe.w, 1)} W en sus puertos (15.4 W por cámara, 30 W por cámara con movimiento o Wi-Fi; IEEE 802.3af y 802.3at).`
+          `Si el switch PoE está en este equipo: ${poe.n} equipo${poe.n === 1 ? "" : "s"} del plano (cámaras y Wi-Fi) piden ${fmt(poe.w, 1)} W en sus puertos (${fmt(eqPar("eqPoeCam"), 1)} W por cámara fija y ${fmt(eqPar("eqPoeMov"), 1)} W por cámara con movimiento o Wi-Fi: se cambian en Parámetros › Cargas y circuitos).`
         ) +
         `<div class="ed-pb"><button type="button" class="btn sec sm" data-dsa="poe"${el.p === poe.p ? " disabled" : ""}>Usar ${fmt(poe.p, 0)} W</button></div>`
       : "") +

@@ -249,7 +249,7 @@ const MET_VW = ventanaMovil(document.querySelector("#metDlg .vw"), "jmg-electric
 });
 let MET_PL = -1;
 function metAbrir() {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   $("metPl").innerHTML =
     `<option value="-1">Todas</option>` +

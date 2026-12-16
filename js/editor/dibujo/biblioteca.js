@@ -40,7 +40,7 @@ const BI_SIS = {
 };
 // g: el grupo con que se abre (si no, el último elegido)
 function bibAbrir(g) {
-  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura en DXF");
+  if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
   $("bibDlg").hidden = false;
   vwFondo();

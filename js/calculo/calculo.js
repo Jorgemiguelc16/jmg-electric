@@ -143,7 +143,13 @@ function ctx(p = estado()) {
       aire: Math.max(0, n("hAire")),
       tomaEm: n("hTomaEm") || 2.2,
       cam: n("hCam") || 2.4
-    }
+    },
+    // Potencia sugerida de los equipos modernos (W), para los que no tienen la suya en el plano
+    eq: Object.fromEntries(
+      Object.entries(PL_ESP)
+        .filter(([, e]) => e[3])
+        .map(([k, e]) => [k, Math.max(0, n(e[3]))])
+    )
   };
 }
 /* Proyecto en cálculo: calcular() lo fija mientras calcula; calcUni, calcMulti y sus auxiliares leen de él */
