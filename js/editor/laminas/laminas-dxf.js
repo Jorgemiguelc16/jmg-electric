@@ -558,7 +558,16 @@ function laApagarCapas(s, nombres) {
   if (!X.size) return s;
   const nl = s.includes("\r\n") ? "\r\n" : "\n",
     L = s.split(/\r?\n/),
-    de = t => t.replace(/\\U\+([0-9A-F]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+    // El archivo se lee byte a byte: desde AutoCAD 2007 las tildes vienen en UTF-8; antes, en ANSI o \U+XXXX
+    de = t => {
+      let u = t;
+      try {
+        u = new TextDecoder("utf-8", { fatal: true }).decode(laBytesDe(t));
+      } catch (e) {
+        u = t;
+      }
+      return u.replace(/\\U\+([0-9A-F]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+    };
   let en = false,
     apagar = false,
     iCol = -1;
@@ -612,7 +621,7 @@ function laDxfCompleto(s, { esc = dsD().escala, hojas = [], op = {} } = {}) {
     ];
   }
   const t = dxfEnBase(ents, { capas: cps, tipos, estilos: DXF_ESTILOS, ext }, s);
-  return t === null ? null : laBytesDe(t);
+  return t === null ? null : laBytesDe(dxfEnMetros(t));
 }
 /* Con el plano aplicado al proyecto (PLANO) y su arquitectura leída del navegador, sin el editor abierto: una copia,
    y al terminar todo queda como estaba. fn recibe el archivo DXF ({ nombre, buf }). Sin plano o sin su archivo, null */

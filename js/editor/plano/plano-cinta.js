@@ -130,7 +130,9 @@ $("editor").addEventListener("click", e => {
   if (a === "actarq") {
     if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
     PLH.actArq = true;
-    toast("Elija la versión nueva del plano de arquitectura (DXF): se compara con la actual y el diseño se conserva");
+    toast(
+      "Elija la versión nueva del plano de arquitectura (DXF o PDF): se compara con la actual y el diseño se conserva"
+    );
     return $("plArchivo").click();
   }
   if (a === "cambios") return dpCambiosAbrir();
@@ -222,6 +224,7 @@ $("editor").addEventListener("click", e => {
     else if (!LAST) toast("Complete los datos del cálculo para generar el expediente");
     return;
   }
+  if (a === "dxfarq") return lamDxfArq();
   if (a === "dxfdis" || a === "dxftodo") return lamDxf(a === "dxftodo");
   if (a === "biblio") return bibAbrir();
   if (a === "equipos") return bibAbrir("Cámaras y seguridad");

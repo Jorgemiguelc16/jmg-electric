@@ -236,7 +236,11 @@ function laImprimirYa(todas) {
 async function lamDxf(conArq) {
   if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();
-  if (!dsD().els.length) return toast("El diseño eléctrico aún no tiene elementos");
+  // Sin diseño todavía: con la arquitectura es el plano solo
+  if (!dsD().els.length)
+    return conArq
+      ? lamDxfArq()
+      : toast("El diseño eléctrico aún no tiene elementos. Para el plano solo, use «Descargar DXF»");
   const nom = ($("p_nombre").value.trim() || "Proyecto").replace(/[\\/:*?"<>|]/g, "").slice(0, 60);
   // Con la arquitectura: el archivo original del arquitecto con el diseño agregado; si no se puede, dibujado de nuevo
   let datos = null;
@@ -248,13 +252,15 @@ async function lamDxf(conArq) {
       datos = null;
     }
   descargarLocal(
-    new Blob([datos || laDxf(conArq)], { type: "application/dxf" }),
+    new Blob([datos || dxfEnMetros(laDxf(conArq))], { type: "application/dxf" }),
     `${nom} - diseño eléctrico${conArq ? " con arquitectura" : ""}.dxf`
   );
   toast(
     conArq
       ? datos
-        ? "DXF del arquitecto tal cual (capas, bloques y sombreados), con el diseño eléctrico agregado en sus capas"
+        ? esPlanoPdf()
+          ? "Plano del PDF convertido a DXF, con el diseño eléctrico agregado en sus capas"
+          : "DXF del arquitecto tal cual (capas, bloques y sombreados), con el diseño eléctrico agregado en sus capas"
         : "DXF con la arquitectura dibujada de nuevo (el archivo original no se pudo usar) y el diseño eléctrico"
       : "DXF del diseño eléctrico en coordenadas reales: insértelo en el plano del arquitecto en 0,0"
   );

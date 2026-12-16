@@ -6,6 +6,7 @@ const { pdfPrueba } = createRequire(import.meta.url)("../pdf-prueba.js");
 export default ({
   prueba,
   ev,
+  dxf2013Problemas,
   J,
   cdp,
   esperar,
@@ -105,6 +106,73 @@ export default ({
       "un PDF escaneado avisa que es una imagen"
     );
     await ev("edCancelar(); cerrarCfm(true); 1");
+  });
+  prueba("Descargar DXF: el plano solo, también el que vino de un PDF, sin necesitar diseño", async ok => {
+    await ejemplo("uni");
+    await ev("abrirWS(); document.querySelector('[data-tab-r=\"diseno\"]').click()");
+    await clic('#ws > .ap-ribbon [data-pl="editor"]');
+    ok(await ev("$('editor').querySelector('[data-pl=dxfarq]').disabled"), "sin plano, el botón está apagado");
+    await elegir("casa.pdf", {}, LISTO);
+    await ev("cerrarCfm(true); 1");
+    await ev(
+      "window.__desc = window.descargarLocal; window.descargarLocal = (b, n) => { window.__blob = b; window.__nom = n; }; 1"
+    );
+    // Pulsa un botón y lee lo descargado: nombre, problemas para AutoCAD y el modelo al volver a leerlo
+    const bajar = async a => {
+      await ev("window.__blob = null; 1");
+      await clic(`#editor [data-pl="${a}"]`);
+      for (let i = 0; i < 50 && !(await ev("!!window.__blob")); i++) await esperar(100);
+      const txt = await ev("__blob.text()"),
+        m = JSON.parse(
+          await ev(`__blob.arrayBuffer().then(b => { const m = modeloDxf(b), M = m.trazos.find(t => t.capa === "A-MURO" && t.c && t.k === "l").p,
+          x = M.filter((v, i) => i % 2 === 0); return JSON.stringify({ f: m.unidad.f, ancho: Math.max(...x) - Math.min(...x) }); })`)
+        );
+      return { txt, nom: await ev("__nom"), pr: dxf2013Problemas(txt), ...m };
+    };
+    const capa = (txt, n) =>
+      +(new RegExp(`\\nAcDbLayerTableRecord\\r?\\n2\\r?\\n${n}\\r?\\n70\\r?\\n\\d+\\r?\\n62\\r?\\n(-?\\d+)`).exec(
+        txt
+      ) || [])[1];
+    let d = await bajar("dxfarq");
+    ok(
+      d.nom === "casa.dxf" && !d.pr.length && d.f === 1 && Math.abs(d.ancho - 10) < 0.02,
+      `casa.pdf se descarga como casa.dxf, en metros (${d.ancho.toFixed(3)} m) ${d.pr.slice(0, 2)}`
+    );
+    ok(capa(d.txt, "A-MURO") > 0 && capa(d.txt, "IE-ALUMBRADO") < 0, "con sus capas; las ocultas van apagadas");
+    ok(/PDF convertido a DXF/.test(await ev("$('toast').textContent")), "el aviso dice que es el PDF convertido");
+    // Una capa con tilde también se apaga (el archivo se lee byte a byte)
+    ok(
+      await ev(
+        `laApagarCapas(laTextoDe(new TextEncoder().encode("0\\nLAYER\\n2\\nA-BAÑOS\\n62\\n7\\n0\\nENDTAB\\n").buffer), ["A-BAÑOS"]).includes("\\n62\\n-7\\n")`
+      ),
+      "una capa con ñ o tilde también se apaga"
+    );
+    d = await bajar("dxftodo");
+    ok(d.nom === "casa.dxf", "«Con la arquitectura» sin diseño descarga el plano solo");
+    // Escala corregida a mano: en AutoCAD mide lo real, el plano solo y con el diseño
+    await ev("EPL.f = 2; EPL.de = 'manual'; edCambio(); 1");
+    d = await bajar("dxfarq");
+    ok(!d.pr.length && Math.abs(d.ancho - 20) < 0.04, `con la escala corregida al doble, mide ${d.ancho.toFixed(3)} m`);
+    await ev(
+      "dsAgregar({ t: 'sim', k: 'nvr', x: 2, y: 2, r: 0, capa: DS_SIS[DS_CAT.nvr.s].capa, ...eqIniciales('nvr') }); edCambio(); 1"
+    );
+    d = await bajar("dxftodo");
+    ok(
+      /con arquitectura\.dxf$/.test(d.nom) && !d.pr.length && Math.abs(d.ancho - 20) < 0.04,
+      `y con el diseño también (${d.ancho.toFixed(3)} m) ${d.pr.slice(0, 2)}`
+    );
+    // Lo borrado va en su capa
+    await ev("EPL.f = 1; EPL.borr = [PL_MOD.trazos.find(t => t.capa === 'A-PUERTA').e]; 1");
+    d = await bajar("dxfarq");
+    ok(!d.pr.length && capa(d.txt, "JMG-ARQ-BORRADO") === -8, "lo borrado va en la capa JMG-ARQ-BORRADO, apagada");
+    await ev("window.descargarLocal = __desc; edCancelar(); cerrarCfm(true); 1");
+    // Un DXF del arquitecto, sin cambios: sale igual, byte a byte
+    ok(
+      await ev(`(() => { const e = EPL, m = PL_MOD; EPL = { nombre: "a.dxf", f: 0.001, ocultas: [], borr: [] }; PL_MOD = { capas: {} };
+        const t = dxfEnBase([["LINE", 8, "0", 100, "AcDbLine", 10, "0", 20, "0", 30, "0", 11, "5", 21, "0", 31, "0"]], { capas: [], tipos: [], estilos: [], ext: [0, 0, 5, 5] });
+        const r = laTextoDe(laDxfArq(new TextEncoder().encode(t).buffer).datos); EPL = e; PL_MOD = m; return r === t; })()`),
+      "el DXF del arquitecto sin cambios sale igual"
+    );
   });
   prueba("Potencias de los equipos modernos: en Parámetros, para los que no tienen la suya", async ok => {
     await ejemplo("uni");
