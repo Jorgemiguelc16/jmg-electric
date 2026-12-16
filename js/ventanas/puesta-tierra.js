@@ -115,6 +115,7 @@ function ptCalc() {
     mat: () => ptPanMat(r),
     sue: () => ptPanSue(p.rho)
   }[PT_PAN]();
+  if (PT_PAN === "det" && PT_VDET === "3d") t3Montar(r);
   // Resultado: la resistencia en una escala de 0 a 50 Ω con el límite al centro
   const ok = p.Rn <= PT_RMAX,
     rep = !p.tipo || p.tipo === "hor" || p.tipo === "pla";
@@ -188,6 +189,12 @@ $("ptDlg").addEventListener("click", e => {
     ptCalc();
     $("ptVista").scrollTop = 0;
     return $("ptTabs").querySelector(".on").focus();
+  }
+  const vd = e.target.closest("[data-ptd]");
+  if (vd) {
+    PT_VDET = vd.dataset.ptd;
+    ptCalc();
+    return $("ptVista").querySelector(`[data-ptd="${PT_VDET}"]`).focus();
   }
   const b = e.target.closest("[data-pta]");
   if (!b) return;

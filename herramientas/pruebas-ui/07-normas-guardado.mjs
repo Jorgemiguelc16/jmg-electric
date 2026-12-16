@@ -494,6 +494,43 @@ export default ({
         const t = s.nextElementSibling, v = !t.hidden && /Ω/.test(t.textContent); puestaTierra(false); return v; })()`),
       "al pasar el mouse por la curva se lee el valor"
     );
+    // Detalle: corte, vista superior y 3D, con los seis tipos, con uno y con varios electrodos
+    const D = await J(`(() => {
+      const mal = [];
+      puestaTierra(true);
+      document.querySelector('[data-ptp="det"]').click();
+      const ver = v => { document.querySelector('[data-ptd="' + v + '"]').click(); return $("ptVista"); };
+      ["100", "900"].forEach(rho => Object.keys(PT_TIPOS).forEach(t => {
+        ptMarcar("rho_s", rho); ptMarcar("ptRoca", "1"); ptRender();
+        document.querySelector('#ptTipos [data-ptt="' + t + '"]').click();
+        const r = previaCampos(PT_PEND) || LAST, p = r.pat, G = tierraGeo(r), id = t + " en " + rho, N = tierraNumeros(r);
+        // Las medidas dibujadas, las del cálculo
+        const largo = ([a, b]) => Math.hypot(...a.map((x, i) => x - b[i])), ig = (a, b) => Math.abs(a - b) < 1e-6;
+        if (G.varillas.some(v => !ig(largo(v), p.Lv))) mal.push(id + ": largo de la varilla");
+        if ((t === "con" || t === "zap") && !ig(largo(G.desnudos[0]), p.L)) mal.push(id + ": largo del conductor");
+        if (t === "mal" && !ig(G.desnudos.reduce((s, d) => s + largo(d), 0), p.nx * p.mb + p.ny * p.ma)) mal.push(id + ": malla");
+        if (t === "pla" && !(ig(G.placas[0].x1 - G.placas[0].x0, p.pa) && ig(G.placas[0].z0 - G.placas[0].z1, p.pb) && ig(-G.placas[0].z0, p.h))) mal.push(id + ": placa");
+        if (G.k > 1 && !ig(G.cajas[1][0] - G.cajas[0][0], ptSep(p))) mal.push(id + ": separación");
+        if (G.k < p.nVar && G.n > 1 && !tierraNotas(G).includes("de " + p.nVar)) mal.push(id + ": no avisa los que faltan");
+        if (G.marcas.length < 4 || G.marcas.some(m => N[m.nom] !== m.n)) mal.push(id + ": numeración");
+        const s = ver("sup").innerHTML;
+        if (!s.includes("VISTA SUPERIOR") || /NaN|undefined|Infinity/.test(s)) mal.push(id + ": vista superior");
+        ver("3d");
+        const px = () => { t3Dibujar(); const g = T3.gl, w = T3.cv.width, h = T3.cv.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b);
+          let n = 0, q = 0; for (let i = 0; i < b.length; i += 4) if (b[i] + b[i + 1] + b[i + 2] < 750) { n++; q = (q * 31 + b[i] + i) % 1e9; } return [n / (w * h), q]; };
+        if (!T3.gl) return mal.push(id + ": sin WebGL");
+        const a = px(), e3 = T3.gl.getError(); t3Girar(40, 10); const b = px();
+        if (a[0] < 0.05 || e3) mal.push(id + ": 3D vacío " + a + " " + e3);
+        if (a[1] === b[1]) mal.push(id + ": no gira");
+        const ro = document.querySelector(".pt-3l svg").innerHTML;
+        if (/NaN|undefined|Infinity/.test(ro) || !ro.includes("Al tablero")) mal.push(id + ": rótulos");
+        t3Vista("iso");
+      }));
+      if (document.querySelectorAll("#ptVista canvas").length !== 1) mal.push("más de un lienzo");
+      ver("cor"); puestaTierra(false);
+      return mal;
+    })()`);
+    ok(!D.length, `vista superior y 3D de los seis tipos, con las medidas del cálculo ${D.slice(0, 3).join("; ")}`);
     // Todo lo que se entrega, con cada tipo: sin datos vacíos y con las fórmulas del Excel iguales al cálculo
     const R = await J(`["hor", "con", "pla", "zap", "mal"].map(t => {
       cambiarDato("patTipo", t); cambiarDato("ptH", "0.6"); calcularAhora();

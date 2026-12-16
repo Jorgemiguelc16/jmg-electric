@@ -236,6 +236,168 @@
   width: 100%;
   height: auto;
 }
+/* Corte, vista superior y 3D */
+.pt-vs {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  margin-bottom: 8px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pt-vs button {
+  padding: 4px 12px;
+  border: 0;
+  background: var(--dl-cell);
+  color: var(--dl-ink2);
+  font: 500 12px var(--f-body);
+  cursor: pointer;
+}
+.pt-vs button + button {
+  border-left: 1px solid var(--dl-grid2);
+}
+.pt-vs button:hover {
+  background: var(--dl-hover);
+  color: var(--dl-ink);
+}
+.pt-vs [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--dl-acc) 16%, var(--dl-cell));
+  color: var(--dl-ink);
+  font-weight: 600;
+}
+.pt-vs button:focus-visible,
+.pt-3b button:focus-visible,
+.pt-3l canvas:focus-visible {
+  outline: 2px solid var(--dl-acc);
+  outline-offset: -2px;
+}
+.pt-vista:has(.pt-3d) {
+  display: flex;
+  flex-direction: column;
+}
+.pt-3d {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 320px;
+  margin-bottom: 8px;
+  border: 1px solid var(--dl-grid2);
+}
+.pt-3l {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #fff;
+  overflow: hidden;
+}
+.pt-3l canvas,
+.pt-3l svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pt-3l canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.pt-3l canvas.gira {
+  cursor: grabbing;
+}
+.pt-3l svg {
+  pointer-events: none;
+  font: 11px var(--f-body);
+}
+.pt-3l .pt-d {
+  padding: 16px;
+  color: #5a6775;
+}
+/* Sobre papel blanco en los dos temas */
+.pt-3l text {
+  fill: #14212e;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+.pt-3l .ct {
+  font-weight: 600;
+  font-size: 12px;
+}
+.pt-3l .nu {
+  fill: #14304f;
+  stroke: none;
+  font-weight: 700;
+}
+.pt-3l .no {
+  fill: #46525f;
+}
+.pt-3l .co {
+  fill: none;
+  stroke: #14304f;
+  stroke-width: 1.2;
+}
+.pt-3l .re {
+  fill: none;
+  stroke: #14304f;
+  stroke-width: 0.6;
+  stroke-opacity: 0.6;
+}
+.pt-3l .gu {
+  fill: none;
+  stroke: #5a6775;
+  stroke-width: 0.8;
+}
+.pt-3l .pt {
+  fill: #14304f;
+}
+.pt-3l .gl {
+  fill: #fff;
+  stroke: #14304f;
+}
+.pt-3b {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 5px 8px;
+  border-top: 1px solid var(--dl-grid2);
+  background: var(--dl-bg);
+  font: 11.5px var(--f-body);
+}
+.pt-3b button {
+  min-width: 26px;
+  padding: 3px 9px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 3px;
+  background: var(--dl-cell);
+  color: var(--dl-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.pt-3b button:hover {
+  background: var(--dl-hover);
+}
+.pt-3b i {
+  width: 8px;
+}
+.pt-3b label {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 5px;
+  align-items: center;
+  margin-right: 8px;
+  color: var(--dl-ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pt-3b input {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
 /* Memoria de cálculo */
 .pt-p + .pt-p {
   margin-top: 12px;

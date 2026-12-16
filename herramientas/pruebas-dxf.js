@@ -23,6 +23,7 @@ const { ctx, cargar, run, raiz } = crearContexto([
   "js/planos/simbolos-equipos.js",
   "js/planos/alturas.js",
   "js/planos/detalle-tierra.js",
+  "js/planos/planta-tierra.js",
   "js/planos/detalles.js",
   "js/planos/tableros.js",
   "js/planos/medidores.js",

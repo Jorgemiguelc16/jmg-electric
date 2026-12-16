@@ -21,8 +21,33 @@ const PT_EQ = {
 const ptRhoMax = p => (p.rho * PT_RMAX) / p.Rn;
 
 /* ---------- Detalle ---------- */
-const ptPanDet = r =>
-  `<div class="pt-dib">${tierraSvg(r)}</div><p class="pt-d">Dibujo sin escala, el mismo de la lámina IE-03. Los números son los del cuadro de <b>Materiales</b>.</p>`;
+// Tres vistas del electrodo: [clave, nombre, dibujo, nota]
+let PT_VDET = "cor";
+const PT_VISTAS = [
+  [
+    "cor",
+    "Corte",
+    r => `<div class="pt-dib">${tierraSvg(r)}</div>`,
+    () => "Dibujo sin escala, el mismo de la lámina IE-03. Los números son los del cuadro de <b>Materiales</b>."
+  ],
+  [
+    "sup",
+    "Vista superior",
+    r => `<div class="pt-dib">${tierraPlantaSvg(r)}</div>`,
+    () => "A escala, con las medidas del proyecto. Los números son los del cuadro de <b>Materiales</b>."
+  ],
+  [
+    "3d",
+    "3D",
+    t3Html,
+    r =>
+      `Arrastre para girar, rueda para acercar, botón derecho para desplazar y doble clic para volver. Medidas del proyecto; varillas, placas y conductores van más gruesos para que se vean. ${tierraNotas(tierraGeo(r))}`
+  ]
+];
+const ptPanDet = r => {
+  const [, , dib, nota] = PT_VISTAS.find(v => v[0] === PT_VDET);
+  return `<div class="pt-vs" role="group" aria-label="Vista">${PT_VISTAS.map(([k, n]) => `<button type="button" data-ptd="${k}" aria-pressed="${k === PT_VDET}">${n}</button>`).join("")}</div>${dib(r)}<p class="pt-d">${nota(r)}</p>`;
+};
 
 /* ---------- Memoria de cálculo ---------- */
 function ptPanMem(r) {

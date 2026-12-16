@@ -373,11 +373,8 @@ function tierraCorte(o, r, x, y, w) {
       for (let i = 0; i < nx; i++)
         for (let j = 0; j < ny; j++)
           C(gx + (gw * i) / (nx - 1), gy + (gh * j) / (ny - 1), 1.9, { fi: TI_COL.bro, st: INK, sw: 0.4 });
-    // Varillas: en las esquinas y, si hay más, repartidas en el borde
     for (let i = 0; i < Math.min(p.mv, 60); i++) {
-      const s = (((i / p.mv) * 4) % 4) + 1e-9,
-        f = s % 1,
-        [vx, vy] = s < 1 ? [f, 0] : s < 2 ? [1, f] : s < 3 ? [1 - f, 1] : [0, 1 - f];
+      const [vx, vy] = tierraBorde(i / p.mv);
       C(gx + vx * gw, gy + vy * gh, 4, { fi: "#fff", st: CU, sw: 1.8 });
       C(gx + vx * gw, gy + vy * gh, 1.2, { fi: CU, st: "" });
     }
