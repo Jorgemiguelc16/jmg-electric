@@ -190,16 +190,15 @@ function t3Pintar() {
   if (T3.pend) return;
   T3.pend = requestAnimationFrame(t => {
     T3.pend = 0;
-    // Si al girar el equipo no alcanza, se pinta con menos puntos hasta que la vista se queda quieta
-    const dt = t - (T3.antes || 0);
-    T3.ms = dt < 400 ? (T3.ms || 16) * 0.7 + dt * 0.3 : 16;
-    T3.antes = t;
     clearTimeout(T3.quieta);
-    T3.rapido = T3.ms > 55;
+    // Si al girar el equipo no alcanza, se pinta con menos puntos hasta que la vista se queda quieta. Se mide lo que
+    // tarda en pintarse un cuadro (hasta el cuadro siguiente), no el tiempo entre movimientos del mouse
+    T3.rapido = (T3.ms || 0) > 55;
     t3Dibujar();
+    requestAnimationFrame(t1 => (T3.ms = (T3.ms || 16) * 0.6 + Math.min(400, t1 - t) * 0.4));
     if (T3.rapido) {
       T3.quieta = setTimeout(() => {
-        T3.antes = 0;
+        T3.ms = 16;
         t3Pintar();
       }, 160);
       return;
@@ -225,7 +224,7 @@ function t3Dibujar(tanda = 0) {
   if (!gl || !E || !cv.isConnected || !cv.clientWidth || !cv.clientHeight) return;
   const w = cv.clientWidth,
     h = cv.clientHeight,
-    dpr = Math.min(2, (devicePixelRatio || 1) * 1.25) * (T3.rapido ? 0.55 : 1),
+    dpr = Math.min(2.5, (devicePixelRatio || 1) * 1.5) * (T3.rapido ? 0.6 : 1),
     K = t3Camara(
       w / h,
       tanda && [((tanda * 0.754878) % 1) - 0.5, ((tanda * 0.56984) % 1) - 0.5].map((x, i) => (2 * x) / [w, h][i] / dpr)
@@ -416,7 +415,7 @@ const T3_LADO = {
 };
 function t3Textos(textos) {
   const { gl } = T3,
-    M = 2048,
+    M = 4096,
     cv = document.createElement("canvas"),
     g = cv.getContext("2d"),
     fuente = (q, h) => `${q.b ? "700" : "400"} ${h}px Arial, Helvetica, sans-serif`,
@@ -424,7 +423,7 @@ function t3Textos(textos) {
     unicos = [...new Map(textos.map(q => [clave(q), q])).values()];
   cv.width = cv.height = M;
   let sitio;
-  for (let h = 60; h > 8; h *= 0.86) {
+  for (let h = 88; h > 10; h *= 0.88) {
     sitio = new Map();
     let x = 0,
       y = 0,
@@ -453,6 +452,14 @@ function t3Textos(textos) {
       gl.bindTexture(gl.TEXTURE_2D, img);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      // Letras nítidas también vistas de costado
+      const an = gl.getExtension("EXT_texture_filter_anisotropic");
+      if (an)
+        gl.texParameterf(
+          gl.TEXTURE_2D,
+          an.TEXTURE_MAX_ANISOTROPY_EXT,
+          Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT))
+        );
       gl.generateMipmap(gl.TEXTURE_2D);
     };
   unicos.forEach(q => {
@@ -505,7 +512,7 @@ function t3Textos(textos) {
       [a, b, d, f] = [e(-1, -1), e(1, -1), e(1, 1), e(-1, 1)];
     v.push(...a, ...b, ...d, ...a, ...d, ...f);
   });
-  return { d: v, img };
+  return { d: v, img, alto: [...sitio.values()][0]?.h };
 }
 
 /* ---------- En una ventana ---------- */
