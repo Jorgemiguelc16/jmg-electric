@@ -314,8 +314,11 @@
 .ed-ribbon .rib {
   padding-top: 3px;
 }
+/* Los grupos no se aprietan: si la pantalla es angosta, la cinta se desplaza en vez de montar sus textos */
 .ed-ribbon .rgrp {
+  flex-shrink: 0;
   justify-content: space-between;
+  padding: 0 6px;
 }
 .ed-ribbon .gi {
   flex: 1;
@@ -340,6 +343,10 @@
   grid-auto-flow: column;
   column-gap: 4px;
   align-content: start;
+}
+/* Las casillas no se encogen aunque la cinta quede justa */
+.ed-ribbon .chk input {
+  flex: none;
 }
 .ed-ribbon .chk,
 .ed-ribbon .rs {

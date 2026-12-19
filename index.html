@@ -5050,7 +5050,7 @@
                   ><label
                     class="chk"
                     title="Longitud de las tuberías en todo el plano: la total o la de cada tramo (la del arco). Cada tubería puede tener la suya: Propiedades › Etiquetas o clic derecho"
-                    >Longitudes<select id="dsEtq"
+                    >Longitud<select id="dsEtq"
                       ><option value="no">No mostrar</option
                       ><option value="total">Total</option
                       ><option value="tramo">Por tramo</option></select
@@ -5058,15 +5058,15 @@
                   ><label
                     class="chk"
                     title="Escribe sobre las tuberías su circuito (C-1, C-2…) y su diámetro, como en los planos. Para mostrarlo u ocultarlo en algunas: Propiedades › Etiquetas o clic derecho"
-                    ><input type="checkbox" id="dsCirT" />Circuito en la tubería</label
+                    ><input type="checkbox" id="dsCirT" />Circuito en tubería</label
                   ><label
                     class="chk"
                     title="Escribe el circuito (C-1, C-2…) junto a las salidas, como piden muchos revisores. Para algunas sí y otras no: Propiedades › Etiquetas o clic derecho"
-                    ><input type="checkbox" id="dsNSal" />Circuito en las salidas</label
+                    ><input type="checkbox" id="dsNSal" />Circuito en salidas</label
                   ><label
                     class="chk"
                     title="Tuberías que llegan a un interruptor (fase y retornos) en color naranja, para distinguirlas; va en la leyenda (criterio del proyectista)"
-                    ><input type="checkbox" id="dsIntCol" />Tubería a interruptor en color</label
+                    ><input type="checkbox" id="dsIntCol" />Interruptor en color</label
                   ></div
                 ></div
               ><div class="gl">Tuberías</div></div
@@ -5295,6 +5295,23 @@
                       <path d="M3 9h12v11H3z" />
                       <path d="M9 4h12v11" stroke="#c77d2e" /></svg
                     ><span>Copiar a plantas</span></button
+                  ><button
+                    type="button"
+                    class="rs"
+                    data-pl="areaE"
+                    data-pl-req
+                    title="Contorno exterior del piso: clic dentro del edificio. Otros usos: dimensiones exteriores (Regla 050-210)"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#14304f"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M3 4h18v16H3z" stroke="#c77d2e" />
+                      <path d="M7 8h10v8H7z" /></svg
+                    ><span>Contorno exterior</span></button
                   ></div
                 ><button
                   type="button"
@@ -5315,23 +5332,6 @@
                     <path d="M14 13l2 6 1-2.5 2.5-1z" fill="#c77d2e" stroke="#c77d2e" /></svg
                   ><span>Área de<br />ambiente</span></button
                 ><div class="col"
-                  ><button
-                    type="button"
-                    class="rs"
-                    data-pl="areaE"
-                    data-pl-req
-                    title="Contorno exterior del piso: clic dentro del edificio. Otros usos: dimensiones exteriores (Regla 050-210)"
-                    ><svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#14304f"
-                      stroke-width="1.6"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M3 4h18v16H3z" stroke="#c77d2e" />
-                      <path d="M7 8h10v8H7z" /></svg
-                    ><span>Contorno exterior</span></button
                   ><button
                     type="button"
                     class="rs"
@@ -5368,6 +5368,10 @@
                       <circle cx="4" cy="6" r="1.4" fill="#c77d2e" stroke="#c77d2e" />
                       <circle cx="20" cy="18" r="1.4" fill="#c77d2e" stroke="#c77d2e" /></svg
                     ><span>Área rectangular</span></button
+                  ><label
+                    class="chk"
+                    title="Muestra u oculta en pantalla las áreas marcadas (capa E-AREAS). Ocultas siguen en el cálculo, en los ambientes y en la revisión; no salen en las láminas de todos modos"
+                    ><input type="checkbox" id="dsVerAreas" />Mostrar las áreas</label
                   ></div
                 ><div class="col"
                   ><button
@@ -5424,12 +5428,6 @@
                       <path d="M3 12h18M9 6v6M15 12v6" stroke="#c77d2e" /></svg
                     ><span>Capas de muros</span></button
                   ></div
-                ><div class="col"
-                  ><label
-                    class="chk"
-                    title="Muestra u oculta en pantalla las áreas marcadas (capa E-AREAS). Ocultas siguen en el cálculo, en los ambientes y en la revisión; no salen en las láminas de todos modos"
-                    ><input type="checkbox" id="dsVerAreas" />Mostrar las áreas</label
-                  ></div
                 ></div
               ><div class="gl">Áreas y ambientes</div></div
             ><div class="rgrp last"
@@ -5439,7 +5437,7 @@
                     class="chk"
                     title="Criterio: tamaño de los símbolos, textos y cotas según la escala a la que se imprimirá el plano (la Norma DGE, 024, permite agrandarlos o reducirlos conservando sus proporciones)"
                     >Escala de impresión<select id="dsEscala"></select></label
-                  ><span class="ds-ayuda">Tamaño de símbolos, textos y cotas</span></div
+                  ><span class="ds-ayuda">Tamaño de símbolos,<br />textos y cotas</span></div
                 ></div
               ><div class="gl">Escala</div></div
             ></div

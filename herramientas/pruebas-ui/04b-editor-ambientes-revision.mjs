@@ -1265,6 +1265,37 @@ export default ({
     }
   );
 
+  prueba(
+    "Cinta Dibujo: en una laptop (1366 px) entra completa, sin grupos apretados ni casillas perdidas",
+    async ok => {
+      await ejemplo("multi");
+      await abrirPlano();
+      await clic('[data-tab-e="dibujo"]');
+      await esperar(200);
+      const r = await J(`(() => {
+      const c = document.querySelector("#editor .ed-ribbon"), rib = c.querySelector('[data-rib-e="dibujo"]');
+      return {
+        w: innerWidth,
+        cabe: c.scrollWidth <= c.clientWidth + 1,
+        apretados: [...rib.querySelectorAll(":scope > .rgrp")]
+          .filter(g => g.scrollWidth > g.offsetWidth + 1)
+          .map(g => g.querySelector(".gl").textContent),
+        casillas: [...rib.querySelectorAll(".chk input[type=checkbox]")].every(x => x.offsetWidth >= 12),
+        piso: !!rib.querySelector('[data-pl="areaF"]').offsetWidth && !!rib.querySelector("#dsVerAreas").offsetWidth
+      };
+    })()`);
+      ok(
+        r.w === 1366 && r.cabe && !r.apretados.length,
+        `a ${r.w} px la cinta entra (apretados: ${r.apretados.join(", ") || "ninguno"})`
+      );
+      ok(r.casillas && r.piso, "se ven las casillas de tuberías, «Área del piso» y «Mostrar las áreas»");
+      await clic('[data-ed="cancelar"]');
+      await ev(
+        "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
+      );
+    }
+  );
+
   prueba("Editor de diseño: presentación y paneles ocultos sin perder el plano ni el zoom", async ok => {
     await ejemplo("uni");
     await abrirPlano();
