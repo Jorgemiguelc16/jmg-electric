@@ -1946,15 +1946,15 @@ export default ({
         `salidas a su altura: tomacorriente, interruptor, la altura propia (1.50 m) y la luminaria en el techo (${JSON.stringify(hs)})`
       );
       ok(hs.muro === 3, "las tres de pared van como placas sobre el muro más cercano");
-      await clic("#p3Barra [data-p3c=alt]");
+      await clic("#p3Rib [data-p3c=alt]");
       ok(
         (await J("T3.G.rotulos.filter(r => r.c === 'no' && / m$/.test(r.t)).length")) === 4,
         "la casilla «Alturas» rotula la altura de cada salida"
       );
-      await clic("#p3Barra [data-p3c=alt]");
-      await clic("#p3Barra [data-p3c=sal]");
+      await clic("#p3Rib [data-p3c=alt]");
+      await clic("#p3Rib [data-p3c=sal]");
       ok((await J("T3.G.sims.length")) === 0, "la casilla «Salidas» las quita");
-      await clic("#p3Barra [data-p3c=sal]");
+      await clic("#p3Rib [data-p3c=sal]");
       // Tuberías como las mide el cálculo (un tablero, una por el techo a la luminaria y otra por el piso)
       const mt = await J(`(() => {
       const X = ${OX}, Y = ${OY}, u = 1 / EPL.f;
@@ -1978,20 +1978,20 @@ export default ({
         mt.z.some(z => z.includes(2.9)) && mt.z.some(z => z.includes(0.03)),
         `una por el techo (2.90 m) y otra por el piso, con sus bajadas (${JSON.stringify(mt.z)})`
       );
-      await clic("#p3Barra [data-p3c=tub]");
+      await clic("#p3Rib [data-p3c=tub]");
       ok((await J("T3.G.tubs.length")) === 0, "la casilla «Tuberías» las quita");
-      await clic("#p3Barra [data-p3c=tub]");
+      await clic("#p3Rib [data-p3c=tub]");
       // Resaltar un circuito desde la barra
       const k = `${mt.tb}|C-1`;
       ok(
         await J(
-          `[...document.querySelectorAll("#p3Barra [data-p3s=res] option")].some(o => o.value === ${JSON.stringify(k)} && /TD-3D · C-1/.test(o.textContent))`
+          `[...document.querySelectorAll("#p3Rib [data-p3s=res] option")].some(o => o.value === ${JSON.stringify(k)} && /TD-3D · C-1/.test(o.textContent))`
         ),
         "la lista «Resaltar» tiene el circuito TD-3D · C-1"
       );
-      await poner("#p3Barra [data-p3s=res]", k);
+      await poner("#p3Rib [data-p3s=res]", k);
       ok((await J("P3.res")) === k, "se resalta el circuito elegido");
-      await poner("#p3Barra [data-p3s=res]", "");
+      await poner("#p3Rib [data-p3s=res]", "");
       // Un cambio del diseño (o deshacer) rehace la vista sola
       await ev(
         `(() => { const u = 1 / EPL.f; dsAgregar({ t: "sim", k: "toma", x: ${OX} + 5 * u, y: ${OY} + 0.1 * u, r: 0, capa: "E-TOMACORRIENTES" }); edCambio(); return 1; })()`
@@ -2077,16 +2077,16 @@ export default ({
       );
       // Hasta el 1er piso: los de arriba se quitan; paredes bajas y transparentes
       const k1 = await J("T3.G.pisos.find(q => q.piso === 1).k");
-      await poner("#p3Barra [data-p3s=sel]", k1);
+      await poner("#p3Rib [data-p3s=sel]", k1);
       ok(
         (await J("T3.G.amb.length")) === 2 && (await J("T3.G.rotulos.length")) === 2,
         "hasta el 1er piso: sus 2 ambientes"
       );
-      await poner("#p3Barra [data-p3s=pared]", "baja");
+      await poner("#p3Rib [data-p3s=pared]", "baja");
       ok(await J("T3.G.amb.every(a => a.h === 1) && T3.G.muros.length > 0"), "paredes bajas: a 1 m");
-      await poner("#p3Barra [data-p3s=pared]", "vidrio");
+      await poner("#p3Rib [data-p3s=pared]", "vidrio");
       ok((await J("T3.G.muros.length")) === 0, "paredes transparentes: sin muros sólidos");
-      await poner("#p3Barra [data-p3s=pared]", "solida");
+      await poner("#p3Rib [data-p3s=pared]", "solida");
       await esperar(250);
       // Después de rehacer la vista, una sola capa de nombres, encima del dibujo y con los nombres
       ok(
@@ -2096,30 +2096,30 @@ export default ({
         "tras rehacer la vista, los nombres siguen a la vista (una sola capa, sobre el dibujo)"
       );
       // Más tipos de paredes
-      await poner("#p3Barra [data-p3s=pared]", "media");
+      await poner("#p3Rib [data-p3s=pared]", "media");
       ok(await J("T3.G.amb.every(a => a.h === 1.5) && T3.G.muros.length > 0"), "paredes cortadas a 1.50 m");
       for (const k of ["linea", "sin"]) {
-        await poner("#p3Barra [data-p3s=pared]", k);
+        await poner("#p3Rib [data-p3s=pared]", k);
         ok((await J("T3.G.muros.length")) === 0, `paredes «${k}»: sin muros sólidos, solo líneas`);
       }
       // Abiertas hacia la vista: desde el frente se quitan las que miran al frente; al girar 180° cambian
-      await poner("#p3Barra [data-p3s=pared]", "fondo");
-      await clic('#p3Vista [data-t3="fre"]');
+      await poner("#p3Rib [data-p3s=pared]", "fondo");
+      await clic('#p3Rib [data-t3="fre"]');
       await esperar(150);
       const fa = await J("({ f: T3.G.firma, n: T3.G.muros.length, y: T3.yaw })");
       ok(fa.f.includes("1") && fa.f.includes("0"), `abiertas hacia la vista: se quitan las que miran al ojo (${fa.f})`);
-      await clic('#p3Vista [data-t3="atr"]');
+      await clic('#p3Rib [data-t3="atr"]');
       await esperar(150);
       const fb = await J("({ f: T3.G.firma, y: T3.yaw })");
       ok(fb.f !== fa.f && Math.abs(fb.y - 90) < 1e-6, `desde atrás se abren las otras (${fb.f})`);
-      await poner("#p3Barra [data-p3s=pared]", "solida");
+      await poner("#p3Rib [data-p3s=pared]", "solida");
       // Vistas: izquierda, derecha y girar 90°
-      await clic('#p3Vista [data-t3="izq"]');
+      await clic('#p3Rib [data-t3="izq"]');
       ok((await J("T3.yaw")) === 180, "vista desde la izquierda");
-      await clic('#p3Vista [data-p3n="g90"]');
+      await clic('#p3Rib [data-p3n="g90"]');
       ok(Math.abs(((await J("T3.yaw")) % 360) - 270) < 1e-6 || Math.abs((await J("T3.yaw")) + 90) < 1e-6, "girar 90°");
       // Panel de control: con «Elegir» arrastrar no mueve la vista; con «Girar» sí; con «Mano» desplaza
-      await clic('#p3Vista [data-t3="iso"]');
+      await clic('#p3Rib [data-t3="iso"]');
       const arrastrar = async () => {
         const r = await J(
           "(() => { const r = T3.cv.getBoundingClientRect(); return [r.left + r.width * 0.3, r.top + r.height * 0.8]; })()"
@@ -2178,7 +2178,7 @@ export default ({
       await clic('#p3Vista [data-p3n="girar"]');
       // Enfocar un ambiente: se acerca a él; Encuadrar vuelve a todo
       const sala = await J("p3Ambientes().find(a => /Sala 3d/.test(a[1]))[0]");
-      await poner("#p3Vista [data-p3e]", sala);
+      await poner("#p3Rib [data-p3e]", sala);
       ok(
         (await J("T3.zoom")) > 1.2 && (await J("P3_FOCO")) === sala,
         `enfocar la sala acerca la vista (zoom ${(await J("T3.zoom")).toFixed(2)})`
@@ -2193,9 +2193,9 @@ export default ({
       await clic('#p3Vista [data-p3n="sola"]');
       ok(!(await J("P3_GIRA")), "y se detiene");
       // El plano de arquitectura en el piso
-      await clic("#p3Barra [data-p3c=plano]");
+      await clic("#p3Rib [data-p3c=plano]");
       ok((await J("T3.G.lineas.length")) > 0, "la casilla pone el plano de arquitectura en el piso");
-      await clic("#p3Barra [data-p3c=plano]");
+      await clic("#p3Rib [data-p3c=plano]");
       await clic('#editor [data-ed3d="2d"]');
       ok(
         await J("!P3_ON && $('p3Zona').hidden && !$('p3Vista').querySelector('canvas')"),
@@ -2352,22 +2352,48 @@ export default ({
     })()`);
       await clic('#editor [data-ed3d="3d"]');
       await esperar(300);
+      // La cinta del 3D reemplaza a la del editor; sus pestañas; pantalla amplia sin los paneles de los costados
+      const vis = sel => "[...document.querySelectorAll('" + sel + "')].filter(x => x.offsetParent !== null).length";
+      const c1 = await J(
+        `({ ed: ${vis("#editor [data-tab-e]")}, t3: ${vis("#editor [data-tab-3]")}, rib: ${vis("#p3Rib [data-rib-3]")}, iso: !!document.querySelector('#p3Rib [data-t3=iso]').offsetParent })`
+      );
+      ok(
+        c1.ed === 0 && c1.t3 === 4 && c1.rib === 1 && c1.iso,
+        `en 3D, la cinta del 3D con 4 pestañas en lugar de la del editor (${JSON.stringify(c1)})`
+      );
+      await clic('#editor [data-tab-3="luz"]');
+      ok(
+        await J(
+          "!!document.querySelector('#p3Rib [data-p3luz=noche]').offsetParent && !document.querySelector('#p3Rib [data-t3=iso]').offsetParent"
+        ),
+        "la pestaña Luz muestra sus botones"
+      );
+      await clic("#p3Rib [data-p3amplia]");
+      await esperar(200);
+      ok(
+        await J(
+          "$('editor').classList.contains('p3-amplia') && !$('plLado').offsetParent && !$('edProp').offsetParent"
+        ),
+        "pantalla amplia: sin los paneles de los costados"
+      );
+      await clic("#p3Rib [data-p3amplia]");
+      ok(await J("!$('editor').classList.contains('p3-amplia')"), "y vuelve a mostrarlos");
       // Columna de referencia: a la vista y se oculta con su casilla
       ok(
         await J(
-          "T3.G.ref && !!document.querySelector('#p3Barra [data-p3c=col]') && /línea naranja/.test($('p3Nota').textContent)"
+          "T3.G.ref && !!document.querySelector('#p3Rib [data-p3c=col]') && /línea naranja/.test($('p3Nota').textContent)"
         ),
         "con los puntos base, la columna de referencia y su casilla"
       );
-      await clic("#p3Barra [data-p3c=col]");
+      await clic("#p3Rib [data-p3c=col]");
       ok(
         await J("!P3.col && !/línea naranja/.test($('p3Nota').textContent)"),
         "la casilla oculta la columna de referencia (sin borrarla)"
       );
-      await clic("#p3Barra [data-p3c=col]");
+      await clic("#p3Rib [data-p3c=col]");
       // Mapa de iluminancia: la media de cada ambiente es la del cálculo de iluminación
-      await poner("#p3Barra [data-p3s=sel]", await J("T3.G.pisos[0].k"));
-      await poner("#p3Barra [data-p3s=luz]", "lux");
+      await poner("#p3Rib [data-p3s=sel]", await J("T3.G.pisos[0].k"));
+      await clic('#p3Rib [data-p3luz="lux"]');
       const L = await J(`(() => {
       const IL = lumCalc({ f: EPL.f, plantas: EPL.plantas, dis: dsD() }, ctx(estado()), lumPar(PROY)),
         r = IL.areas.find(a => a.id === ${JSON.stringify(id)}),
@@ -2390,13 +2416,13 @@ export default ({
         `leyenda en lux y rótulo con la iluminancia (${L.rot})`
       );
       // Noche: la escena se apaga
-      await poner("#p3Barra [data-p3s=luz]", "noche");
+      await clic('#p3Rib [data-p3luz="noche"]');
       ok(
         await J("T3.noche === 1 && !document.querySelector('#p3Vista .p3-ley')"),
         "noche: la escena se apaga (sin leyenda)"
       );
       // Un ambiente sin luminarias queda a oscuras y, si pide luz, en rojo
-      await poner("#p3Barra [data-p3s=sel]", "todo");
+      await poner("#p3Rib [data-p3s=sel]", "todo");
       const os = await J(
         "(() => { const r = T3.G.rotulos.find(q => q.t === 'Estudio luz'), l = T3.G.luz[r.id]; return { em: l.Em, max: l.max, pide: l.pide, sc: r.sc }; })()"
       );
@@ -2404,11 +2430,15 @@ export default ({
         os.em === 0 && os.max === 0 && os.pide > 0 && os.sc === "bajo",
         `un ambiente sin luminarias, a oscuras y en rojo (${JSON.stringify(os)})`
       );
-      await poner("#p3Barra [data-p3s=luz]", "dia");
+      await clic('#p3Rib [data-p3luz="dia"]');
       ok(await J("T3.noche === 0 && !Object.keys(T3.G.luz).length"), "de día, como siempre");
-      await poner("#p3Barra [data-p3s=luz]", "noche");
+      await clic('#p3Rib [data-p3luz="noche"]');
       await clic('#editor [data-ed3d="2d"]');
       ok(await J("T3.noche === 0"), "al volver al 2D el lienzo común queda de día (para las otras vistas 3D)");
+      ok(
+        await J(`${vis("#editor [data-tab-e]")} === 7 && ${vis("#editor [data-tab-3]")} === 0`),
+        "en 2D vuelve la cinta del editor"
+      );
       await ev("P3.luz = 'dia'; EPL.plantas = []; edHist(-1); 1");
     }
   );

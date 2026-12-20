@@ -41,6 +41,7 @@ function p3Modo(on) {
   }
   P3_ON = !!on;
   p3Zona().hidden = !P3_ON;
+  if (!P3_ON) $("editor").classList.remove("p3-amplia");
   $("editor").classList.toggle("ed-3d", P3_ON);
   document
     .querySelectorAll("[data-ed3d]")
@@ -84,11 +85,10 @@ const P3_ICO = {
   ajustar: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   sola: '<path d="M12 3a9 9 0 1 1-8.3 5.5"/><path d="M3.5 3.5V9H9"/><path d="m10 9 5 3-5 3z"/>'
 };
-// Lugar del lienzo con el panel de control (izquierda) y la barra de vistas (abajo)
+// Lugar del lienzo con el panel de control (izquierda); las vistas están en la cinta del 3D
 function p3HtmlVista() {
   const b = (k, n, t) =>
-      `<button type="button" data-p3n="${k}" title="${t}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${P3_ICO[k]}</svg></button>`,
-    v = (k, n, t) => `<button type="button" data-t3="${k}" title="${t}">${n}</button>`;
+    `<button type="button" data-p3n="${k}" title="${t}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${P3_ICO[k]}</svg></button>`;
   return (
     `<div class="pt-3d"><div class="pt-3l"></div>` +
     `<div class="pl-nav p3-nav" role="toolbar" aria-label="Control de la vista 3D">` +
@@ -99,26 +99,21 @@ function p3HtmlVista() {
     b("men", "Alejar", "Alejar (también: rueda del mouse)") +
     b("ajustar", "Encuadrar", "Encuadrar todo el edificio") +
     b("sola", "Girar sola", "Girar sola: el edificio da vueltas despacio (para presentar)") +
-    `</div><div class="pt-3b" role="toolbar" aria-label="Vistas">` +
-    v("iso", "Isométrica", "Desde una esquina, de arriba") +
-    `<button type="button" data-p3n="g90" title="Gira la vista 90° alrededor del edificio">Girar 90°</button><i></i>` +
-    v("sup", "Arriba", "Desde arriba, como el plano") +
-    v("fre", "Frente", "Desde el frente (abajo del plano)") +
-    v("atr", "Atrás", "Desde atrás (arriba del plano)") +
-    v("izq", "Izquierda", "Desde la izquierda") +
-    v("der", "Derecha", "Desde la derecha") +
-    `<i></i><label class="p3-sel">Enfocar<select data-p3e></select></label>` +
-    `<i></i><label><input type="checkbox" data-t3c="cotas"${T3.cotas ? " checked" : ""}>Nombres</label></div></div>`
+    `</div></div>`
   );
 }
 // Marca la herramienta y lo que está encendido en el panel
 function p3Panel() {
-  const z = $("p3Vista");
+  const z = $("p3Vista"),
+    ed = $("editor");
   z.dataset.herr = P3_HERR;
-  z.querySelectorAll("[data-p3n]").forEach(b =>
-    b.classList.toggle("on", b.dataset.p3n === P3_HERR || (b.dataset.p3n === "sola" && !!P3_GIRA))
-  );
-  const s = z.querySelector("[data-p3e]");
+  // El panel de la vista y la cinta del 3D
+  ed.querySelectorAll("[data-p3n]").forEach(b => {
+    const on = b.dataset.p3n === P3_HERR || (b.dataset.p3n === "sola" && !!P3_GIRA);
+    b.classList.toggle("on", on);
+    if (b.closest("#p3Rib")) b.setAttribute("aria-pressed", String(on));
+  });
+  const s = ed.querySelector("#p3Rib [data-p3e]");
   if (s && P3_G)
     s.innerHTML = [["", "Todo el edificio"], ...p3Ambientes()]
       .map(([k, n]) => `<option value="${esc(k)}"${k === P3_FOCO ? " selected" : ""}>${esc(n)}</option>`)
@@ -176,34 +171,18 @@ function p3Fondo() {
   const abre = p3Abiertas();
   if (P3_G.muros.map(m => (abre(m.n) ? 1 : 0)).join("") !== P3_G.firma) p3Render(true);
 }
-// Arma la barra y monta la escena; conservar: no cambia la cámara (al resaltar o al cambiar el diseño)
+// Arma la cinta y monta la escena; conservar: no cambia la cámara (al resaltar o al cambiar el diseño)
 function p3Render(conservar) {
   if (!P3_ON || !EPL) return;
   const G = (P3_G = p3Modelo()),
-    pisos = [["todo", "Todo el edificio"], ...G.pisos.map(q => [q.k, `Hasta ${q.n.toLowerCase()}`])],
     cirs = p3Circuitos();
   if (P3.res && !cirs.some(([k]) => k === P3.res)) P3.res = "";
-  const op = (L, v) =>
-      L.map(([k, n]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(n)}</option>`).join(""),
-    chk = (k, n, t, dis) =>
-      `<label class="p3-chk" title="${t}"><input type="checkbox" data-p3c="${k}"${P3[k] ? " checked" : ""}${dis ? " disabled" : ""}>${n}</label>`;
-  $("p3Barra").innerHTML =
-    `<label class="p3-sel">Pisos<select data-p3s="sel">${op(pisos, P3.sel)}</select></label>` +
-    `<label class="p3-sel">Paredes<select data-p3s="pared">${op(P3_PAREDES, P3.pared)}</select></label>` +
-    `<label class="p3-sel" title="Noche: cómo iluminan las luminarias; mapa: la iluminancia en el piso de cada ambiente, en lux">Luz<select data-p3s="luz">${op(
-      [
-        ["dia", "Día"],
-        ["noche", "Noche (simulación)"],
-        ["lux", "Mapa de iluminancia"]
-      ],
-      P3.luz
-    )}</select></label>` +
-    `<label class="p3-sel">Resaltar<select data-p3s="res"${cirs.length ? "" : " disabled"}>${op([["", cirs.length ? "Ningún circuito" : "Sin circuitos"], ...cirs], P3.res)}</select></label>` +
-    `<span class="p3-chks">${chk("sal", "Salidas", "Luminarias, interruptores, tomacorrientes, tableros… a su altura de montaje")}${chk("tub", "Tuberías", "Tuberías, bajadas, cajas y montantes, como los mide el cálculo")}${chk("alt", "Alturas", "La altura de montaje de cada salida", !P3.sal)}${chk("plano", "Plano en el piso", "El plano de arquitectura en líneas sobre el piso")}${G.ref ? chk("col", "Columna de referencia", "La línea naranja: el punto base de cada planta, el mismo punto del edificio en todos los pisos (Alinear pisos)") : ""}</span>` +
-    (G.aviso
-      ? `<span class="p3-aviso" role="status">⚠ ${esc(G.aviso)} <button type="button" class="btn sm" data-p3a>Alinear pisos</button></span>`
-      : "") +
-    `<button type="button" class="btn sm sec" data-p3i title="Guarda lo que se ve como imagen PNG, con los nombres">Guardar imagen</button>`;
+  // La cinta del 3D (js/editor/ambientes/planta-3d-cinta.js); arriba de la vista, solo el aviso de los pisos
+  p3Cinta(G, cirs);
+  $("p3Barra").hidden = !G.aviso;
+  $("p3Barra").innerHTML = G.aviso
+    ? `<span class="p3-aviso" role="status">⚠ ${esc(G.aviso)} <button type="button" class="btn sm" data-p3a>Alinear pisos</button></span>`
+    : "";
   if (!conservar || !$("p3Vista").querySelector(".p3-nav")) $("p3Vista").innerHTML = p3HtmlVista();
   $("p3Nota").textContent =
     `Panel de la izquierda: elegir, girar o mano al arrastrar; rueda para acercar; clic en un elemento para ver su ficha. ${G.notas}`;
@@ -360,7 +339,9 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-ed3d], [data-p3-abrir]");
   if (b) p3Modo(b.dataset.ed3d ? b.dataset.ed3d === "3d" : !P3_ON);
 });
-p3Zona().addEventListener("change", e => {
+// Los controles están en la cinta del 3D (js/editor/ambientes/planta-3d-cinta.js) y en la vista
+$("editor").addEventListener("change", e => {
+  if (!P3_ON || !e.target.closest("#p3Rib, #p3Zona")) return;
   if (e.target.matches("[data-p3e]")) return p3Enfocar(e.target.value);
   const s = e.target.dataset.p3s,
     c = e.target.dataset.p3c;
@@ -371,10 +352,22 @@ p3Zona().addEventListener("change", e => {
   if (s === "sel") T3.vista = "iso";
   p3Render(s !== "sel");
 });
-p3Zona().addEventListener("click", e => {
+$("editor").addEventListener("click", e => {
+  if (!P3_ON || !e.target.closest("#p3Rib, #p3Zona")) return;
   const f = e.target.closest("[data-p3f]"),
-    n = e.target.closest("[data-p3n]");
+    n = e.target.closest("[data-p3n]"),
+    lz = e.target.closest("[data-p3luz]");
   if (e.target.closest("[data-p3i]")) return p3Imagen();
+  if (e.target.closest("[data-p3il]")) return ilAbrir();
+  if (lz) {
+    P3.luz = lz.dataset.p3luz;
+    return p3Render(true);
+  }
+  // Pantalla amplia: sin los paneles de los costados (solo en el 3D; no cambia lo guardado de los paneles)
+  if (e.target.closest("[data-p3amplia]")) {
+    $("editor").classList.toggle("p3-amplia");
+    return p3Render(true);
+  }
   if (e.target.closest("[data-p3a]")) return apsAbrir();
   if (e.target.closest("[data-t3]")) {
     // Una vista de abajo: todo el edificio

@@ -185,8 +185,8 @@ await ev("cmCerrar(); edHist(-1); edHist(-1); plVer(-1.6, -1.4, 12.6, 9.6); 1");
 await ev("tuAplicar(tuPropuesta().filter(x => x.si)); edCambio(); p3Modo(true); 1");
 await esperar(1500);
 await foto("g-planta-3d", [
-  ["#p3Barra", 1],
-  ["#p3Vista .pt-3b", 2]
+  ["#p3Rib", 1],
+  ["#p3Vista .p3-nav", 2]
 ]);
 await ev("p3Modo(false); edHist(-1); 1");
 await cinta("insertar");

@@ -36,6 +36,9 @@
   font: 12px var(--f-body);
   color: var(--dl-ink);
 }
+.p3-barra[hidden] {
+  display: none;
+}
 .p3-sel {
   display: inline-flex;
   gap: 6px;
@@ -210,4 +213,28 @@
 }
 .ed-23 + .ed-tg {
   margin-left: 0;
+}
+/* Cinta del 3D (js/editor/ambientes/planta-3d-cinta.js): en 3D reemplaza a la del editor */
+#editor:not(.ed-3d) .p3-tabs,
+#editor:not(.ed-3d) .p3-rib,
+.ed-3d .ed-tabs [data-tab-e],
+.ed-3d .ed-ribbon [data-rib-e] {
+  display: none !important;
+}
+.p3-tabs {
+  display: contents;
+}
+.p3-rib .rb.on,
+.p3-rib .rs.on {
+  background: var(--ws-sel, #dde9f6);
+  box-shadow: inset 0 0 0 1px #c77d2e;
+}
+.p3-rib .chk select {
+  max-width: 200px;
+}
+/* Pantalla amplia: sin los paneles de los costados */
+.ed-3d.p3-amplia #plLado,
+.ed-3d.p3-amplia #edProp,
+.ed-3d.p3-amplia .ed-sp {
+  display: none !important;
 }
