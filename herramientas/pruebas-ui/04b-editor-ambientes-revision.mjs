@@ -1939,6 +1939,32 @@ export default ({
     await clic("#p3Vista [data-p3-sal]");
     ok((await J("T3.G.sims.length")) === 0, "la casilla «Salidas» las quita");
     await clic("#p3Vista [data-p3-sal]");
+    // Etapa 3: tuberías como las mide el cálculo (un tablero, una por el techo a la luminaria y otra por el piso)
+    const mt = await J(`(() => {
+      const X = ${OX}, Y = ${OY}, u = 1 / EPL.f;
+      const tb = dsAgregar({ t: "sim", k: "tab", x: X + 0.3 * u, y: Y + 3.7 * u, r: 0, capa: "E-TABLEROS", nom: "TD-3D", nc: 1 }),
+        lz = dsAgregar({ t: "sim", k: "luz", x: X + 1.5 * u, y: Y + 1.5 * u, r: 0, capa: "E-ALUMBRADO", tab: tb.id, cir: "C-1" }),
+        to = dsAgregar({ t: "sim", k: "toma", x: X + 1.8 * u, y: Y + 3.8 * u, r: 0, capa: "E-TOMACORRIENTES", tab: tb.id, cir: "C-1" });
+      dsAgregar({ t: "tub", pts: [X + 0.3 * u, Y + 3.7 * u, X + 0.3 * u, Y + 1.5 * u, X + 1.5 * u, Y + 1.5 * u], c: false, modo: "techo", capa: "E-TUBERIAS-TECHO", c0: tb.id, c1: lz.id, tab: tb.id, cir: "C-1" });
+      dsAgregar({ t: "tub", pts: [X + 0.3 * u, Y + 3.7 * u, X + 1.8 * u, Y + 3.7 * u, X + 1.8 * u, Y + 3.8 * u], c: false, modo: "piso", capa: "E-TUBERIAS-PISO", c0: tb.id, c1: to.id, tab: tb.id, cir: "C-1" });
+      edCambio();
+      p3Render();
+      const R = planoCalc(EPL, ctx(), { al_p: 0, tg_p: 0, tc_p: 0, hEnt: 3.1 }),
+        c = R.tabs.find(x => x.nom === "TD-3D").circs[0],
+        m = T3.G.metros;
+      return { calc: c.Lmet, h: m.h, v: m.v, tubs: T3.G.tubs.length, z: T3.G.tubs.map(q => q.pts.map(p => +p[2].toFixed(3))) };
+    })()`);
+    ok(
+      mt.tubs === 2 && Math.abs(mt.h + mt.v - mt.calc) < 1e-6,
+      `los metros de la vista (${mt.h.toFixed(2)} + ${mt.v.toFixed(2)}) son los del metrado del cálculo (${mt.calc.toFixed(2)})`
+    );
+    ok(
+      mt.z.some(z => z.includes(2.9)) && mt.z.some(z => z.includes(0.02)),
+      `una por el techo (2.90 m) y otra por el piso, con sus bajadas (${JSON.stringify(mt.z)})`
+    );
+    await clic("#p3Vista [data-p3-tub]");
+    ok((await J("T3.G.tubs.length")) === 0, "la casilla «Tuberías» las quita");
+    await clic("#p3Vista [data-p3-tub]");
     const antes2 = await ev("JSON.stringify(dsD().els)");
     // Segundo piso: otra planta a la derecha con su punto base y un ambiente
     await ev(`(() => {
@@ -1970,6 +1996,21 @@ export default ({
       "C:/Users/JORGE/AppData/Local/Temp/claude/f112828a75fdc065/78b2d1e5-57bd-4384-b249-457157db7c0d/scratchpad/p3-dos.png",
       Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).result.data, "base64")
     );
+    // Montante: la subida del 1er piso y la bajada del 2do, en el mismo lugar respecto a su punto base
+    const mon = await J(`(() => {
+      const P = EPL.plantas[0], Q = EPL.plantas[1], u = 1 / EPL.f, dx = ${OX} + 2 * u - P.bx, dy = ${OY} + 2 * u - P.by;
+      const a = dsAgregar({ t: "sim", k: "subida", x: P.bx + dx, y: P.by + dy, r: 0, capa: "E-CANALIZACION" }),
+        b = dsAgregar({ t: "sim", k: "bajada", x: Q.bx + dx, y: Q.by + dy, r: 0, capa: "E-CANALIZACION" });
+      dpEnlazar(a, b);
+      edCambio();
+      p3Render();
+      const m = T3.G.mon[0];
+      return { n: T3.G.mon.length, cajas: T3.G.cajas.length, L: m ? Math.hypot(...t3res(m[1], m[0])) : 0, dxy: m ? Math.hypot(m[1][0] - m[0][0], m[1][1] - m[0][1]) : 1 };
+    })()`);
+    ok(
+      mon.n === 1 && mon.cajas >= 2 && Math.abs(mon.L - 3.1) < 1e-6 && mon.dxy < 1e-6,
+      `el montante sube vertical 3.10 m (entrepiso) del 1er al 2do piso, con sus cajas (${JSON.stringify(mon)})`
+    );
     // Hasta el 1er piso: los de arriba se quitan
     await clic('#p3Lista [data-p3="1"]');
     const g3 = await J(
@@ -1986,7 +2027,9 @@ export default ({
     await tecla("Escape");
     ok(await J("$('p3Dlg').hidden"), "Esc la cierra");
     ok(
-      (await ev("JSON.stringify(dsD().els.filter(e => !(e.ar && e.ar.n === 'Estudio 3d')))")) === antes2,
+      (await ev(
+        "JSON.stringify(dsD().els.filter(e => !(e.ar && e.ar.n === 'Estudio 3d') && !['subida', 'bajada'].includes(e.k)))"
+      )) === antes2,
       "solo muestra: el diseño no cambia"
     );
   });
