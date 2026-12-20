@@ -1,11 +1,14 @@
-/* VENTANA PLANTA EN 3D (editor de diseño · etapa 1 de la vista 3D de la planta)
+/* VENTANA PLANTA EN 3D (editor de diseño · etapas 1 y 2 de la vista 3D de la planta)
    El edificio en tres dimensiones con las áreas marcadas en el editor: cada planta a la altura de su piso (altura de
    entrepiso de Parámetros), alineada por su punto base; el área del piso (o, si no la hay, los ambientes) es la losa, y
    cada ambiente lleva su piso de color y sus paredes transparentes hasta la altura del techo, con su nombre y sus m².
-   Se ve todo el edificio o hasta un piso (los de arriba se quitan para ver adentro). Usa el visor de
+   Las salidas (luminarias, interruptores, tomacorrientes, tableros…) van a su altura de montaje, la misma del cálculo
+   (p3Altura). Se ve todo el edificio o hasta un piso (los de arriba se quitan para ver adentro). Usa el visor de
    js/ventanas/visor-3d.js. Solo muestra: no cambia el diseño ni el cálculo. */
 let P3_SEL = "todo",
-  P3_PLANO = true;
+  P3_PLANO = true,
+  P3_SAL = true,
+  P3_ALT = false;
 const P3_VW = ventanaMovil(document.querySelector("#p3Dlg .vw"), "jmg-electric-planta-3d", {
   w: 1180,
   h: 740,
@@ -29,6 +32,28 @@ const p3Num = (id, d) => {
   const v = parseFloat(($(id) || {}).value);
   return v > 0 ? v : d;
 };
+/* Alturas de montaje como en el cálculo desde el plano (js/calculo/calculo-plano.js): la propia del elemento o la
+   de Parámetros › Alturas; los tomacorrientes de un circuito de cocina, a la de cocina. null: sigue a su tubería */
+function p3Alturas() {
+  const c = ctx(),
+    A = c.alt,
+    tc = new Set();
+  try {
+    const R = planoCalc(EPL, c, { al_p: 0, tg_p: 0, tc_p: 0, hEnt: p3Num("hEnt", 3.1) });
+    (R ? R.tabs : []).forEach(tb => tb.circs.forEach(q => q.tipo === "tc" && q.sal.forEach(s => tc.add(s.id))));
+  } catch (e) {
+    // Sin cálculo, los tomacorrientes van a la altura general
+  }
+  return el => {
+    if (Number.isFinite(el.h)) return el.h;
+    const a = plArt(el.k)[1];
+    if (a === null) return null;
+    if (a === "T") return A.techo;
+    if (typeof a === "number") return a;
+    if (a === "toma" && tc.has(el.id)) return A.tomaC;
+    return A[a] ?? 0;
+  };
+}
 /* Pisos del edificio: [{ k, n, z, plantas: [{ i, bx, by }] }], de abajo hacia arriba. Sin plantas encuadradas, uno
    solo con todo el diseño */
 function p3Pisos(A, hEnt) {
@@ -66,7 +91,9 @@ function p3Modelo() {
     hasta = pisos.findIndex(q => q.k === P3_SEL),
     vis = hasta < 0 ? pisos : pisos.slice(0, hasta + 1),
     top = vis[vis.length - 1],
-    G = { losas: [], amb: [], lineas: [], rotulos: [], cotas: [], marcas: [], textos: [], pisos },
+    G = { losas: [], amb: [], lineas: [], sims: [], rotulos: [], cotas: [], marcas: [], textos: [], pisos },
+    alt = P3_SAL ? p3Alturas() : null,
+    sims = P3_SAL ? dsD().els.filter(s => s.t === "sim" && DS_CAT[s.k] && !PL_PASO.has(s.k) && !DP_MON.has(s.k)) : [],
     lim = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity, zt: -Infinity };
   vis.forEach(q => {
     q.plantas.forEach(({ i, bx, by }) => {
@@ -126,6 +153,23 @@ function p3Modelo() {
             );
           }
         });
+      // Salidas a su altura de montaje (lo que va al techo, bajo el techo)
+      sims.forEach(s => {
+        if (i >= 0 && dpPlantaEl(s) !== i) return;
+        const h = alt(s);
+        if (h === null || !Number.isFinite(h)) return;
+        const techo = h >= hT - 0.01,
+          x = (s.x - bx) * f,
+          y = (s.y - by) * f;
+        G.sims.push({
+          p: [x, y, q.z + Math.min(h, hT)],
+          hr: Math.min(h, hT),
+          techo,
+          luz: techo && plArt(s.k)[0] === "al",
+          col: (DS_SIS[DS_CAT[s.k].s] || DS_SIS.can).col
+        });
+        if (P3_ALT && q === top) G.rotulos.push({ t: `${fmt(h, 2)} m`, p: [x, y, q.z + Math.min(h, hT)], c: "no" });
+      });
       mias.forEach(a =>
         P(a).forEach(([x, y]) => {
           lim.x0 = Math.min(lim.x0, x);
@@ -139,7 +183,8 @@ function p3Modelo() {
     lim.zt = Math.max(lim.zt, q.z + hT);
   });
   G.lim = Number.isFinite(lim.x0) ? lim : { x0: 0, x1: 1, y0: 0, y1: 1, z: 0, zt: 1 };
-  G.notas = `Altura de entrepiso ${fmt(hEnt, 2)} m y del techo ${fmt(hT, 2)} m (Parámetros › Alturas). Paredes en el contorno de cada ambiente marcado; las losas, en el área del piso.`;
+  const nS = G.sims.length;
+  G.notas = `${P3_SAL ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}Altura de entrepiso ${fmt(hEnt, 2)} m y del techo ${fmt(hT, 2)} m (Parámetros › Alturas). Paredes en el contorno de cada ambiente marcado; las losas, en el área del piso.`;
   return G;
 }
 // Escena: losas de concreto, pisos de color, paredes transparentes y sus aristas
@@ -183,6 +228,24 @@ function p3Escena(G) {
       if (l > 0 && g / l > 0.26) arista([...a, z + 0.012], [...a, z + hh]);
     });
   });
+  // Salidas: luminaria de techo, un disco con su difusor; lo demás, una caja en el color de su sistema
+  const BLANCO = t3rgb("#fff8e1");
+  G.sims.forEach(({ p: [x, y, z], hr, techo, luz, col }) => {
+    const c = t3rgb(col);
+    if (techo) {
+      op.cil([x, y, z], [x, y, z - 0.03], 0.14, 0.14, c, T3_MAT.plastico, 24);
+      if (luz) op.cil([x, y, z - 0.03], [x, y, z - 0.04], 0.11, 0.11, BLANCO, T3_MAT.plastico, 24);
+      return;
+    }
+    // Lo que va al ras del piso, sobre el piso
+    const zc = z + Math.max(0, 0.08 - hr);
+    op.caja(
+      { x0: x - 0.06, x1: x + 0.06, y0: y - 0.06, y1: y + 0.06, z0: zc + 0.08, z1: zc - 0.08 },
+      c,
+      T3_MAT.plastico,
+      0.012
+    );
+  });
   const L = G.lineas;
   for (let j = 0; j + 5 < L.length; j += 6) arista(L.slice(j, j + 3), L.slice(j + 3, j + 6));
   return fin();
@@ -221,7 +284,7 @@ function p3Render() {
       `<button type="button" role="option" data-p3="${esc(c)}" aria-selected="${c === P3_SEL}"${c === P3_SEL ? ' class="on"' : ""}><b>${esc(n)}</b><small>${esc(d)}</small></button>`
   ).join("");
   $("p3Vista").innerHTML =
-    `<div class="e3-cab"><h3>${esc(P3_SEL === "todo" ? nom : `Hasta ${nom.toLowerCase()}`)}</h3><label class="p3-chk"><input type="checkbox" data-p3-plano${P3_PLANO ? " checked" : ""}>Plano de arquitectura en el piso</label></div>${t3Html([["cotas", "Nombres y áreas"]])}<p class="pt-d">Arrastre para girar, rueda para acercar, botón derecho para desplazar y doble clic para volver. ${esc(G.notas)}</p>`;
+    `<div class="e3-cab"><h3>${esc(P3_SEL === "todo" ? nom : `Hasta ${nom.toLowerCase()}`)}</h3><span class="p3-chks"><label class="p3-chk"><input type="checkbox" data-p3-sal${P3_SAL ? " checked" : ""}>Salidas</label><label class="p3-chk"><input type="checkbox" data-p3-alt${P3_ALT ? " checked" : ""}${P3_SAL ? "" : " disabled"}>Alturas</label><label class="p3-chk"><input type="checkbox" data-p3-plano${P3_PLANO ? " checked" : ""}>Plano de arquitectura en el piso</label></span></div>${t3Html([["cotas", "Nombres y áreas"]])}<p class="pt-d">Arrastre para girar, rueda para acercar, botón derecho para desplazar y doble clic para volver. ${esc(G.notas)}</p>`;
   t3Montar(document.querySelector("#p3Vista .pt-3l"), G, p3Escena, `planta, ${nom}`, p3Render);
 }
 $("p3Dlg").addEventListener("click", e => {
@@ -237,8 +300,11 @@ $("p3Dlg").addEventListener("click", e => {
   }
 });
 $("p3Dlg").addEventListener("change", e => {
-  if (!e.target.matches("[data-p3-plano]")) return;
-  P3_PLANO = e.target.checked;
+  const d = e.target.dataset || {};
+  if ("p3Plano" in d) P3_PLANO = e.target.checked;
+  else if ("p3Sal" in d) P3_SAL = e.target.checked;
+  else if ("p3Alt" in d) P3_ALT = e.target.checked;
+  else return;
   p3Render();
 });
 $("p3Lista").addEventListener("keydown", e => {

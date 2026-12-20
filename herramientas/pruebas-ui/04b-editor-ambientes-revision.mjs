@@ -1900,7 +1900,6 @@ export default ({
       edCambio();
       return 1;
     })()`);
-    const antes = await ev("JSON.stringify(dsD().els)");
     await ev("planta3D(); 1");
     await esperar(300);
     const g1 = await J(
@@ -1911,6 +1910,36 @@ export default ({
       `se abre con los 2 ambientes, su losa, su nombre y el plano en el piso (${JSON.stringify(g1)})`
     );
     ok(Math.abs(g1.h - 2.9) < 1e-9, "paredes a la altura del techo de Parámetros (2.90 m)");
+    // Etapa 2: salidas a su altura de montaje, la del cálculo
+    const hs = await J(`(() => {
+      const X = ${OX}, Y = ${OY}, u = 1 / EPL.f, c = ctx().alt;
+      dsAgregar({ t: "sim", k: "luz", x: X + 1 * u, y: Y + 1 * u, r: 0, capa: "E-ALUMBRADO" });
+      dsAgregar({ t: "sim", k: "int", x: X + 0.2 * u, y: Y + 0.2 * u, r: 0, capa: "E-ALUMBRADO" });
+      dsAgregar({ t: "sim", k: "toma", x: X + 3.8 * u, y: Y + 0.2 * u, r: 0, capa: "E-TOMACORRIENTES" });
+      dsAgregar({ t: "sim", k: "toma", x: X + 1 * u, y: Y + 3.8 * u, r: 0, capa: "E-TOMACORRIENTES", h: 1.5 });
+      edCambio();
+      p3Render();
+      const z = T3.G.sims.map(s => s.p[2]).sort((a, b) => a - b);
+      return { z, c: [c.toma, c.int, c.techo], n: T3.G.sims.length };
+    })()`);
+    ok(
+      hs.n === 4 &&
+        Math.abs(hs.z[0] - hs.c[0]) < 1e-9 &&
+        Math.abs(hs.z[1] - hs.c[1]) < 1e-9 &&
+        Math.abs(hs.z[2] - 1.5) < 1e-9 &&
+        Math.abs(hs.z[3] - hs.c[2]) < 1e-9,
+      `salidas a su altura: tomacorriente, interruptor, la altura propia (1.50 m) y la luminaria en el techo (${JSON.stringify(hs)})`
+    );
+    await clic("#p3Vista [data-p3-alt]");
+    ok(
+      (await J("T3.G.rotulos.filter(r => r.c === 'no' && / m$/.test(r.t)).length")) === 4,
+      "la casilla «Alturas» rotula la altura de cada salida"
+    );
+    await clic("#p3Vista [data-p3-alt]");
+    await clic("#p3Vista [data-p3-sal]");
+    ok((await J("T3.G.sims.length")) === 0, "la casilla «Salidas» las quita");
+    await clic("#p3Vista [data-p3-sal]");
+    const antes2 = await ev("JSON.stringify(dsD().els)");
     // Segundo piso: otra planta a la derecha con su punto base y un ambiente
     await ev(`(() => {
       const P = EPL.plantas[0], u = 1 / EPL.f, w = P.x1 - P.x0, X = P.x0 + w + 5 * u, dx = ${OX} - P.x0;
@@ -1957,7 +1986,7 @@ export default ({
     await tecla("Escape");
     ok(await J("$('p3Dlg').hidden"), "Esc la cierra");
     ok(
-      (await ev("JSON.stringify(dsD().els.filter(e => !(e.ar && e.ar.n === 'Estudio 3d')))")) === antes,
+      (await ev("JSON.stringify(dsD().els.filter(e => !(e.ar && e.ar.n === 'Estudio 3d')))")) === antes2,
       "solo muestra: el diseño no cambia"
     );
   });

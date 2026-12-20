@@ -386,7 +386,7 @@ function t3Rotulos(K, w, h) {
     (T3.G.rotulos || []).forEach(r => {
       const [x, y] = A(r.p);
       if (x < 0 || y < 0 || x > w || y > h) return;
-      txt(x, y, r.t, "ra");
+      txt(x, y - (r.c ? 11 : 0), r.t, r.c || "ra");
       if (r.s) txt(x, y + 13, r.s, "no");
     });
     if (sale) {
