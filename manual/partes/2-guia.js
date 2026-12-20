@@ -53,11 +53,11 @@ B+=paso("Abrir el plano de arquitectura",{
 B+=paso("Conocer la pantalla",{
  txt:`<p>Antes de dibujar, ubique estas seis zonas:</p>`+tbl(["N.°","Zona","Para qué sirve"],[
   ["1","Cinta de herramientas","Los botones, ordenados en pestañas: Inicio, Insertar, Dibujo, Medir, Vista, Láminas y Revisión."],
-  ["2","Panel Proyecto","El resultado del cálculo, la cuenta de lo dibujado y las plantas."],
+  ["2","Panel Proyecto","Los <b>Pasos del diseño</b> (qué falta y dónde, con el cálculo en el último paso), la cuenta de lo dibujado y las plantas."],
   ["3","Plano","Donde se dibuja."],
   ["4","Propiedades","Los datos de lo que eligió con un clic. Aquí se cambian."],
   ["5","Volver al proyecto","Cierra el editor. Lo dibujado queda guardado."],
-  ["6","Avance","«Diseño 3/7» quiere decir que ya hizo 3 de los 7 pasos."]]),
+  ["6","Avance","«Diseño 3/8» quiere decir que ya hizo 3 de los 8 pasos. Un clic abre el panel Pasos del diseño."]]),
  fig:["g-editor","Las seis zonas del editor de diseño."]});
 
 B+=paso("Comprobar la escala",{
@@ -89,7 +89,7 @@ B+=paso("Poner el tablero y definir sus circuitos",{
 B+=paso("Colocar los focos, interruptores y tomacorrientes",{
  haga:["En la pestaña <b>Insertar</b>, pulse <b>Salida en techo</b> (2) y haga clic en el centro de cada ambiente.","Pulse <b>Unipolar</b> (3) y ponga un interruptor junto a cada puerta, del lado de la manija.","Pulse <b>Con tierra</b> (4) y ponga los tomacorrientes en los muros. En el baño y la lavandería, use <b>A prueba de agua</b>.","Ponga la <b>Terma</b>, el <b>Medidor</b> en la fachada y el <b>Pozo a tierra</b> en el jardín o patio (5)."],
  vera:"Los símbolos de la Norma DGE sobre el plano. Los de pared se pegan solos al muro.",
- txt2:`<p><b>Atajo:</b> con los ambientes marcados, <b>Insertar › Colocar luminarias</b> pone en cada ambiente las luminarias que pide el cálculo de iluminación, en una matriz pareja, y <b>Insertar › Colocar tomacorrientes</b> pone los que pide el CNE-Utilización en cada ambiente de la vivienda. Los dos muestran antes dónde quedarían y se deshacen con Ctrl + Z (ver ${refCap("Iluminación y diseño automático")}). En esta guía se colocan a mano para aprender cómo funciona cada símbolo.</p>`,
+ txt2:`<p><b>Atajo:</b> con los ambientes marcados, <b>Insertar › Colocar luminarias</b> pone en cada ambiente las luminarias que pide el cálculo de iluminación, en una matriz pareja, y <b>Insertar › Colocar tomacorrientes</b> pone los que pide el CNE-Utilización en cada ambiente de la vivienda; <b>Colocar interruptores</b> pone uno junto a cada puerta con su letra de encendido. Todos muestran antes dónde quedarían y se deshacen con Ctrl + Z (ver ${refCap("Iluminación y diseño automático")}). En esta guía se colocan a mano para aprender cómo funciona cada símbolo.</p>`,
  no:"¿Quedó al revés? Con el símbolo elegido, la tecla <span class=\"k\">R</span> lo gira. <span class=\"k\">Esc</span> sale de la herramienta. En <b>Biblioteca de símbolos</b> (1) están todos.",
  fig:["g-insertar","Los artefactos ya colocados."]});
 
@@ -97,11 +97,11 @@ B+=paso("Unir todo con tuberías",{
  txt:`<p>Cada circuito es una cadena: sale del tablero, llega a la salida más cercana, de ahí a la siguiente y así hasta la última.</p>`,
  haga:["Pulse <b>Dibujo › En techo o pared</b> (1) para el alumbrado, o <b>En piso</b> (2) para los tomacorrientes.","Haga clic en la salida <b>C-1</b> del tablero y luego en el primer foco.","Siga: clic en ese foco y clic en el siguiente, hasta el último del circuito.","Una cada interruptor con su foco.","Repita con los demás circuitos.","Una el <b>medidor</b> con el tablero (es el alimentador) y el <b>pozo a tierra</b> con el tablero."],
  vera:"Lo que conecta toma el circuito del tablero sin escribirlo. El panel izquierdo dice «Todas las tuberías y artefactos están conectados».",
- no:"Si dice «Sin conectar», pulse <b>Elegirlos</b>: la plataforma señala los que faltan. ¿Prefiere que lo haga sola? Elija varias salidas y pulse <b>Ruta automática</b> (3). Con (4) se escriben los circuitos en las tuberías; con (5) se ocultan las áreas para ver mejor.",
+ no:"Si dice «Sin conectar», pulse <b>Elegirlos</b>: la plataforma señala los que faltan. ¿Prefiere que lo haga sola? Elija varias salidas y pulse <b>Ruta automática</b> (3), o use <b>Insertar › Asignar circuitos</b> y luego <b>Trazar tuberías</b> para todo el plano. Con (4) se escriben los circuitos en las tuberías; con (5) se ocultan las áreas para ver mejor.",
  fig:["g-tuberias","El diseño completo: tuberías de techo (línea continua) y de piso (a trazos)."]});
 
 B+=paso("Decir qué interruptor prende qué foco",{
- haga:["Elija un interruptor. En <b>Propiedades › Encendido</b> escriba una letra: <b>a</b>.","Elija los focos que prende (Ctrl + clic en cada uno) y escríbales la misma letra.","Siga con <b>b</b>, <b>c</b>, <b>d</b>… Una letra por interruptor.","Interruptor doble: escriba sus dos letras, <b>a,b</b>."],
+ haga:["Elija un interruptor. En <b>Propiedades › Encendido</b> escriba una letra: <b>a</b>.","Elija los focos que prende (Ctrl + clic en cada uno) y escríbales la misma letra.","Siga con <b>b</b>, <b>c</b>, <b>d</b>… Una letra por interruptor.","Interruptor doble: escriba sus dos letras, <b>a,b</b>.","Para encender desde dos lugares, elija los dos interruptores y sus focos › clic derecho › <b>Crear conmutación con lo elegido</b>."],
  vera:"La letra aparece junto a cada símbolo. Los cables de cada tubería se cuentan solos.",
  fig:["g-varias","Cuatro focos elegidos (1): lo que cambie en Propiedades (2) se aplica a los cuatro."]});
 
@@ -162,13 +162,19 @@ B+=sub("Dibujo y presentación");
 B+=tbl(["Quiero…","Camino"],[
  ["Poner las luminarias que pide la norma","<b>Insertar › Colocar luminarias</b>: elija los ambientes, pulse <b>Ver en el plano</b> y luego <b>Colocar</b>."],
  ["Poner los tomacorrientes que pide el CNE","<b>Insertar › Colocar tomacorrientes</b>: igual que las luminarias. Revise después la cocina y el baño."],
+ ["Acomodar las luminarias de un ambiente a mi gusto","Clic derecho en el ambiente › <b>Ajustar distribución de luminarias…</b> Elija la forma (matriz, fila, centro, central + perimetral, paredes o gradas) y pulse <b>Aplicar</b>."],
+ ["Poner los interruptores, los circuitos y las tuberías","<b>Insertar › Colocar interruptores</b>, luego <b>Asignar circuitos</b> y luego <b>Trazar tuberías</b>, en ese orden. En una laptop están en <b>Insertar › Colocar ▾</b>."],
+ ["Encender un foco desde dos lugares","Elija los dos interruptores y sus focos › clic derecho › <b>Crear conmutación con lo elegido</b>. Se revisan en <b>Insertar › Conmutaciones</b>."],
+ ["Marcar el área techada del piso","<b>Dibujo › Área del piso</b> (AF) y un clic dentro del edificio; si no la detecta, <b>Piso por puntos</b> (AFP)."],
+ ["Saber qué me falta del diseño","El panel <b>Pasos del diseño</b> (a la izquierda): el primer paso abierto dice qué falta y dónde."],
+ ["Trabajar con un plano que solo está en PDF","<b>Abrir plano</b> y elija el PDF. Compruebe la escala; para devolverlo en DXF, <b>Inicio › Descargar DXF</b>."],
  ["Cambiar el orden de los circuitos","Doble clic en el tablero › flechas ▲ ▼. Todo lo conectado se renumera solo."],
  ["Dar un color a cada circuito","<b>Inicio › Capas › Colores de circuitos</b>."],
  ["Que se vea bien en el fondo negro de AutoCAD","En Colores de circuitos › <b>Aplicar colores… › Vivos</b>."],
  ["Esconder los muebles del arquitecto","<b>Inicio › Capas</b> y apague su capa, o clic derecho en el mueble › <b>Ocultar la capa</b>."],
  ["Quitar del todo una capa de arquitectura","<b>Inicio › Capas</b>, elíjala y pulse <b>Eliminar</b>. Se recupera con <b>Restaurar eliminadas</b>."],
  ["Ver el diseño sin las áreas","<b>Dibujo</b> › desmarque <b>Mostrar las áreas</b>. El cálculo no cambia."],
- ["Quitar números que estorban","<b>Dibujo › Longitudes › No mostrar</b>, o clic derecho en una tubería › <b>Ocultar sus etiquetas</b>."],
+ ["Quitar números que estorban","<b>Dibujo › Longitud › No mostrar</b>, o clic derecho en una tubería › <b>Ocultar sus etiquetas</b>."],
  ["Una lámina con todos los pisos","<b>Láminas › Láminas</b> › Qué va en la lámina › <b>Todo el diseño eléctrico</b>."],
  ["Una lámina por piso","<b>Láminas › Una por planta</b>."],
  ["Cambiar el plano del arquitecto por uno nuevo","<b>Inicio › Actualizar arquitectura</b>. El diseño no se pierde."]]);

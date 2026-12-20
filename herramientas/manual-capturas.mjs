@@ -146,6 +146,41 @@ await ev(`(() => {
   edCambio(); plVer(-1.6, -1.4, 12.6, 9.6);
   return 1;
 })()`);
+// Ajustar distribución de la sala y una conmutación en el pasadizo (se cierran o se deshacen para las demás fotos)
+await ev(`(() => {
+  const a = ilCalc().areas.find(x => x.ids.includes(A.l[0].id));
+  if (!a) throw new Error("La sala no tiene su área");
+  adAbrir(a.id);
+  document.querySelector('#adC [data-ad-f="cp"]').click();
+  return 1;
+})()`);
+await esperar(500);
+await foto("g-ajustar", [
+  ["#adC .ad-formas", 1],
+  ["#adC [data-ad-v=lt2]", 2],
+  ["#adRes", 3],
+  ['#adDlg [data-ad="aplicar"]', 4]
+]);
+await ev("adCerrar(false); 1");
+await ev(`(() => {
+  const x = dsAgregar({ t: "sim", k: "int", x: 11.2, y: 4.4, r: 90, capa: "E-ALUMBRADO", cir: "C-2", tab: TB });
+  edCambio();
+  DS_SEL.clear();
+  [A.ig.id, x.id, A.pa.id].forEach(i => DS_SEL.add(i));
+  cmAbrir();
+  cmAsignar(null);
+  DS_SEL.clear();
+  plVer(5.2, 2.6, 13.5, 6.8);
+  cmRender();
+  return 1;
+})()`);
+await esperar(500);
+await foto("g-conmutaciones", [
+  ['#cmDlg [data-cm="crear"]', 1],
+  ["#cnC .cm-g", 2],
+  ["#cnC .cm-g select", 3]
+]);
+await ev("cmCerrar(); edHist(-1); edHist(-1); plVer(-1.6, -1.4, 12.6, 9.6); 1");
 await cinta("insertar");
 await foto("g-insertar", [
   ['#editor [data-pl="biblio"]', 1],
@@ -291,8 +326,11 @@ await foto("g-lamina", [
 ]);
 await ev("(() => { const d = dsD(), e = d.etq; d.etq = 'no'; window.OG_SVG = laSvg().svg; d.etq = e; })(); 1");
 await ev("lamCerrar(); 1");
-await cinta("revision");
-await foto("g-avance", [["#editor [data-rib-e='revision']", 1]]);
+await foto("g-avance", [
+  ["#cdPasos .pd-paso", 1],
+  ["#cdPasos .pd-falta", 2],
+  ["#cdPasos .pd-acc", 3]
+]);
 await ev("edGuardarYa(); document.querySelector('[data-ed=aceptar]').click(); 1");
 await esperar(900);
 await ev(
