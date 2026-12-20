@@ -132,6 +132,7 @@ function excelIluminacion(X) {
   const t0 = t,
     EST = {
       sinLum: "REVISAR: sin luminarias",
+      libre: "NO TECHADA: sin luminarias (criterio)",
       sinAmb: "OBSERVACIÓN: sin tipo de ambiente",
       sinLux: "OBSERVACIÓN: sin iluminancia"
     },

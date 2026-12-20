@@ -9,7 +9,14 @@ function exIluminacion(r, H) {
   if (!IL) return null;
   const { tbl, kv, mi, sb, fr, mx, n1, nEc } = H,
     P = IL.par,
-    EST = { ok: "Cumple", bajo: "Bajo lo pedido", sinLum: "Sin luminarias", sinAmb: "Sin tipo", sinLux: "Sin valor" },
+    EST = {
+      ok: "Cumple",
+      bajo: "Bajo lo pedido",
+      sinLum: "Sin luminarias",
+      libre: "No techada, sin luminarias (criterio)",
+      sinAmb: "Sin tipo",
+      sinLux: "Sin valor"
+    },
     A = [...IL.areas].sort((a, b) => a.ip - b.ip || a.nom.localeCompare(b.nom));
   let ec = nEc;
   const eq = () => `<em class="ex-eq">(${n1}.${++ec})</em>`;

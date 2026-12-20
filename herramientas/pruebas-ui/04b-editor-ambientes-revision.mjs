@@ -509,6 +509,8 @@ export default ({
       D.lums = [{ id: "L1", n: "Panel LED", w: 40, lm: 4000 }, { id: "L2", n: "Dicroico", w: 7, lm: 500 }];
       const ar = dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 6 * u, Y, X + 6 * u, Y + 4 * u, X, Y + 4 * u], ar: { tp: "tech", n: "Oficina ajuste", amb: "ofi2" } });
       const lu = dsAgregar({ t: "sim", k: "luz", x: X + 3 * u, y: Y + 2 * u, r: 0, capa: "E-ALUMBRADO", lt: "L1", cir: "C-1", tab: "T9", enc: "a" });
+      // Un jardín no techado sin luminarias
+      dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y + 5 * u, X + 4 * u, Y + 5 * u, X + 4 * u, Y + 7 * u, X, Y + 7 * u], ar: { tp: "libre", n: "Jardín ajuste", amb: "patio" } });
       edCambio();
       return { id: ar.id, lu: lu.id, I: JSON.stringify(ar.id), LU: JSON.stringify(lu.id), u, X, Y };
     })()`);
@@ -531,6 +533,18 @@ export default ({
       (await J(`adAmbDe([dsD().els.find(e => e.id === ${R.I})])`)) === R.id &&
         (await J(`adAmbDe([dsD().els.find(e => e.id === ${R.LU})])`)) === R.id,
       "el clic derecho la ofrece en el ambiente y en sus luminarias"
+    );
+    // Área no techada sin luminarias: no es un incumplimiento y «Colocar luminarias» no la elige sola
+    const jar = await J(
+      `(() => { const R = ilCalc(), a = R.areas.find(x => x.nom === "Jardín ajuste"); return [a.estado, a.libre, R.areas.filter(x => x.estado === "sinLum").length]; })()`
+    );
+    ok(
+      jar[0] === "libre" && jar[1] === true && jar[2] === 0,
+      `jardín no techado sin luminarias: «No techada, sin luminarias», no cuenta como que falta (${jar})`
+    );
+    ok(
+      (await J(`lcPropuesta().find(x => x.a.nom === "Jardín ajuste").si`)) === false,
+      "«Colocar luminarias» no lo elige solo (se marca si se ilumina)"
     );
     await ev(`adAbrir(${R.I}); 1`);
     ok(

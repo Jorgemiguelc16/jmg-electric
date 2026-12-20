@@ -276,7 +276,7 @@ function adForm() {
       `<p class="ad-ayuda">Con 4 o más: una en cada esquina y las demás en los lados, enfrentadas. Con 2: en los extremos del lado largo.</p></div>`;
   $("adT").textContent = `Ajustar distribución · ${a.nom || a.tipo || "Ambiente"}`;
   $("adC").innerHTML =
-    `<div class="ad-cab"><b>${esc(a.nom || a.tipo || "Ambiente")}</b><span>${esc(a.tipo || "sin tipo de ambiente")} · ${m(a.m2)} m² · ${m(Lm)} × ${m(Am)} m</span><span>${a.Em == null ? "No pide iluminancia" : `Pide ${m(a.Em, 0)} lx (${a.luxEst === "norma" ? `EM.010${a.em ? `, ${esc(a.em)}` : ""}` : "criterio"})`} · altura útil ${m(a.h)} m</span></div>` +
+    `<div class="ad-cab"><b>${esc(a.nom || a.tipo || "Ambiente")}</b><span>${esc(a.tipo || "sin tipo de ambiente")} · ${m(a.m2)} m² · ${m(Lm)} × ${m(Am)} m</span><span>${a.Em == null ? "No pide iluminancia" : `Pide ${m(a.Em, 0)} lx (${a.luxEst === "norma" ? `EM.010${a.em ? `, ${esc(a.em)}` : ""}` : "criterio"})`} · altura útil ${m(a.h)} m</span>${a.libre ? '<span class="ad-libre">Área no techada: no hace falta iluminarla; si se ilumina, se verifica con esa iluminancia (criterio del proyectista).</span>' : ""}</div>` +
     `<div class="ad-formas" role="radiogroup" aria-label="Forma de distribuir">${AD_FORMAS.map(([k, n, t]) => `<button type="button" role="radio" aria-checked="${k === o.f}" class="ad-forma${k === o.f ? " on" : ""}" data-ad-f="${k}" title="${t}">${adIcono(k)}<span>${n}</span></button>`).join("")}</div>` +
     cuerpo +
     `<div class="ad-sec ad-res" id="adRes" aria-live="polite"></div>`;

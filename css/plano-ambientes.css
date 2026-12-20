@@ -308,7 +308,8 @@
   color: #b42318;
 }
 .il-sinAmb .il-est,
-.il-sinLux .il-est {
+.il-sinLux .il-est,
+.il-libre .il-est {
   color: var(--dl-mute, #5b6470);
 }
 .il-tot {
@@ -502,6 +503,9 @@
   gap: 2px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--dl-grid2, #c9cfd6);
+}
+.ad-cab span.ad-libre {
+  color: #8a5300;
 }
 .ad-cab b {
   font-size: 13px;

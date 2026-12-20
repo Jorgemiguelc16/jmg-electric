@@ -172,7 +172,8 @@ function lcPropuesta() {
         M,
         tiene,
         bloq,
-        si: !bloq && !!M && S.si !== false,
+        // Un área no techada no se ilumina si el proyectista no la elige (criterio)
+        si: !bloq && !!M && (a.libre ? S.si === true : S.si !== false),
         EmR: n && a.m2 > 0 ? (n * fl.lm * fu * P.fm) / a.m2 : 0,
         rs,
         smax: rs * a.h,
@@ -195,17 +196,19 @@ function lcFilas(L) {
         .join(""),
       nota = x.bloq
         ? `ya tiene ${x.tiene}`
-        : !x.t
-          ? "elija el tipo"
-          : !x.M
-            ? "no se pudo ubicar"
-            : x.tiene
-              ? `reemplaza ${x.tiene}`
-              : !x.M.sep
-                ? "separación mayor que la máxima"
-                : x.M.pos.length > x.N
-                  ? `${x.M.pos.length - x.N} más por la matriz y la separación`
-                  : "";
+        : x.a.libre && !x.si
+          ? "no techada: márquela si se ilumina"
+          : !x.t
+            ? "elija el tipo"
+            : !x.M
+              ? "no se pudo ubicar"
+              : x.tiene
+                ? `reemplaza ${x.tiene}`
+                : !x.M.sep
+                  ? "separación mayor que la máxima"
+                  : x.M.pos.length > x.N
+                    ? `${x.M.pos.length - x.N} más por la matriz y la separación`
+                    : "";
     return `<div class="lc-fila${x.bloq ? " lc-bloq" : ""}"><input type="checkbox" data-lc-si="${a.id}"${x.si ? " checked" : ""}${x.bloq || !x.M ? " disabled" : ""} aria-label="Colocar en ${esc(a.nom)}"><span class="il-nom"><b>${esc(a.nom || a.tipo || "Ambiente")}</b><small>${esc(a.tipo)}</small></span><span class="am-n">${m(a.Em)}</span><span class="am-n">${m(a.m2, 2)}</span><select data-lc-lt="${a.id}" aria-label="Tipo de luminaria para ${esc(a.nom)}">${x.lt ? "" : '<option value="">— elija —</option>'}${op}</select><span class="am-n"><b>${x.N || "—"}</b></span><span class="am-n lc-mat">${x.M ? `${x.M.nx} × ${x.M.ny}` : "—"}<em>${x.M ? `${x.M.pos.length} luminaria${x.M.pos.length === 1 ? "" : "s"}` : ""}</em></span><span class="am-n" title="Máxima: ${m(x.smax, 2)} m = ${m(x.rs, 2)} × altura útil ${m(x.a.h, 2)} m${x.t && x.t.sep > 0 ? ` (del tipo ${esc(x.lt)})` : " (Parámetros › Iluminación)"}">${x.M ? `${m(x.M.su, 2)} × ${m(x.M.sv, 2)}` : "—"}<em>${x.M ? `a la pared ${m(x.M.su / 2, 2)} y ${m(x.M.sv / 2, 2)}` : ""}</em></span><span class="am-n il-res">${x.M ? m(x.EmR) : "—"}</span><span class="lc-nota">${nota}<button type="button" class="vw-btn" data-lc-adj="${a.id}" title="Elegir la forma, la separación y los tipos de luminaria de este ambiente, con vista previa">Ajustar…</button></span></div>`;
   };
   $("lcLista").innerHTML = L.length

@@ -112,8 +112,10 @@ const LUM_EMER = new Set(["emer", "emerB"]);
    lm y fu de referencia, fuFab (el FU es del fabricante), N (necesarias; null sin iluminancia o sin tipo de
    luminaria, sinRef), n (dibujadas) e ids, sinFlujo (sin flujo ni potencia), est (algún flujo estimado), sumF
    (Σ Φ·FU de las dibujadas), EmR (resultante), W, Wm2, kWh, em y luxEst (referencia del Anexo y si la iluminancia
-   es de la norma o criterio) y estado: «ok», «bajo» (menos que la pedida), «sinLum» (sin luminarias), «sinAmb»
-   (sin tipo de ambiente) o «sinLux» (el tipo no tiene iluminancia). */
+   es de la norma o criterio), libre (área libre no techada) y estado: «ok», «bajo» (menos que la pedida), «sinLum»
+   (sin luminarias), «libre» (área no techada sin luminarias: no se ilumina, criterio del proyectista; no es un
+   incumplimiento), «sinAmb» (sin tipo de ambiente) o «sinLux» (el tipo no tiene iluminancia). Con luminarias, el
+   área no techada se verifica como las demás, con la iluminancia de su tipo. */
 function lumCalc(PL, c, L) {
   const dis = PL && PL.dis;
   if (!dis || !Array.isArray(dis.els)) return null;
@@ -208,7 +210,9 @@ function lumCalc(PL, c, L) {
           ? "sinLux"
           : !S.length
             ? Em > 0
-              ? "sinLum"
+              ? e.ar.tp === "libre"
+                ? "libre"
+                : "sinLum"
               : "ok"
             : EmR + 1e-6 < Em
               ? "bajo"
@@ -243,6 +247,7 @@ function lumCalc(PL, c, L) {
       Wm2: m2 > 0 ? W / m2 : 0,
       kWh: (W * L.hd * L.da) / 1000,
       estado,
+      libre: e.ar.tp === "libre",
       em: t ? t.em || "" : "",
       luxEst: t ? t.est : "",
       ...(N === null && Em != null && !ref ? { sinRef: true } : {})
