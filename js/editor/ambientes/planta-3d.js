@@ -5,7 +5,8 @@
      piso (o, si no la hay, los ambientes) es la losa de concreto;
    - cada ambiente con su piso (madera, cerámico en baños, cocina y lavandería, cemento en patios y garajes) y sus
      paredes de enlucido de 12 cm hacia afuera de su contorno, con el vano de cada puerta del plano (p3Puertas) y su
-     dintel a 2.10 m (criterio de dibujo), o bajas, o transparentes;
+     dintel a 2.10 m (criterio de dibujo); o abiertas hacia la vista (sin las que tapan lo de adentro), cortadas a
+     1.50 m, bajas (1 m), transparentes, solo el contorno o sin paredes (P3_PAREDES);
    - las salidas a su altura de montaje, la misma del cálculo (p3Alturas): luminarias con su difusor encendido, placas
      de tomacorrientes e interruptores sobre el muro más cercano, el tablero como gabinete;
    - las tuberías y los montantes, como los mide el cálculo (p3Tuberias), en el color de su circuito.
@@ -19,6 +20,26 @@ const P3 = {
   tub: true,
   pared: "solida",
   res: ""
+};
+// Tipos de paredes: [clave, nombre, alto (null: hasta el techo), con muro sólido]
+const P3_PAREDES = [
+  ["solida", "Completas", null, true],
+  ["fondo", "Abiertas hacia la vista", null, true],
+  ["media", "Cortadas a 1.50 m", 1.5, true],
+  ["baja", "Bajas (1 m)", 1, true],
+  ["vidrio", "Transparentes", null, false],
+  ["linea", "Solo el contorno", null, false],
+  ["sin", "Sin paredes", null, false]
+];
+const p3Pared = () => P3_PAREDES.find(q => q[0] === P3.pared) || P3_PAREDES[0];
+// Vistas de la planta: [giro, inclinación] en grados; desde más arriba que en los equipos, para ver adentro
+const P3_VISTAS = {
+  iso: [-56, 40],
+  sup: [-90, 89.9],
+  fre: [-90, 14],
+  atr: [90, 14],
+  izq: [180, 14],
+  der: [0, 14]
 };
 // Alto de los vanos de puerta y espesor de las paredes (criterios de dibujo, no del cálculo)
 const P3_PUERTA = 2.1,
@@ -132,7 +153,8 @@ function p3Paredes(G, P, z, h, D) {
         G.muros.push({
           P: [q(u0), q(u1), q(u1).map((v, j) => v + n[j] * w), q(u0).map((v, j) => v + n[j] * w)],
           z0,
-          z1
+          z1,
+          n
         });
       },
       cortes = [-w, ...vanos.flat(), L + w];
@@ -280,11 +302,12 @@ function p3Modelo() {
       marcas: [],
       textos: [],
       pisos,
-      iso: [-56, 40]
+      vistas: P3_VISTAS
     },
     alt = P3.sal || P3.tub ? p3Alturas() : null,
     sims = P3.sal ? dsD().els.filter(s => s.t === "sim" && DS_CAT[s.k] && !PL_PASO.has(s.k) && !DP_MON.has(s.k)) : [],
-    puertas = P3.pared === "vidrio" ? [] : p3Puertas(),
+    [, , hP, solido] = p3Pared(),
+    puertas = solido ? p3Puertas() : [],
     lim = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity, zt: -Infinity };
   vis.forEach(q => {
     q.plantas.forEach(({ i, bx, by }) => {
@@ -311,11 +334,11 @@ function p3Modelo() {
           libre = a.ar.tp === "libre",
           [col, mat] = P3_PISO[libre ? "libre" : a.ar.amb] || P3_PISO.otro,
           // Patios y jardines: cerco bajo
-          h = P3.pared === "baja" || libre ? Math.min(1, hT) : hT,
-          o = { P: pts, z: q.z, h, libre, col, mat };
+          h = Math.min(libre ? 1 : hP || hT, hP || hT, hT),
+          o = { id: a.id, piso: q.k, n: a.ar.n || PL_TAREA[a.ar.tp] || "Área", P: pts, z: q.z, h, libre, col, mat };
         G.amb.push(o);
         ambQ.push(o);
-        if (P3.pared !== "vidrio") p3Paredes(G, pts, q.z, h, D);
+        if (solido) p3Paredes(G, pts, q.z, h, D);
         if (q !== top) return;
         // Nombre en el centro del ambiente
         const s = t3AreaSig(pts) || 1e-9,
@@ -393,6 +416,13 @@ function p3Modelo() {
   G.notas = `${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
   return G;
 }
+// Con «Abiertas hacia la vista», si la pared de normal n (hacia afuera) se quita con la cámara de ahora
+function p3Abiertas() {
+  if (P3.pared !== "fondo" || T3.pit > 70) return () => false;
+  const y = (T3.yaw * Math.PI) / 180,
+    o = [Math.cos(y), Math.sin(y)];
+  return n => n[0] * o[0] + n[1] * o[1] > 0.08;
+}
 // Placa o caja de lado a lado (w) y de alto (hh) sobre el muro m, a la altura z, saliendo prof del muro
 function p3Placa(op, m, z, w, hh, prof, col, k, sale = 0) {
   const { q, d, n } = m,
@@ -422,6 +452,17 @@ function p3Escena(G) {
   G.losas.forEach(({ P, z, e }) => op.losa(P, z - 0.004, z - e, LOSA, T3_MAT.concreto));
   G.amb.forEach(({ P, z, h, libre, col, mat }) => {
     op.losa(P, z + 0.012, z, C(col), T3_MAT[mat]);
+    const lado = f => P.forEach((a, i) => f(a, P[(i + 1) % P.length]));
+    // Solo el contorno: las aristas de las paredes; sin paredes: el borde en el piso
+    if (P3.pared === "linea") {
+      lado((a, b) => {
+        arista([...a, z + h], [...b, z + h]);
+        arista([...a, z + 0.014], [...b, z + 0.014]);
+        arista([...a, z], [...a, z + h]);
+      });
+      return;
+    }
+    if (P3.pared === "sin") return lado((a, b) => arista([...a, z + 0.014], [...b, z + 0.014]));
     if (P3.pared !== "vidrio") return;
     const cx = P.reduce((s, p) => s + p[0], 0) / P.length,
       cy = P.reduce((s, p) => s + p[1], 0) / P.length,
@@ -447,7 +488,12 @@ function p3Escena(G) {
     );
     P.forEach((a, i) => arista([...a, z + hh], [...P[(i + 1) % P.length], z + hh]));
   });
-  G.muros.forEach(({ P, z0, z1 }) => op.losa(P, z0, z1, PARED, T3_MAT.pared));
+  // Abiertas hacia la vista: sin las paredes que miran al ojo (salvo desde arriba), para ver adentro
+  const abre = p3Abiertas();
+  G.firma = G.muros.map(m => (abre(m.n) ? 1 : 0)).join("");
+  G.muros.forEach(({ P, z0, z1, n }) => {
+    if (!abre(n)) op.losa(P, z0, z1, PARED, T3_MAT.pared);
+  });
   // Salidas
   G.sims.forEach(({ p: [x, y, z], hr, techo, tipo, muro, col, cir }) => {
     const res = R && cir === R,

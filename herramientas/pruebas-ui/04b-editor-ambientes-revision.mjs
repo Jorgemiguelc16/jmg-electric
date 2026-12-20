@@ -2087,6 +2087,110 @@ export default ({
       await poner("#p3Barra [data-p3s=pared]", "vidrio");
       ok((await J("T3.G.muros.length")) === 0, "paredes transparentes: sin muros sólidos");
       await poner("#p3Barra [data-p3s=pared]", "solida");
+      // Después de rehacer la vista, una sola capa de nombres, encima del dibujo y con los nombres
+      ok(
+        await J(
+          "(() => { const L = document.querySelectorAll('#p3Vista .pt-3l > svg'); return L.length === 1 && L[0].previousElementSibling === T3.cv && (!T3.cotas || L[0].querySelectorAll('text').length > 0); })()"
+        ),
+        "tras rehacer la vista, los nombres siguen a la vista (una sola capa, sobre el dibujo)"
+      );
+      // Más tipos de paredes
+      await poner("#p3Barra [data-p3s=pared]", "media");
+      ok(await J("T3.G.amb.every(a => a.h === 1.5) && T3.G.muros.length > 0"), "paredes cortadas a 1.50 m");
+      for (const k of ["linea", "sin"]) {
+        await poner("#p3Barra [data-p3s=pared]", k);
+        ok((await J("T3.G.muros.length")) === 0, `paredes «${k}»: sin muros sólidos, solo líneas`);
+      }
+      // Abiertas hacia la vista: desde el frente se quitan las que miran al frente; al girar 180° cambian
+      await poner("#p3Barra [data-p3s=pared]", "fondo");
+      await clic('#p3Vista [data-t3="fre"]');
+      await esperar(150);
+      const fa = await J("({ f: T3.G.firma, n: T3.G.muros.length, y: T3.yaw })");
+      ok(fa.f.includes("1") && fa.f.includes("0"), `abiertas hacia la vista: se quitan las que miran al ojo (${fa.f})`);
+      await clic('#p3Vista [data-t3="atr"]');
+      await esperar(150);
+      const fb = await J("({ f: T3.G.firma, y: T3.yaw })");
+      ok(fb.f !== fa.f && Math.abs(fb.y - 90) < 1e-6, `desde atrás se abren las otras (${fb.f})`);
+      await poner("#p3Barra [data-p3s=pared]", "solida");
+      // Vistas: izquierda, derecha y girar 90°
+      await clic('#p3Vista [data-t3="izq"]');
+      ok((await J("T3.yaw")) === 180, "vista desde la izquierda");
+      await clic('#p3Vista [data-p3n="g90"]');
+      ok(Math.abs(((await J("T3.yaw")) % 360) - 270) < 1e-6 || Math.abs((await J("T3.yaw")) + 90) < 1e-6, "girar 90°");
+      // Panel de control: con «Elegir» arrastrar no mueve la vista; con «Girar» sí; con «Mano» desplaza
+      await clic('#p3Vista [data-t3="iso"]');
+      const arrastrar = async () => {
+        const r = await J(
+          "(() => { const r = T3.cv.getBoundingClientRect(); return [r.left + r.width * 0.3, r.top + r.height * 0.8]; })()"
+        );
+        await raton("mousePressed", r[0], r[1]);
+        for (let i = 1; i <= 4; i++)
+          await cdp("Input.dispatchMouseEvent", {
+            type: "mouseMoved",
+            x: r[0] + 30 * i,
+            y: r[1],
+            button: "left",
+            buttons: 1
+          });
+        await raton("mouseReleased", r[0] + 120, r[1]);
+        // Después de soltar, pasar el cursor no mueve nada
+        for (let i = 1; i <= 3; i++)
+          await cdp("Input.dispatchMouseEvent", {
+            type: "mouseMoved",
+            x: r[0] - 40 * i,
+            y: r[1] - 10 * i,
+            button: "none",
+            buttons: 0
+          });
+        await esperar(150);
+      };
+      ok(
+        await J(
+          "!!document.querySelector('#p3Vista .p3-nav') && !document.querySelector('#editor.ed-3d #plNav:not([hidden])')?.offsetParent"
+        ),
+        "panel de control del 3D (y el del plano, oculto)"
+      );
+      await ev("PLH.h = 'mano'; window.CX0 = PLV.cx; 1");
+      await clic('#p3Vista [data-p3n="elegir"]');
+      let c0 = await J("[T3.yaw, T3.pit, ...T3.pan]");
+      await arrastrar();
+      let c1 = await J("[T3.yaw, T3.pit, ...T3.pan]");
+      ok(
+        JSON.stringify(c0) === JSON.stringify(c1) && (await J("$('p3Vista').dataset.herr")) === "elegir",
+        "con «Elegir», arrastrar no mueve la vista"
+      );
+      await clic('#p3Vista [data-p3n="girar"]');
+      await arrastrar();
+      c0 = await J("[T3.yaw, T3.pit, ...T3.pan]");
+      ok(c0[0] !== c1[0], "con «Girar», arrastrar gira");
+      await esperar(100);
+      ok(
+        JSON.stringify(await J("[T3.yaw, T3.pit, ...T3.pan]")) === JSON.stringify(c0),
+        "al soltar, pasar el cursor ya no gira"
+      );
+      await clic('#p3Vista [data-p3n="mano"]');
+      await arrastrar();
+      c1 = await J("[T3.yaw, T3.pit, ...T3.pan]");
+      ok(c1[0] === c0[0] && c1[2] !== c0[2], "con «Mano», arrastrar desplaza sin girar");
+      ok(await J("PLV.cx === CX0"), "lo que se hace en el 3D no mueve el plano 2D de abajo (aunque tenga la mano)");
+      await ev("PLH.h = null; 1");
+      await clic('#p3Vista [data-p3n="girar"]');
+      // Enfocar un ambiente: se acerca a él; Encuadrar vuelve a todo
+      const sala = await J("p3Ambientes().find(a => /Sala 3d/.test(a[1]))[0]");
+      await poner("#p3Vista [data-p3e]", sala);
+      ok(
+        (await J("T3.zoom")) > 1.2 && (await J("P3_FOCO")) === sala,
+        `enfocar la sala acerca la vista (zoom ${(await J("T3.zoom")).toFixed(2)})`
+      );
+      await clic('#p3Vista [data-p3n="ajustar"]');
+      ok(await J("T3.zoom === 1 && !P3_FOCO"), "encuadrar vuelve a todo el edificio");
+      // Girar sola
+      await clic('#p3Vista [data-p3n="sola"]');
+      const y0 = await J("T3.yaw");
+      await esperar(400);
+      ok((await J("T3.yaw")) !== y0 && (await J("!!P3_GIRA")), "girar sola: da vueltas");
+      await clic('#p3Vista [data-p3n="sola"]');
+      ok(!(await J("P3_GIRA")), "y se detiene");
       // El plano de arquitectura en el piso
       await clic("#p3Barra [data-p3c=plano]");
       ok((await J("T3.G.lineas.length")) > 0, "la casilla pone el plano de arquitectura en el piso");

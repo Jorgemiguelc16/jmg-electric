@@ -18,7 +18,11 @@ const T3 = {
   pared: true,
   gl: null,
   cv: null,
-  pend: 0
+  pend: 0,
+  // Qué hace arrastrar con el botón izquierdo: girar, mano (desplazar) o elegir (la vista no se mueve)
+  herr: "girar",
+  // Al terminar de girar (lo usa la planta para abrir las paredes hacia la vista)
+  trasGirar: null
 };
 const T3_VISTAS = { iso: [-62, 24], fre: [-90, 4], lat: [0, 4], sup: [-90, 89.9] };
 const t3rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -40,13 +44,24 @@ function t3Iniciar() {
   });
   // Girar, desplazar y acercar
   let g = null;
+  const soltar = () => {
+    if (g && g.giro && T3.trasGirar) T3.trasGirar();
+    g = null;
+    cv.classList.remove("gira");
+  };
   cv.addEventListener("pointerdown", e => {
-    g = { x: e.clientX, y: e.clientY, mover: e.button === 2 || e.shiftKey };
+    const mover = e.button === 2 || e.button === 1 || e.shiftKey || T3.herr === "mano";
+    // Con «elegir», el botón izquierdo solo elige: la vista se queda quieta
+    if (!mover && (e.button !== 0 || T3.herr === "elegir")) return;
+    g = { x: e.clientX, y: e.clientY, mover };
     cv.setPointerCapture(e.pointerId);
     cv.classList.add("gira");
   });
   cv.addEventListener("pointermove", e => {
     if (!g) return;
+    // Solo se mueve con el botón apretado: si se soltó fuera (y no llegó el aviso), se deja de mover
+    if (!e.buttons) return soltar();
+    g.giro = g.giro || !g.mover;
     const dx = e.clientX - g.x,
       dy = e.clientY - g.y;
     if (g.mover) T3.pan = [T3.pan[0] + (2 * dx) / cv.clientWidth, T3.pan[1] - (2 * dy) / cv.clientHeight];
@@ -55,12 +70,7 @@ function t3Iniciar() {
     g.y = e.clientY;
     t3Pintar();
   });
-  ["pointerup", "pointercancel"].forEach(x =>
-    cv.addEventListener(x, () => {
-      g = null;
-      cv.classList.remove("gira");
-    })
-  );
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(x => cv.addEventListener(x, soltar));
   cv.addEventListener("contextmenu", e => e.preventDefault());
   cv.addEventListener(
     "wheel",
@@ -79,6 +89,7 @@ function t3Iniciar() {
     if (f) return t3Acercar(f);
     t3Girar(...d);
     t3Pintar();
+    if (T3.trasGirar) T3.trasGirar();
   });
   new ResizeObserver(t3Pintar).observe(cv);
   return true;
@@ -96,13 +107,14 @@ function t3Vista(v) {
   const { x0, x1, y0, y1 } = T3.G.lim;
   T3.vista = v;
   // La planta se mira desde más arriba, para ver dentro de los ambientes
-  [T3.yaw, T3.pit] = (v === "iso" && T3.G.iso) || T3_VISTAS[v];
+  [T3.yaw, T3.pit] = (T3.G.vistas && T3.G.vistas[v]) || T3_VISTAS[v] || T3_VISTAS.iso;
   // Lo muy largo se mira más desde su extremo, para que se vea más grande
   if (v === "iso" && x1 - x0 > 4 * (y1 - y0)) T3.yaw = -28;
   T3.zoom = 1;
   T3.pan = [0, 0];
   t3Centrar();
   t3Pintar();
+  if (T3.trasGirar) T3.trasGirar();
 }
 // Ejes de la cámara: hacia el ojo, a la derecha y arriba
 function t3Ejes() {
@@ -564,6 +576,8 @@ function t3Montar(c, G, escena, nombre, rehacer) {
   if (T3.vista) t3Vista(T3.vista);
   else t3Centrar();
   T3.cv.setAttribute("aria-label", `Vista 3D: ${nombre}`);
+  // Una sola capa de rótulos: la de una vista anterior en el mismo lugar se quita
+  c.querySelectorAll(":scope > svg").forEach(s => s.remove());
   c.append(T3.cv, document.createElementNS("http://www.w3.org/2000/svg", "svg"));
   t3Pintar();
 }

@@ -19,7 +19,7 @@
 .p3-zona[hidden] {
   display: none;
 }
-.ed-3d .pl-nav,
+.ed-3d #plNav,
 .ed-3d .pl-cmd,
 .ed-3d .ed-ang {
   display: none !important;
@@ -91,6 +91,25 @@
   background: var(--dl-bg);
   font: 11px var(--f-body);
   color: var(--dl-ink2);
+}
+/* Panel de control de la vista (el mismo aspecto que el del plano), a la izquierda */
+.p3-vista .pt-3d {
+  position: relative;
+}
+.p3-nav {
+  right: auto;
+  left: 10px;
+  opacity: 0.85;
+}
+/* Cursor según la herramienta: elegir no mueve la vista; mano desplaza */
+.p3-vista[data-herr="elegir"] .pt-3l canvas {
+  cursor: default;
+}
+.p3-vista[data-herr="mano"] .pt-3l canvas {
+  cursor: move;
+}
+.p3-vista .pt-3b .p3-sel select {
+  max-width: 190px;
 }
 /* Ficha del elemento elegido */
 .p3-ficha {
