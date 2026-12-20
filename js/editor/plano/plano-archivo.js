@@ -71,7 +71,8 @@ const PL_NOMH = {
   rec: "Recorrido",
   obj: "Longitud de objetos",
   escala: "Comprobar escala",
-  planta: "Encuadrar planta"
+  planta: "Encuadrar planta",
+  pbase: "Alinear pisos"
 };
 
 /* ---------- Archivo: base de datos del navegador y huella ---------- */

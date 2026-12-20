@@ -136,6 +136,7 @@ $("editor").addEventListener("click", e => {
     return $("plArchivo").click();
   }
   if (a === "cambios") return dpCambiosAbrir();
+  if (a === "alinear") return apsAbrir();
   if (a === "fondo") {
     const v = $("edFondo");
     v.hidden = !v.hidden;

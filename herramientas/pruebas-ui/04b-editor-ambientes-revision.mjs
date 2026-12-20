@@ -2087,6 +2087,7 @@ export default ({
       await poner("#p3Barra [data-p3s=pared]", "vidrio");
       ok((await J("T3.G.muros.length")) === 0, "paredes transparentes: sin muros sólidos");
       await poner("#p3Barra [data-p3s=pared]", "solida");
+      await esperar(250);
       // Después de rehacer la vista, una sola capa de nombres, encima del dibujo y con los nombres
       ok(
         await J(
@@ -2206,6 +2207,209 @@ export default ({
         )) === antes2,
         "solo muestra: el diseño no cambia"
       );
+    }
+  );
+  prueba(
+    "Alinear pisos: automático por el plano de arquitectura, a mano con punto enganchado, clic derecho exacto y aviso en el 3D",
+    async ok => {
+      // Corrimiento entre dos nubes de puntos: el exacto, aunque falten puntos, sobren otros y haya ruido de 1 mm
+      const d1 = await J(`(() => {
+      let s = 7;
+      const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647),
+        A = Array.from({ length: 300 }, () => [rnd() * 20, rnd() * 15]),
+        T = [40.1234, 0.4567],
+        B = A.filter((p, i) => i % 5).map(p => [p[0] + T[0] + (rnd() - 0.5) * 0.002, p[1] + T[1] + (rnd() - 0.5) * 0.002]);
+      for (let i = 0; i < 90; i++) B.push([40 + rnd() * 20, rnd() * 15]);
+      const r = apsDesp(A, B, [40, 0], 3, 0.01);
+      return { e: Math.hypot(r.t[0] - T[0], r.t[1] - T[1]), n: r.n, n2: r.n2, rms: r.rms };
+    })()`);
+      ok(
+        d1.e < 0.0005 && d1.n >= 230 && d1.n2 < d1.n / 2,
+        `corrimiento exacto entre pisos (error ${(d1.e * 1000).toFixed(2)} mm, ${d1.n} puntos coinciden)`
+      );
+      // Una cuadrícula de columnas que se repite: hay otro corrimiento casi igual de bueno (dudoso)
+      const d2 = await J(`(() => {
+      const A = [];
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) A.push([i * 4, j * 4]);
+      const r = apsDesp(A, A.map(p => [p[0] + 30, p[1]]), [31.5, 0], 6, 0.01);
+      return { n: r.n, n2: r.n2 };
+    })()`);
+      ok(d2.n2 >= d2.n / 1.6, `ejes que se repiten: el resultado se marca dudoso (${d2.n} y ${d2.n2} puntos)`);
+      // Con el plano de ejemplo: el 2do piso es una copia del plano corrida (y su encuadre, dibujado a mano, no coincide)
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true }); 1"
+      );
+      const D = await J(`(() => {
+      const e = PL_MOD.ext, W = e[2] - e[0], u = 1 / EPL.f,
+        D = [W + 5 * u + 0.0123 * u, -0.0456 * u], sn = PL_MOD.snap, n = sn.length;
+      window.APS_N = [n, PL_MOD.snapC.length, PL_MOD.snapE.length];
+      for (let i = 0; i < n; i += 3) {
+        sn.push(sn[i] + D[0], sn[i + 1] + D[1], sn[i + 2]);
+        PL_MOD.snapC.push(PL_MOD.snapC[i / 3]);
+        PL_MOD.snapE.push(PL_MOD.snapE[i / 3]);
+      }
+      EPL.plantas = [
+        { n: "1er piso", x0: e[0] - u, y0: e[1] - u, x1: e[2] + u, y1: e[3] + u },
+        { n: "2do piso", x0: e[0] - u + W + 5 * u, y0: e[1] - u, x1: e[2] + u + W + 5 * u, y1: e[3] + u }
+      ];
+      const r = [e[0] + 1 * u, e[1] + 1 * u, e[0] + 4 * u, e[1] + 1 * u, e[0] + 4 * u, e[1] + 4 * u, e[0] + 1 * u, e[1] + 4 * u];
+      dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: r, ar: { tp: "tech", n: "Sala A", amb: "sala" } });
+      dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: r.map((v, i) => v + D[i % 2]), ar: { tp: "tech", n: "Sala B", amb: "sala" } });
+      edCambio();
+      return D;
+    })()`);
+      // Sin puntos base: el 3D avisa
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(300);
+      ok(
+        !!(await J("document.querySelector('#p3Barra .p3-aviso [data-p3a]')")),
+        "el 3D avisa que los pisos van por sus encuadres, con «Alinear pisos»"
+      );
+      await clic("#p3Barra [data-p3a]");
+      await esperar(200);
+      const t1 = await J(
+        "({ vis: !$('apsDlg').hidden, filas: [...document.querySelectorAll('#apsLista tbody tr')].map(r => r.className + ' ' + r.textContent), ok: !document.querySelector('#apsDlg [data-aps=aplicar]').disabled })"
+      );
+      ok(
+        t1.vis &&
+          t1.ok &&
+          t1.filas.length === 1 &&
+          /aps-ok/.test(t1.filas[0]) &&
+          /2do piso/.test(t1.filas[0]) &&
+          /47[.,]\d mm/.test(t1.filas[0]),
+        `Alinear pisos encuentra el 2do piso exacto y muestra que hoy está corrido unos 4.7 cm (${t1.filas[0]})`
+      );
+      await clic('#apsDlg [data-aps="aplicar"]');
+      await esperar(400);
+      const b1 = await J(
+        `(() => { const [a, b] = EPL.plantas, f = EPL.f; return { dx: (b.bx - a.bx - ${D[0]}) * f, dy: (b.by - a.by - ${D[1]}) * f, base: dpTieneBase(a) && dpTieneBase(b), snap: PL_MOD.snap.some((v, i) => i % 3 === 0 && v === a.bx && PL_MOD.snap[i + 1] === a.by) }; })()`
+      );
+      ok(
+        b1.base && Math.abs(b1.dx) < 1e-6 && Math.abs(b1.dy) < 1e-6 && b1.snap,
+        `Aplicar: puntos base exactos (diferencia ${(Math.hypot(b1.dx, b1.dy) * 1000).toFixed(4)} mm), en un punto del plano`
+      );
+      await esperar(400);
+      const g = await J(
+        "({ ref: T3.G.ref, aviso: T3.G.aviso, x: T3.G.amb.map(a => a.P[0].map(v => +v.toFixed(6)).join()) , z: T3.G.amb.map(a => a.z) })"
+      );
+      ok(
+        g.ref && !g.aviso && g.x[0] === g.x[1] && g.z[0] !== g.z[1],
+        `en el 3D: la sala del 2do piso queda justo encima, con la columna de referencia y sin aviso (${JSON.stringify(g)})`
+      );
+      // A mano: solo vale un punto enganchado, piso por piso
+      await ev("apsManual(); 1");
+      ok(!(await J("P3_ON")) && (await J("PLH.h")) === "pbase", "«Marcar a mano» vuelve al 2D con la herramienta");
+      const S = await J(`(() => {
+      const a = EPL.plantas[0], sn = PL_MOD.snap;
+      for (let i = 0; i < APS_N[0]; i += 3) if (sn[i + 2] === 1 && sn[i] > a.x0 && sn[i] < a.x1 && sn[i + 1] > a.y0 && sn[i + 1] < a.y1) return [sn[i], sn[i + 1]];
+    })()`);
+      await ev(`PLH.eng = null; apsClic([EPL.plantas[0].x0 + 0.05 / EPL.f, EPL.plantas[0].y0 + 0.05 / EPL.f]); 1`);
+      const k0 = await J("APS.k");
+      await ev(`PLH.eng = [${S[0]}, ${S[1]}, 1]; apsClic([${S[0]}, ${S[1]}]); 1`);
+      const k1 = await J("APS.k");
+      ok(k0 === 0 && k1 === 1, "un clic suelto no vale; uno enganchado pasa al piso siguiente");
+      await ev(
+        `PLH.eng = [${S[0]} + ${D[0]}, ${S[1]} + ${D[1]}, 1]; apsClic([${S[0]} + ${D[0]}, ${S[1]} + ${D[1]}]); 1`
+      );
+      const m = await J(
+        `(() => { const [a, b] = EPL.plantas; return { h: PLH.h, e: Math.hypot(b.bx - a.bx - ${D[0]}, b.by - a.by - ${D[1]}) * EPL.f, a: a.bx === ${S[0]} }; })()`
+      );
+      ok(!m.h && m.a && m.e < 1e-9, "a mano: los puntos base quedan en la esquina enganchada de cada piso");
+      // Clic derecho: el punto base se engancha a la esquina más cercana aunque el clic no sea exacto
+      await ev(`plVer(${S[0]} - 3 / EPL.f, ${S[1]} - 3 / EPL.f, ${S[0]} + 3 / EPL.f, ${S[1]} + 3 / EPL.f); 1`);
+      const px = await J(
+        `(() => { const q = apsPuntoExacto(${S[0]} + 4 / PLV.s, ${S[1]} - 3 / PLV.s); return q && q[0] === ${S[0]} && q[1] === ${S[1]}; })()`
+      );
+      ok(px, "clic derecho cerca de una esquina: el punto exacto de la esquina");
+      // Se deja el plano como estaba
+      await ev(
+        "PL_MOD.snap.length = APS_N[0]; PL_MOD.snapC.length = APS_N[1]; PL_MOD.snapE.length = APS_N[2]; EPL.plantas = []; edHist(-1); edHist(-1); 1"
+      );
+    }
+  );
+  prueba(
+    "Vista 3D: noche y mapa de iluminancia (la media del cálculo de iluminación) y columna de referencia que se oculta",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true }); 1"
+      );
+      const id = await J(`(() => {
+      const X = ${OX}, Y = ${OY}, u = 1 / EPL.f;
+      EPL.plantas = [
+        { n: "1er piso", x0: X - 30 * u, y0: Y - 30 * u, x1: X + 30 * u, y1: Y + 30 * u, bx: X, by: Y },
+        { n: "2do piso", x0: X + 70 * u, y0: Y - 30 * u, x1: X + 130 * u, y1: Y + 30 * u, bx: X + 100 * u, by: Y }
+      ];
+      dsD().lums = [{ id: "LT", n: "Panel LED", w: 18, lm: 1600 }];
+      const a = dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 4 * u, Y, X + 4 * u, Y + 4 * u, X, Y + 4 * u], ar: { tp: "tech", n: "Sala luz", amb: "sala" } });
+      dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X + 100 * u, Y, X + 104 * u, Y, X + 104 * u, Y + 4 * u, X + 100 * u, Y + 4 * u], ar: { tp: "tech", n: "Estudio luz", amb: "est" } });
+      dsAgregar({ t: "sim", k: "luz", x: X + 1 * u, y: Y + 2 * u, r: 0, capa: "E-ALUMBRADO", lt: "LT" });
+      edCambio();
+      return a.id;
+    })()`);
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(300);
+      // Columna de referencia: a la vista y se oculta con su casilla
+      ok(
+        await J(
+          "T3.G.ref && !!document.querySelector('#p3Barra [data-p3c=col]') && /línea naranja/.test($('p3Nota').textContent)"
+        ),
+        "con los puntos base, la columna de referencia y su casilla"
+      );
+      await clic("#p3Barra [data-p3c=col]");
+      ok(
+        await J("!P3.col && !/línea naranja/.test($('p3Nota').textContent)"),
+        "la casilla oculta la columna de referencia (sin borrarla)"
+      );
+      await clic("#p3Barra [data-p3c=col]");
+      // Mapa de iluminancia: la media de cada ambiente es la del cálculo de iluminación
+      await poner("#p3Barra [data-p3s=sel]", await J("T3.G.pisos[0].k"));
+      await poner("#p3Barra [data-p3s=luz]", "lux");
+      const L = await J(`(() => {
+      const IL = lumCalc({ f: EPL.f, plantas: EPL.plantas, dis: dsD() }, ctx(estado()), lumPar(PROY)),
+        r = IL.areas.find(a => a.id === ${JSON.stringify(id)}),
+        l = T3.G.luz[${JSON.stringify(id)}],
+        a = T3.G.amb.find(x => x.id === ${JSON.stringify(id)}),
+        E = [...l.E].filter(v => !Number.isNaN(v)),
+        en = (x, y) => l.E[Math.round((y - l.y0) / l.c) * l.nx + Math.round((x - l.x0) / l.c)];
+      return { calc: r.EmR, em: l.Em, media: E.reduce((s, v) => s + v, 0) / E.length, cerca: en(1, 2), lejos: en(3.9, 0.1), min: l.min, max: l.max, rot: T3.G.rotulos.find(q => q.id === ${JSON.stringify(id)}).s, ley: !!document.querySelector('#p3Vista .p3-ley'), noche: T3.noche, P0: a.P[0] };
+    })()`);
+      ok(
+        L.calc > 0 && Math.abs(L.em - L.calc) < 1e-9 && Math.abs(L.media - L.calc) / L.calc < 1e-6,
+        `la iluminancia media del mapa es la del cálculo de iluminación (${L.media.toFixed(1)} = ${L.calc.toFixed(1)} lx)`
+      );
+      ok(
+        L.cerca > L.lejos && L.min <= L.em && L.em <= L.max,
+        `más luz bajo la luminaria (${L.cerca.toFixed(0)} lx) que en la esquina lejana (${L.lejos.toFixed(0)} lx)`
+      );
+      ok(
+        L.ley && L.noche === 0 && /lx/.test(L.rot) && /mín/.test(L.rot),
+        `leyenda en lux y rótulo con la iluminancia (${L.rot})`
+      );
+      // Noche: la escena se apaga
+      await poner("#p3Barra [data-p3s=luz]", "noche");
+      ok(
+        await J("T3.noche === 1 && !document.querySelector('#p3Vista .p3-ley')"),
+        "noche: la escena se apaga (sin leyenda)"
+      );
+      // Un ambiente sin luminarias queda a oscuras y, si pide luz, en rojo
+      await poner("#p3Barra [data-p3s=sel]", "todo");
+      const os = await J(
+        "(() => { const r = T3.G.rotulos.find(q => q.t === 'Estudio luz'), l = T3.G.luz[r.id]; return { em: l.Em, max: l.max, pide: l.pide, sc: r.sc }; })()"
+      );
+      ok(
+        os.em === 0 && os.max === 0 && os.pide > 0 && os.sc === "bajo",
+        `un ambiente sin luminarias, a oscuras y en rojo (${JSON.stringify(os)})`
+      );
+      await poner("#p3Barra [data-p3s=luz]", "dia");
+      ok(await J("T3.noche === 0 && !Object.keys(T3.G.luz).length"), "de día, como siempre");
+      await poner("#p3Barra [data-p3s=luz]", "noche");
+      await clic('#editor [data-ed3d="2d"]');
+      ok(await J("T3.noche === 0"), "al volver al 2D el lienzo común queda de día (para las otras vistas 3D)");
+      await ev("P3.luz = 'dia'; EPL.plantas = []; edHist(-1); 1");
     }
   );
 };

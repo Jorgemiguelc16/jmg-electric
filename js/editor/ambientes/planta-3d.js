@@ -19,7 +19,11 @@ const P3 = {
   alt: false,
   tub: true,
   pared: "solida",
-  res: ""
+  res: "",
+  // Luz: día, noche (simulación) o mapa de iluminancia (js/editor/ambientes/planta-3d-luz.js)
+  luz: "dia",
+  // Columna de referencia (los puntos base) a la vista
+  col: true
 };
 // Tipos de paredes: [clave, nombre, alto (null: hasta el techo), con muro sólido]
 const P3_PAREDES = [
@@ -107,6 +111,17 @@ function p3Pisos(A, hEnt) {
     );
   L.forEach((q, j) => (q.z = (j - i1) * hEnt));
   return L;
+}
+/* Alineación de los pisos (js/editor/ambientes/alinear-pisos.js), guardada mientras no cambien las plantas: con los
+   puntos base de ahora, cuánto se corre cada piso respecto del plano de arquitectura */
+let P3_ALI = { k: "", r: null };
+function p3Alineacion() {
+  const k =
+    JSON.stringify(EPL.plantas.map(p => [p.x0, p.y0, p.x1, p.y1, p.bx, p.by])) +
+    EPL.ocultas.join() +
+    (typeof PL_BORR !== "undefined" ? PL_BORR.size : 0);
+  if (P3_ALI.k !== k) P3_ALI = { k, r: apsComprobar() };
+  return P3_ALI.r || {};
 }
 // Puertas del plano de arquitectura (el barrido de la hoja): bisagra y los dos extremos del arco, en el dibujo
 function p3Puertas() {
@@ -302,6 +317,7 @@ function p3Modelo() {
       marcas: [],
       textos: [],
       pisos,
+      plz: {},
       vistas: P3_VISTAS
     },
     alt = P3.sal || P3.tub ? p3Alturas() : null,
@@ -311,6 +327,7 @@ function p3Modelo() {
     lim = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity, zt: -Infinity };
   vis.forEach(q => {
     q.plantas.forEach(({ i, bx, by }) => {
+      G.plz[i] = { bx, by };
       const mias = A.filter(a => i < 0 || dpPlantaEl(a) === i),
         M = (x, y) => [(x - bx) * f, (y - by) * f],
         P = a => {
@@ -335,10 +352,23 @@ function p3Modelo() {
           [col, mat] = P3_PISO[libre ? "libre" : a.ar.amb] || P3_PISO.otro,
           // Patios y jardines: cerco bajo
           h = Math.min(libre ? 1 : hP || hT, hP || hT, hT),
-          o = { id: a.id, piso: q.k, n: a.ar.n || PL_TAREA[a.ar.tp] || "Área", P: pts, z: q.z, h, libre, col, mat };
+          o = {
+            id: a.id,
+            pl: i,
+            piso: q.k,
+            n: a.ar.n || PL_TAREA[a.ar.tp] || "Área",
+            P: pts,
+            z: q.z,
+            h,
+            libre,
+            col,
+            mat
+          };
         G.amb.push(o);
         ambQ.push(o);
+        const m0 = G.muros.length;
         if (solido) p3Paredes(G, pts, q.z, h, D);
+        for (let j = m0; j < G.muros.length; j++) G.muros[j].ai = G.amb.length - 1;
         if (q !== top) return;
         // Nombre en el centro del ambiente
         const s = t3AreaSig(pts) || 1e-9,
@@ -351,6 +381,7 @@ function p3Modelo() {
             [0, 0]
           );
         G.rotulos.push({
+          id: a.id,
           t: a.ar.n || PL_TAREA[a.ar.tp] || "Área",
           s: `${fmt(dsM2(a), 2)} m²`,
           p: [c[0] / (6 * s), c[1] / (6 * s), q.z + 0.02]
@@ -411,9 +442,24 @@ function p3Modelo() {
       ? p3Tuberias(G, { f, hT, alt, ubic: el => U.get(EPL.plantas.length ? dpPlantaEl(el) : -1) || null })
       : null,
     nS = G.sims.length;
+  // Varios pisos: la columna de referencia (los puntos base) y un aviso si un piso no queda exacto encima del otro
+  const PLs = (EPL && EPL.plantas) || [],
+    varios = pisos.filter(q => q.plantas.some(p => p.i >= 0)).length > 1;
+  G.ref = varios && PLs.every(dpTieneBase);
+  G.aviso = "";
+  if (varios && !G.ref)
+    G.aviso = "Los pisos se ponen uno encima del otro por las esquinas de sus encuadres, que pueden no coincidir.";
+  else if (G.ref) {
+    const mal = Object.entries(p3Alineacion()).filter(([, v]) => v.corre > 0.01);
+    if (mal.length)
+      G.aviso = `${mal.map(([i, v]) => `${PLs[i].n} queda corrido ${apsMm(v.corre)}`).join(", ")} respecto del plano de arquitectura.`;
+  }
   G.metros = mt;
   G.hT = hT;
-  G.notas = `${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
+  // Noche o mapa de iluminancia: la luz en el piso de cada ambiente
+  p3Luz(G);
+  p3LuzRotulos(G);
+  G.notas = `${G.sinFlujo ? `${G.sinFlujo} luminaria${G.sinFlujo > 1 ? "s" : ""} sin tipo ni potencia: no se sabe cuánta luz ${G.sinFlujo > 1 ? "dan" : "da"} (Pasos del diseño › Iluminación › Tipos de luminaria). ` : ""}${P3.luz !== "dia" ? "Iluminancia: la media de cada ambiente es la del cálculo de iluminación (método de los lúmenes, EM.010); su reparto en el piso es una estimación punto por punto, con luminarias de reparto lambertiano (criterio de la simulación). " : ""}${G.ref && P3.col ? "La línea naranja es la columna de referencia (el punto base de cada planta). " : ""}${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
   return G;
 }
 // Con «Abiertas hacia la vista», si la pared de normal n (hacia afuera) se quita con la cámara de ahora
@@ -488,11 +534,32 @@ function p3Escena(G) {
     );
     P.forEach((a, i) => arista([...a, z + hh], [...P[(i + 1) % P.length], z + hh]));
   });
+  // Noche o mapa: el piso con su luz
+  p3LuzPiso(op, G);
+  // Columna de referencia: el punto base de cada planta, el mismo punto del edificio en todos los pisos
+  if (G.ref && P3.col) {
+    const r = 0.06,
+      { z, zt } = G.lim;
+    op.losa(
+      [
+        [-r, -r],
+        [r, -r],
+        [r, r],
+        [-r, r]
+      ],
+      zt + 0.35,
+      z,
+      C("#e8771e"),
+      T3_MAT.pintura
+    );
+  }
   // Abiertas hacia la vista: sin las paredes que miran al ojo (salvo desde arriba), para ver adentro
   const abre = p3Abiertas();
   G.firma = G.muros.map(m => (abre(m.n) ? 1 : 0)).join("");
-  G.muros.forEach(({ P, z0, z1, n }) => {
-    if (!abre(n)) op.losa(P, z0, z1, PARED, T3_MAT.pared);
+  // De noche, cada pared con la luz media de su ambiente
+  const noche = P3.luz === "noche";
+  G.muros.forEach(({ P, z0, z1, n, ai }) => {
+    if (!abre(n)) op.losa(P, z0, z1, noche ? p3LuzPared(G, ai, PARED) : PARED, noche ? T3_MAT.ambiente : T3_MAT.pared);
   });
   // Salidas
   G.sims.forEach(({ p: [x, y, z], hr, techo, tipo, muro, col, cir }) => {
@@ -500,8 +567,18 @@ function p3Escena(G) {
       c = res ? resC : C(col);
     if (techo) {
       const r = tipo === "luz" ? 0.15 : 0.07,
-        luz = tipo === "luz";
-      op.cil([x, y, z], [x, y, z - 0.025], r, r, res ? c : BLANCO, T3_MAT.plastico, 28);
+        luz = tipo === "luz",
+        // De noche, toda la luminaria encendida (se ve también desde arriba)
+        brilla = luz && P3.luz === "noche";
+      op.cil(
+        [x, y, z],
+        [x, y, z - 0.025],
+        r,
+        r,
+        brilla ? LUZ : res ? c : BLANCO,
+        brilla ? T3_MAT.luz : T3_MAT.plastico,
+        28
+      );
       op.cil(
         [x, y, z - 0.025],
         [x, y, z - 0.035],

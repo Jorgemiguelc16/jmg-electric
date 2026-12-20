@@ -22,7 +22,10 @@ const T3_MAT = {
   // Vista 3D de la planta: luminaria encendida, piso de madera y piso cerámico
   luz: 13,
   madera: 14,
-  ceramica: 15
+  ceramica: 15,
+  // Simulación de noche: color propio, tal cual (el piso según su iluminancia), y la pared con la luz de su ambiente
+  propio: 16,
+  ambiente: 17
 };
 const T3_NL = 28,
   T3_NP = 8,
@@ -65,7 +68,7 @@ void main(){vp=p;vn=n;vc=c;vk=k;gl_Position=m*vec4(p,1.);}`;
 const T3_FS = `#version 300 es
 precision highp float;precision highp sampler2DArrayShadow;
 in vec3 vp,vn,vc;flat in float vk;out vec4 sal;
-uniform vec3 ojo,cen,lim;uniform float alfa,rad;uniform sampler2D tx;uniform sampler2DArrayShadow som;
+uniform vec3 ojo,cen,lim;uniform float alfa,rad,noche;uniform sampler2D tx;uniform sampler2DArrayShadow som;
 uniform vec3 ld[${T3_NL}],lc[${T3_NL}],ls[${T3_NL}],lu[${T3_NL}];
 float h(vec3 q){q=fract(q*.1031);q+=dot(q,q.zyx+31.32);return fract((q.x+q.y)*q.z);}
 float ru(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
@@ -111,9 +114,9 @@ E+=vec3(.062,.064,.068)+vec3(.045,.042,.038)*max(-n.z,0.);
 vec3 r=reflect(-v,n),F0=mix(vec3(.04),a,me);float nv=max(dot(n,v),0.),oc=clamp(.22+1.5*bl/tt,0.,1.);
 vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.),sp=cielo(r,ro)*F*oc*es;
 vec3 c=a*E*(1.-me*.72)*1.02+sp*(1.-.35*ro);
-if(k==13)c=a*1.35+c*.15;
+if(k==13)c=a*1.35+c*.15;else if(k==17)c=a*(.62+.2*abs(n.x)+.1*abs(n.y)+.3*max(n.z,0.));else c*=1.-.93*noche;
 if(k==8){al=clamp(alfa+F.g*1.3+.35*smoothstep(1.2,2.4,cielo(r,ro).g),0.,.9);c=a*.5+cielo(r,ro)*.35;}
-c=c*(1.+c/4.4)/(1.+.3*c);sal=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),al);}`;
+c=c*(1.+c/4.4)/(1.+.3*c);sal=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),al);if(k==16)sal=vec4(vc,al);}`;
 const T3_LV = `#version 300 es
 in vec3 p;uniform mat4 m;void main(){gl_Position=m*vec4(p,1.);gl_Position.z-=.0006*gl_Position.w;}`;
 const T3_LF = `#version 300 es
@@ -122,8 +125,8 @@ precision mediump float;uniform vec4 col;out vec4 sal;void main(){sal=col;}`;
 const T3_BV = `#version 300 es
 out vec2 u;void main(){u=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(u*2.-1.,.9999,1.);}`;
 const T3_BF = `#version 300 es
-precision highp float;in vec2 u;out vec4 sal;void main(){float d=length((u-vec2(.5,.58))*vec2(1.05,1.1));
-vec3 c=mix(vec3(.985,.988,.992),vec3(.83,.85,.87),smoothstep(.12,.85,d));sal=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/255.,1.);}`;
+precision highp float;in vec2 u;uniform float noche;out vec4 sal;void main(){float d=length((u-vec2(.5,.58))*vec2(1.05,1.1));
+vec3 c=mix(mix(vec3(.985,.988,.992),vec3(.83,.85,.87),smoothstep(.12,.85,d)),mix(vec3(.07,.08,.12),vec3(.02,.025,.04),smoothstep(.1,.9,d)),noche);sal=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/255.,1.);}`;
 // Copia una imagen multiplicada por f: para sumar las tandas y para mostrar su promedio
 const T3_MF = `#version 300 es
 precision highp float;uniform sampler2D a;uniform float f;in vec2 u;out vec4 sal;void main(){sal=vec4(texture(a,u).rgb*f,1.);}`;

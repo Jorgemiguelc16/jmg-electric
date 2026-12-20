@@ -55,6 +55,7 @@ function p3Modo(on) {
     $("p3Vista").innerHTML = "";
     P3_FICHA = null;
     T3.herr = "girar";
+    T3.noche = 0;
     T3.trasGirar = null;
     plDibujar();
   }
@@ -189,14 +190,30 @@ function p3Render(conservar) {
   $("p3Barra").innerHTML =
     `<label class="p3-sel">Pisos<select data-p3s="sel">${op(pisos, P3.sel)}</select></label>` +
     `<label class="p3-sel">Paredes<select data-p3s="pared">${op(P3_PAREDES, P3.pared)}</select></label>` +
+    `<label class="p3-sel" title="Noche: cómo iluminan las luminarias; mapa: la iluminancia en el piso de cada ambiente, en lux">Luz<select data-p3s="luz">${op(
+      [
+        ["dia", "Día"],
+        ["noche", "Noche (simulación)"],
+        ["lux", "Mapa de iluminancia"]
+      ],
+      P3.luz
+    )}</select></label>` +
     `<label class="p3-sel">Resaltar<select data-p3s="res"${cirs.length ? "" : " disabled"}>${op([["", cirs.length ? "Ningún circuito" : "Sin circuitos"], ...cirs], P3.res)}</select></label>` +
-    `<span class="p3-chks">${chk("sal", "Salidas", "Luminarias, interruptores, tomacorrientes, tableros… a su altura de montaje")}${chk("tub", "Tuberías", "Tuberías, bajadas, cajas y montantes, como los mide el cálculo")}${chk("alt", "Alturas", "La altura de montaje de cada salida", !P3.sal)}${chk("plano", "Plano en el piso", "El plano de arquitectura en líneas sobre el piso")}</span>` +
+    `<span class="p3-chks">${chk("sal", "Salidas", "Luminarias, interruptores, tomacorrientes, tableros… a su altura de montaje")}${chk("tub", "Tuberías", "Tuberías, bajadas, cajas y montantes, como los mide el cálculo")}${chk("alt", "Alturas", "La altura de montaje de cada salida", !P3.sal)}${chk("plano", "Plano en el piso", "El plano de arquitectura en líneas sobre el piso")}${G.ref ? chk("col", "Columna de referencia", "La línea naranja: el punto base de cada planta, el mismo punto del edificio en todos los pisos (Alinear pisos)") : ""}</span>` +
+    (G.aviso
+      ? `<span class="p3-aviso" role="status">⚠ ${esc(G.aviso)} <button type="button" class="btn sm" data-p3a>Alinear pisos</button></span>`
+      : "") +
     `<button type="button" class="btn sm sec" data-p3i title="Guarda lo que se ve como imagen PNG, con los nombres">Guardar imagen</button>`;
   if (!conservar || !$("p3Vista").querySelector(".p3-nav")) $("p3Vista").innerHTML = p3HtmlVista();
   $("p3Nota").textContent =
     `Panel de la izquierda: elegir, girar o mano al arrastrar; rueda para acercar; clic en un elemento para ver su ficha. ${G.notas}`;
   if (conservar) T3.vista = null;
   T3.herr = P3_HERR;
+  T3.noche = P3.luz === "noche" ? 1 : 0;
+  // Leyenda del mapa de iluminancia
+  const d3 = $("p3Vista").querySelector(".pt-3d");
+  d3.querySelectorAll(".p3-ley").forEach(x => x.remove());
+  d3.insertAdjacentHTML("beforeend", p3LuzLeyenda());
   T3.trasGirar = () => setTimeout(p3Fondo, 0);
   t3Montar($("p3Vista").querySelector(".pt-3l"), G, p3Escena, "planta del proyecto", () => p3Render(true));
   p3Panel();
@@ -326,7 +343,7 @@ function p3Imagen() {
   svg.setAttribute("height", H);
   svg.insertAdjacentHTML(
     "afterbegin",
-    "<style>text{font:11px Arial,Helvetica,sans-serif;fill:#14212e;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}.ra{font-weight:700;font-size:11.5px}.no{fill:#46525f}</style>"
+    "<style>text{font:11px Arial,Helvetica,sans-serif;fill:#14212e;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}.ra{font-weight:700;font-size:11.5px}.no{fill:#46525f}.bajo{fill:#b3261e;font-weight:700}</style>"
   );
   const im = new Image();
   im.onload = () => {
@@ -358,6 +375,7 @@ p3Zona().addEventListener("click", e => {
   const f = e.target.closest("[data-p3f]"),
     n = e.target.closest("[data-p3n]");
   if (e.target.closest("[data-p3i]")) return p3Imagen();
+  if (e.target.closest("[data-p3a]")) return apsAbrir();
   if (e.target.closest("[data-t3]")) {
     // Una vista de abajo: todo el edificio
     P3_FOCO = "";

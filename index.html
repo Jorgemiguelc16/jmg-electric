@@ -4505,6 +4505,23 @@
                     <rect x="3" y="3" width="18" height="18" stroke-dasharray="3 2.4" stroke="#c77d2e" />
                     <path d="M7 7h10v10H7zM12 7v5h5" /></svg
                   ><span>Encuadrar<br />planta</span></button
+                ><button
+                  type="button"
+                  class="rb"
+                  data-pl="alinear"
+                  data-pl-req
+                  title="Alinear pisos: pone el punto base de cada planta en el mismo punto del edificio, comparando las columnas y los muros del plano de arquitectura (o a mano, con una esquina enganchada en cada piso), para que los pisos queden exactos uno encima del otro"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#14304f"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 17l8 4 8-4M4 12l8 4 8-4M4 7l8 4 8-4-8-4z" />
+                    <path d="M12 3v18" stroke="#c77d2e" stroke-dasharray="2 2" /></svg
+                  ><span>Alinear<br />pisos</span></button
                 ></div
               ><div class="gl">Plantas</div></div
             ></div
@@ -7162,6 +7179,24 @@
         >
       </div>
     </div>
+    <!-- Alinear pisos (js/editor/ambientes/alinear-pisos.js) -->
+    <div class="welcome vw-ov" id="apsDlg" hidden>
+      <div class="vw rev-box aps-box" role="dialog" aria-modal="true" aria-labelledby="apsT">
+        <div class="vw-bar"
+          ><svg class="vw-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M2 11l6 3 6-3M2 7.5l6 3 6-3M2 4l6 3 6-3-6-3z" /></svg
+          ><span id="apsT">Alinear pisos</span
+          ><button type="button" class="vw-x" data-aps="cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button></div
+        >
+        <div class="rev-lista" id="apsLista"></div>
+        <div class="vw-pie"
+          ><span class="vw-nota">A mano: una esquina de columna o muro, enganchada, en cada piso</span
+          ><button class="vw-btn" type="button" data-aps="manual">Marcar a mano</button
+          ><button class="vw-btn" type="button" data-aps="cerrar">Cancelar</button
+          ><button class="vw-btn def" type="button" data-aps="aplicar">Aplicar</button></div
+        >
+      </div>
+    </div>
     <!-- Tipos de luminaria del proyecto (js/editor/ (plantas-areas.js … repartir-pasos.js)) -->
     <div class="welcome vw-ov" id="lumDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="luT">
@@ -8449,6 +8484,7 @@
     ><script src="js/editor/ambientes/plantas-areas.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/ambientes.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/area-piso.js?v=3.5.0"></script
+    ><script src="js/editor/ambientes/alinear-pisos.js?v=3.5.0"></script
     ><script src="js/editor/revision/revision-normas.js?v=3.5.0"></script
     ><script src="js/editor/revision/revision-equipos.js?v=3.5.0"></script
     ><script src="js/editor/plano/arquitectura.js?v=3.5.0"></script
@@ -8469,6 +8505,7 @@
     ><script src="js/editor/ambientes/circuitos-auto.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/tuberias-auto.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/planta-3d.js?v=3.5.0"></script
+    ><script src="js/editor/ambientes/planta-3d-luz.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/planta-3d-vista.js?v=3.5.0"></script
     ><script src="js/editor/revision/pasos-diseno.js?v=3.5.0"></script>
     <script src="js/editor/plano/capas.js?v=3.5.0"></script>

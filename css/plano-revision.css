@@ -209,3 +209,35 @@
   color: var(--ws-text, #1f2a36);
   font: 12.5px var(--f-mono);
 }
+/* Alinear pisos (js/editor/ambientes/alinear-pisos.js) */
+.aps-box {
+  width: min(760px, calc(100vw - 32px));
+}
+.aps-t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.aps-t th,
+.aps-t td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #e3e7ec;
+  text-align: left;
+  vertical-align: top;
+}
+.aps-t th {
+  font-weight: 600;
+  color: #5f6b77;
+}
+.aps-t .n {
+  text-align: right;
+  white-space: nowrap;
+}
+.aps-ok td:last-child {
+  color: #2e7d32;
+  font-weight: 600;
+}
+.aps-dudoso td:last-child,
+.aps-sin td:last-child {
+  color: #b26a00;
+}

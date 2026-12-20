@@ -301,12 +301,15 @@ function t3Dibujar(tanda = 0) {
   gl.disable(gl.CULL_FACE);
   sueltos();
   gl.useProgram(T3.L.pb);
+  // De noche (simulación de la planta): el fondo oscuro y la escena apagada, salvo lo que tiene luz propia
+  gl.uniform1f(U(T3.L.pb, "noche"), T3.noche || 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(pg);
   t3PonerLuz(T3, cen, rad);
+  gl.uniform1f(U(pg, "noche"), T3.noche || 0);
   // Pared: se desvanece lejos del equipo y al mirarlo de costado, para no taparlo
   const pv = Math.max(0, Math.min(1, (-K.f[1] - 0.2) / 0.25));
   if (T3.pared && E.pa && pv) {
@@ -400,7 +403,7 @@ function t3Rotulos(K, w, h) {
       const [x, y] = A(r.p);
       if (x < 0 || y < 0 || x > w || y > h) return;
       txt(x, y - (r.c ? 11 : 0), r.t, r.c || "ra");
-      if (r.s) txt(x, y + 13, r.s, "no");
+      if (r.s) txt(x, y + 13, r.s, r.sc || "no");
     });
     if (sale) {
       const [sx, sy] = A(sale);

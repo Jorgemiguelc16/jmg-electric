@@ -51,7 +51,8 @@ function plOrden(txt) {
         planta: n ? "Designe la esquina opuesta" : "Designe una esquina de la planta",
         mano: "Arrastre para desplazar el plano · rueda para acercar o alejar",
         zventana: n ? "Designe la esquina opuesta" : "Designe una esquina del rectángulo que quiere ver",
-        lamzona: n ? "Designe la esquina opuesta" : "Designe una esquina de lo que va en la lámina"
+        lamzona: n ? "Designe la esquina opuesta" : "Designe una esquina de lo que va en la lámina",
+        pbase: "Clic en la misma esquina de columna o muro en cada piso"
       };
     c.innerHTML = dsEsHerr(PLH.h)
       ? dsOrden(PLH.h, n)
@@ -101,6 +102,8 @@ $("plCmdV").addEventListener("keydown", e => {
 });
 function plPunto(p) {
   const h = PLH.h;
+  // Alinear pisos a mano (js/editor/ambientes/alinear-pisos.js)
+  if (h === "pbase") return apsClic(p);
   if (h === "obj") {
     const i = plObjeto(p[0], p[1], (8 * plDpr()) / PLV.s);
     if (i < 0) return plSumaObjetos();

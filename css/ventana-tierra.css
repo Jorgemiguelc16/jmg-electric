@@ -337,6 +337,10 @@
 .pt-3l .no {
   fill: #46525f;
 }
+.pt-3l .bajo {
+  fill: #b3261e;
+  font-weight: 600;
+}
 .pt-3l .co {
   fill: none;
   stroke: #14304f;

@@ -111,6 +111,50 @@
 .p3-vista .pt-3b .p3-sel select {
   max-width: 190px;
 }
+.p3-aviso {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid #e9c46a;
+  border-radius: 4px;
+  background: #fff8e1;
+  color: #7a4f00;
+}
+/* Leyenda del mapa de iluminancia */
+.p3-ley {
+  position: absolute;
+  right: 12px;
+  bottom: 48px;
+  width: 280px;
+  padding: 6px 12px 16px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  font: 11px var(--f-body);
+  color: var(--dl-ink);
+}
+.p3-ley b {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.p3-ley-b {
+  display: block;
+  height: 10px;
+  border-radius: 2px;
+}
+.p3-ley-n {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+.p3-ley-n i {
+  position: absolute;
+  top: 2px;
+  font-style: normal;
+  transform: translateX(-50%);
+}
 /* Ficha del elemento elegido */
 .p3-ficha {
   position: absolute;

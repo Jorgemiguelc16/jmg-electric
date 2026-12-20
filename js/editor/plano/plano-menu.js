@@ -247,7 +247,9 @@ function edMenuAbrir(e) {
       );
   }
   // Punto base de la planta: con dos o más plantas, sin nada del diseño elegido
-  const pb = PLH.eng ? [PLH.eng[0], PLH.eng[1]] : p,
+  // El punto base va justo en una esquina o un cruce del plano (aunque el enganche esté apagado), para que coincida
+  const ex = PLH.eng ? null : apsPuntoExacto(p[0], p[1]),
+    pb = PLH.eng ? [PLH.eng[0], PLH.eng[1]] : ex ? [ex[0], ex[1]] : p,
     ip = EPL.plantas.length > 1 && !sel.length ? dpPlantaDe(pb[0], pb[1]) : -1;
   ED_MENU.pb = pb;
   if (ip >= 0) {
