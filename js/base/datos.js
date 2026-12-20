@@ -431,6 +431,7 @@ const HLP = {
   hBraq: "Criterio del proyectista (valor usual 2.00 m). También se usa para la luminaria de emergencia.",
   hTomaEm:
     "Tomacorriente donde se enchufa la luminaria de emergencia (equipo autónomo), encima de ella. Criterio del proyectista (valor usual 2.20 m).",
+  hEsc: "Luz de escalón o de gradas, empotrada en la pared junto a los peldaños. Criterio del proyectista (valor usual 0.30 m sobre el peldaño).",
   hCam: "Cámaras de videovigilancia en pared, sensores de movimiento y sirenas. Criterio del proyectista (valor usual 2.40 m): fuera del alcance de la mano. Las cámaras domo, los detectores y los equipos Wi-Fi van en el techo.",
   eqNvr:
     "Criterio del proyectista (60 W por defecto, valor usual). Grabador de video (NVR o DVR), sin las cámaras: si las alimenta por el cable de red, sume los puertos PoE con el botón de sus Propiedades. Vale para todos los del plano sin potencia propia; la de cada uno se escribe en Propiedades o en la ventana Potencias. Use la de la placa del equipo.",

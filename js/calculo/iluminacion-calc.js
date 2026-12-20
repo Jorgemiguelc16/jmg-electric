@@ -169,7 +169,11 @@ function lumCalc(PL, c, L) {
     const ip = plantaDe((cx * 2) / e.pts.length, (cy * 2) / e.pts.length),
       piso = plantas.length ? (ip >= 0 ? plPisoPlanta(plantas[ip], ip) : null) : 1;
     // Altura de montaje: la media de las luminarias del ambiente (la suya o la de Parámetros); sin ellas, el techo
-    const alt = s => (Number.isFinite(s.h) ? s.h : plArt(s.k)[1] === "braq" ? A.braq : A.techo),
+    const alt = s => {
+        if (Number.isFinite(s.h)) return s.h;
+        const b = plArt(s.k)[1];
+        return b === "T" ? A.techo : typeof b === "number" ? b : Number.isFinite(A[b]) ? A[b] : A.techo;
+      },
       hm = S.length ? S.reduce((x, s) => x + alt(s), 0) / S.length : A.techo,
       h = Math.max(0.1, hm - (suelo ? 0 : L.ht)),
       K = lumIndice(m2, per, h),

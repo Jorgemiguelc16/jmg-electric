@@ -1,8 +1,10 @@
 /* AJUSTAR DISTRIBUCIÓN DE LUMINARIAS (diseño automático, fase B1)
    Ventana de un ambiente para acomodar sus luminarias a gusto del proyectista, con vista previa en el plano y el
    resultado del cálculo de iluminación al instante (el mismo motor: lumCalc, método de los lúmenes, EM.010):
-   · forma: matriz (columnas a lo largo × filas a lo ancho), en una fila (pasadizos), una al centro, o central +
-     perimetral (una al centro y otras alrededor, por ejemplo dicroicos, de otro tipo de luminaria);
+   · forma: matriz (columnas a lo largo × filas a lo ancho), en una fila (pasadizos), una al centro, central +
+     perimetral (una al centro y otras alrededor, por ejemplo dicroicos, de otro tipo de luminaria), en las paredes
+     (apliques o reflectores repartidos según el largo de cada pared) o en las gradas (luces de escalón a lo largo
+     de una pared o de las dos); las de pared se apoyan en el muro como al colocarlas a mano (dsApoyar);
    · la distancia a la pared, en cada sentido: vacía, la automática (la mitad de la separación); escrita, es criterio
      del proyectista y la separación entre luminarias sale de ella;
    · el tipo de luminaria y el símbolo de cada grupo (el central y el perimetral pueden ser distintos);
@@ -16,10 +18,15 @@ const AD_FORMAS = [
   ["mat", "Matriz", "Columnas × filas con la misma separación"],
   ["fila", "En una fila", "A lo largo del ambiente, centrada (pasadizos)"],
   ["cen", "Una al centro", "Una sola luminaria en el centro del ambiente"],
-  ["cp", "Central + perimetral", "Una al centro y otras alrededor, a la misma distancia de las paredes"]
+  ["cp", "Central + perimetral", "Una al centro y otras alrededor, a la misma distancia de las paredes"],
+  ["par", "En las paredes", "Apliques o reflectores repartidos en las paredes según su largo"],
+  ["grad", "En las gradas", "Luces de escalón a lo largo de una pared de la escalera, o de las dos"]
 ];
-// Símbolos de alumbrado en techo para elegir (Norma DGE)
-const AD_SIMS = ["luz", "luzEmp", "lumG", "lamp", "fluor", "fluorEmp", "posLuz"];
+// Símbolos para elegir: los que van en un punto del ambiente (techo, proyector, farol) y los que van en la pared
+const AD_SIMS = ["luz", "luzEmp", "lumG", "lamp", "fluor", "fluorEmp", "posLuz", "proy", "farol"];
+const AD_SIMS_P = ["braq", "braqEmp", "braqPA", "proyP", "escal"];
+// Lados de la escalera para las luces de escalón
+const AD_LADOS = { a: "En una pared", b: "En la pared de enfrente", ab: "En las dos paredes" };
 // Estado: el área (id), las opciones (o), de dónde se abrió (volver: "lc", "cal" o "") y lo que se ve en el plano
 const AD = { id: null, o: null, volver: "", vista: null };
 const AD_VW = ventanaMovil(document.querySelector("#adDlg .vw"), "jmg-electric-distribucion", {
@@ -40,8 +47,12 @@ function adAmb() {
   if (!a || !G) return null;
   return { el, a, G, P: R.par, f: EPL.f || 1, tipos: (D.lums || []).filter(t => !t.emer) };
 }
-// Símbolo de un tipo de luminaria: el que ya usa en el diseño; si no se usa, el dado
-const adSimDe = (lt, def) => (dsD().els.some(e => e.t === "sim" && e.lt === lt) ? lcSimbolo(lt) : def);
+// Símbolo de un tipo de luminaria: el que ya usa en el diseño (si es de la lista); si no, el dado
+function adSimDe(lt, def, lista = AD_SIMS) {
+  if (!dsD().els.some(e => e.t === "sim" && e.lt === lt)) return def;
+  const k = lcSimbolo(lt);
+  return lista.includes(k) ? k : def;
+}
 // La distribución automática (la de «Colocar luminarias»: la matriz del cálculo) con el tipo lt
 function adAuto(A, lt) {
   const { el, a, P, f, tipos } = A,
@@ -64,7 +75,14 @@ function adAuto(A, lt) {
     lt2: otro ? otro.id : lt,
     k2: adSimDe(otro ? otro.id : lt, "luzEmp"),
     n2: 4,
-    d2: 0.6
+    d2: 0.6,
+    // En las paredes: cantidad y símbolo; en las gradas: una cada 0.90 m (unos tres peldaños, criterio)
+    np: 4,
+    kp: adSimDe(lt, "braq", AD_SIMS_P),
+    ng: Math.max(2, Math.round((Math.max(A.G.W, A.G.H) * f) / 0.9)),
+    kg: adSimDe(lt, "escal", AD_SIMS_P),
+    lado: "a",
+    pg: null
   };
 }
 // Al abrir: la distribución guardada en el área o, sin ella, la automática
@@ -78,6 +96,9 @@ function adInicial(A) {
   const r = { ...o, ...d, lt, lt2: hay(d.lt2) ? d.lt2 : o.lt2 };
   if (!AD_SIMS.includes(r.k)) r.k = o.k;
   if (!AD_SIMS.includes(r.k2)) r.k2 = o.k2;
+  if (!AD_SIMS_P.includes(r.kp)) r.kp = o.kp;
+  if (!AD_SIMS_P.includes(r.kg)) r.kg = o.kg;
+  if (!AD_LADOS[r.lado]) r.lado = o.lado;
   return r;
 }
 
@@ -136,6 +157,62 @@ function adPos(A, o) {
     R.sep = largo
       ? { su: l.sep, sv: null, pu: l.pared, pv: (H / 2) * f }
       : { su: null, sv: l.sep, pu: (W / 2) * f, pv: l.pared };
+  } else if (o.f === "par" || o.f === "grad") {
+    // En la pared: el punto (u, v) del muro y la dirección (du, dv) hacia él, en los ejes del ambiente
+    const apoyar = (u, v, du, dv, k) => {
+      const e = 0.05 / f;
+      if (!plDentro(u - du * e, v - dv * e, loc)) return R.fuera++;
+      const q = dsApoyar(k, [u * c - v * s, u * s + v * c], du * c - dv * s, du * s + dv * c);
+      L.push({ k, lt: o.lt, x: q.x, y: q.y, r: q.r });
+    };
+    if (o.f === "par") {
+      // Repartidas en las paredes según su largo (las de menos de 0.30 m no llevan), a la mitad de sus partes
+      const n = loc.length / 2,
+        lados = [];
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n,
+          a = [loc[2 * i], loc[2 * i + 1]],
+          b = [loc[2 * j], loc[2 * j + 1]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l * f >= 0.3) lados.push({ a, b, l });
+      }
+      const P0 = lados.reduce((x, d) => x + d.l, 0);
+      // Cuántas en cada pared: por su largo, con el método del mayor resto
+      lados.forEach(d => {
+        d.q = (o.np * d.l) / P0;
+        d.n = Math.floor(d.q);
+      });
+      let falta = o.np - lados.reduce((x, d) => x + d.n, 0);
+      [...lados].sort((p, q) => q.q - q.n - (p.q - p.n)).forEach(d => falta-- > 0 && d.n++);
+      lados.forEach(({ a, b, l, n: m }) => {
+        let du = (b[1] - a[1]) / l,
+          dv = -(b[0] - a[0]) / l;
+        const mu = (a[0] + b[0]) / 2,
+          mv = (a[1] + b[1]) / 2,
+          e = 0.05 / f;
+        // La dirección hacia el muro es la que sale del ambiente
+        if (plDentro(mu + du * e, mv + dv * e, loc)) {
+          du = -du;
+          dv = -dv;
+        }
+        for (let i = 0; i < m; i++) {
+          const t = (i + 0.5) / m;
+          apoyar(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, du, dv, o.kp);
+        }
+      });
+      R.sep = { su: null, sv: null, pu: null, pv: null };
+    } else {
+      // A lo largo del lado más largo (el sentido de la escalera), en una pared, en la de enfrente o en las dos
+      const largo = W >= H,
+        l = linea(o.ng, largo ? W : H, o.pg),
+        lados = { a: [0], b: [1], ab: [0, 1] }[o.lado] || [0];
+      lados.forEach(w =>
+        l.xs.forEach(x =>
+          largo ? apoyar(u0 + x, w ? v1 : v0, 0, w ? 1 : -1, o.kg) : apoyar(w ? u1 : u0, v0 + x, w ? 1 : -1, 0, o.kg)
+        )
+      );
+      R.sep = largo ? { su: l.sep, sv: null, pu: null, pv: null } : { su: null, sv: l.sep, pu: null, pv: null };
+    }
   } else if (o.f === "cen") {
     const [u, v] = centro();
     poner(u, v, o.k, o.lt);
@@ -176,10 +253,22 @@ function adPos(A, o) {
   }
   return R;
 }
+/* Luminarias del ambiente que la distribución reemplaza: las de su clase. Las formas de pared (en las paredes, en
+   las gradas) reemplazan las que van en la pared; las demás, las de techo: así una escalera puede tener sus luces
+   de techo y sus luces de escalón, y una sala sus luminarias y sus apliques */
+const adDePared = k => !!(DS_CAT[k] && DS_CAT[k].m === "izq");
+function adQuita(A, o) {
+  const pared = o.f === "par" || o.f === "grad",
+    D = dsD();
+  return A.a.ids.filter(id => {
+    const e = D.els.find(x => x.id === id);
+    return e && adDePared(e.k) === pared;
+  });
+}
 // Cálculo de iluminación del ambiente con la distribución en lugar de sus luminarias (el mismo motor, lumCalc)
-function adCalc(A, L) {
+function adCalc(A, L, ids) {
   const D = dsD(),
-    quitar = new Set(A.a.ids),
+    quitar = new Set(ids),
     nuevos = L.map((p, i) => ({ t: "sim", id: "ad" + i, k: p.k, x: p.x, y: p.y, r: p.r, lt: p.lt })),
     R = lumCalc(
       { f: EPL.f, plantas: EPL.plantas, dis: { ...D, els: D.els.filter(e => !quitar.has(e.id)).concat(nuevos) } },
@@ -249,12 +338,12 @@ function adForm() {
             `<option value="${t.id}"${t.id === sel ? " selected" : ""}>${esc(t.id)} · ${esc(t.n || "")}${t.w > 0 ? ` · ${fmt(t.w, 0)} W` : ""}</option>`
         )
         .join(""),
-    opS = sel =>
-      AD_SIMS.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${esc(DS_CAT[k].n)}</option>`).join(""),
+    opS = (sel, lista) =>
+      lista.map(k => `<option value="${k}"${k === sel ? " selected" : ""}>${esc(DS_CAT[k].n)}</option>`).join(""),
     num = (k, lab, v, min, max, step, uni, ph) =>
       `<label><span>${lab}</span><span class="ad-in"><input type="number" data-ad-v="${k}" value="${v ?? ""}" min="${min}" max="${max}" step="${step}"${ph ? ` placeholder="${ph}"` : ""}>${uni ? `<em>${uni}</em>` : ""}</span></label>`,
-    lum = (kt, ks, lt, k) =>
-      `<label>Tipo de luminaria<select data-ad-v="${kt}">${opT(lt)}</select></label><label>Símbolo<select data-ad-v="${ks}">${opS(k)}</select></label>`,
+    lum = (kt, ks, lt, k, lista = AD_SIMS) =>
+      `<label>Tipo de luminaria<select data-ad-v="${kt}">${opT(lt)}</select></label><label>Símbolo<select data-ad-v="${ks}">${opS(k, lista)}</select></label>`,
     Lm = G.W * f,
     Am = G.H * f;
   let cuerpo = "";
@@ -269,6 +358,19 @@ function adForm() {
       `<div class="ad-sec"><h4>Luminaria</h4>${lum("lt", "k", o.lt, o.k)}</div>` +
       `<div class="ad-sec"><h4>Fila</h4>${num("n", `Cantidad <small>a lo largo (${m(Math.max(Lm, Am))} m)</small>`, o.n, 1, 40, 1)}${num("pu", "A la pared, en los extremos", o.pu, 0, 50, 0.05, "m", "auto")}</div>`;
   else if (o.f === "cen") cuerpo = `<div class="ad-sec"><h4>Luminaria</h4>${lum("lt", "k", o.lt, o.k)}</div>`;
+  else if (o.f === "par")
+    cuerpo =
+      `<div class="ad-sec"><h4>Luminaria de pared</h4>${lum("lt", "kp", o.lt, o.kp, AD_SIMS_P)}</div>` +
+      `<div class="ad-sec"><h4>En las paredes</h4>${num("np", "Cantidad <small>en todo el ambiente</small>", o.np, 1, 40, 1)}` +
+      `<p class="ad-ayuda">Se reparten en las paredes según su largo, al medio de cada parte, a la altura del símbolo (Parámetros › Alturas). Si alguna cae en una puerta o una ventana, muévala después en el plano.</p></div>`;
+  else if (o.f === "grad")
+    cuerpo =
+      `<div class="ad-sec"><h4>Luz de escalón</h4>${lum("lt", "kg", o.lt, o.kg, AD_SIMS_P)}</div>` +
+      `<div class="ad-sec"><h4>En las gradas</h4>${num("ng", `Cantidad <small>por pared, a lo largo (${m(Math.max(Lm, Am))} m)</small>`, o.ng, 1, 40, 1)}` +
+      `<label>Pared<select data-ad-v="lado">${Object.entries(AD_LADOS)
+        .map(([k, n]) => `<option value="${k}"${k === o.lado ? " selected" : ""}>${n}</option>`)
+        .join("")}</select></label>${num("pg", "A la pared, en los extremos", o.pg, 0, 50, 0.05, "m", "auto")}` +
+      `<p class="ad-ayuda">Criterio: una luz cada tres peldaños aproximadamente (0.90 m), a la altura de Parámetros › Alturas (luz de escalón, 0.30 m).</p></div>`;
   else
     cuerpo =
       `<div class="ad-sec"><h4>Central</h4><label class="ad-chk"><input type="checkbox" data-ad-v="c"${o.c ? " checked" : ""}><span>Con una luminaria al centro</span></label>${lum("lt", "k", o.lt, o.k)}</div>` +
@@ -288,7 +390,9 @@ function adIcono(k) {
     mat: '<circle cx="6" cy="7" r="1.6"/><circle cx="12" cy="7" r="1.6"/><circle cx="18" cy="7" r="1.6"/><circle cx="6" cy="15" r="1.6"/><circle cx="12" cy="15" r="1.6"/><circle cx="18" cy="15" r="1.6"/>',
     fila: '<circle cx="5" cy="11" r="1.6"/><circle cx="12" cy="11" r="1.6"/><circle cx="19" cy="11" r="1.6"/>',
     cen: '<circle cx="12" cy="11" r="2.4"/>',
-    cp: '<circle cx="12" cy="11" r="2.4"/><circle cx="5" cy="5" r="1.2"/><circle cx="19" cy="5" r="1.2"/><circle cx="5" cy="17" r="1.2"/><circle cx="19" cy="17" r="1.2"/>'
+    cp: '<circle cx="12" cy="11" r="2.4"/><circle cx="5" cy="5" r="1.2"/><circle cx="19" cy="5" r="1.2"/><circle cx="5" cy="17" r="1.2"/><circle cx="19" cy="17" r="1.2"/>',
+    par: '<rect x="8" y="2.6" width="2.4" height="2.4"/><rect x="13.6" y="17" width="2.4" height="2.4"/><rect x="2.6" y="9.8" width="2.4" height="2.4"/><rect x="19" y="9.8" width="2.4" height="2.4"/>',
+    grad: '<rect x="4" y="2.6" width="2.4" height="2.4"/><rect x="10.8" y="2.6" width="2.4" height="2.4"/><rect x="17.6" y="2.6" width="2.4" height="2.4"/><path d="M3 9h18M3 12h18M3 15h18M3 18h18" stroke="#999" stroke-width=".8"/>'
   }[k];
   return `<svg viewBox="0 0 24 22" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="19" fill="none" stroke="currentColor" stroke-width="1.2"/><g fill="#c77d2e">${p}</g></svg>`;
 }
@@ -298,7 +402,8 @@ function adActualizar() {
   if (!A) return adCerrar(false);
   const o = AD.o,
     Q = adPos(A, o),
-    r = Q.L.length ? adCalc(A, Q.L) : null,
+    ids = adQuita(A, o),
+    r = Q.L.length ? adCalc(A, Q.L, ids) : null,
     { a, P, tipos } = A,
     m = (v, d = 2) => fmt(v, d),
     t = tipos.find(x => x.id === o.lt),
@@ -306,7 +411,7 @@ function adActualizar() {
     smax = rs * a.h,
     S = Q.sep,
     avisos = [];
-  AD.vista = { L: Q.L, ocultas: new Set(a.ids) };
+  AD.vista = { L: Q.L, ocultas: new Set(ids) };
   plDibujar();
   // Separación máxima (criterio): la separación entre luminarias y el doble de la distancia a la pared
   if (o.f === "mat" || o.f === "fila") {
@@ -316,7 +421,10 @@ function adActualizar() {
         `La separación pasa la máxima de ${m(smax)} m (altura útil × ${m(rs, 1)}, criterio): la iluminación puede quedar dispareja.`
       );
   }
-  if ([o.pu, o.pv].some((p, i) => p != null && p * 2 > (i ? A.G.H : A.G.W) * A.f + 1e-9))
+  if (
+    (o.f === "mat" || o.f === "fila") &&
+    [o.pu, o.pv].some((p, i) => p != null && p * 2 > (i ? A.G.H : A.G.W) * A.f + 1e-9)
+  )
     avisos.push("La distancia a la pared es mayor que la mitad del ambiente: se toma la mitad.");
   if (Q.fuera)
     avisos.push(
@@ -338,19 +446,26 @@ function adActualizar() {
   ]
     .filter(Boolean)
     .join(" · ");
-  const ok = r && (a.Em == null || r.EmR + 1e-6 >= a.Em);
+  const ok = r && (a.Em == null || r.EmR + 1e-6 >= a.Em),
+    cl = o.f === "par" || o.f === "grad" ? "de pared" : "de techo";
+  /* Las luces de escalón van por debajo del plano de trabajo: el método de los lúmenes no las representa bien (su
+     altura útil sería casi nula). El resultado se muestra, pero como referencia */
+  if (o.f === "grad")
+    avisos.push(
+      "Las luces de escalón alumbran los peldaños (orientación). El método de los lúmenes no las representa bien porque van debajo del plano de trabajo: tome la iluminancia como referencia y verifique la escalera con sus luminarias de techo."
+    );
   $("adRes").innerHTML = !Q.L.length
     ? '<h4>Resultado</h4><p class="ad-mal">Ninguna luminaria cae dentro del ambiente.</p>'
     : `<h4>Resultado</h4><div class="ad-dato"><span>Luminarias</span><b>${Q.L.length}</b><em>${tipoTxt}</em></div>` +
       `<div class="ad-dato"><span>Potencia</span><b>${m(r ? r.W : 0, 0)} W</b><em>${r ? `${m(r.Wm2, 1)} W/m²` : ""}</em></div>` +
-      `<div class="ad-dato ad-em ${ok ? "ad-ok" : "ad-mal"}"><span>Iluminancia media</span><b>${r ? m(r.EmR, 0) : "—"} lx</b><em>${a.Em == null ? "el ambiente no pide iluminancia" : ok ? `cumple: pide ${m(a.Em, 0)} lx` : `bajo lo pedido: pide ${m(a.Em, 0)} lx`}</em></div>` +
+      `<div class="ad-dato ad-em ${o.f === "grad" ? "" : ok ? "ad-ok" : "ad-mal"}"><span>Iluminancia media</span><b>${r ? m(r.EmR, 0) : "—"} lx</b><em>${a.Em == null ? "el ambiente no pide iluminancia" : o.f === "grad" ? `solo referencia: pide ${m(a.Em, 0)} lx` : ok ? `cumple: pide ${m(a.Em, 0)} lx` : `bajo lo pedido: pide ${m(a.Em, 0)} lx`}</em></div>` +
       (a.N != null && a.Em > 0
         ? `<p class="ad-ayuda">Con ${esc(a.ref)}, el método de los lúmenes pide ${a.N}.${sepTxt ? ` Separación: ${sepTxt}.` : ""}</p>`
         : sepTxt
           ? `<p class="ad-ayuda">Separación: ${sepTxt}.</p>`
           : "") +
       (avisos.length ? `<ul class="ad-avisos">${avisos.map(x => `<li>${x}</li>`).join("")}</ul>` : "") +
-      `<p class="ad-ayuda">${a.n ? (a.n === 1 ? "Reemplaza la luminaria de alumbrado del ambiente (conserva su circuito y su letra)." : `Reemplaza las ${a.n} luminarias de alumbrado del ambiente (conserva su circuito y su letra si todas tenían la misma).`) : "El ambiente no tiene luminarias todavía."} Ctrl+Z deshace.</p>`;
+      `<p class="ad-ayuda">${ids.length ? (ids.length === 1 ? `Reemplaza la luminaria ${cl} del ambiente (conserva su circuito y su letra).` : `Reemplaza las ${ids.length} luminarias ${cl} del ambiente (conserva su circuito y su letra si todas tenían la misma).`) : `El ambiente no tiene luminarias ${cl} todavía.`}${a.n > ids.length ? ` Las ${cl === "de pared" ? "de techo" : "de pared"} (${a.n - ids.length}) se quedan.` : ""} Ctrl+Z deshace.</p>`;
   $("adDlg").querySelector('[data-ad="aplicar"]').disabled = !Q.L.length;
 }
 // Reemplaza las luminarias del ambiente por las de la distribución y la guarda en el área
@@ -361,7 +476,7 @@ function adAplicar() {
     Q = adPos(A, o);
   if (!Q.L.length) return;
   const D = dsD(),
-    quitar = new Set(A.a.ids),
+    quitar = new Set(adQuita(A, o)),
     viejas = D.els.filter(e => quitar.has(e.id)),
     igual = k => {
       const v = viejas.map(e => e[k]);
@@ -402,7 +517,13 @@ function adAplicar() {
     lt2: o.lt2,
     k2: o.k2,
     n2: o.n2,
-    d2: o.d2
+    d2: o.d2,
+    np: o.np,
+    kp: o.kp,
+    ng: o.ng,
+    kg: o.kg,
+    lado: o.lado,
+    ...(o.pg != null ? { pg: o.pg } : {})
   };
   edCambio();
   toast(
@@ -479,8 +600,8 @@ function adCambio(e) {
   if (!k || !AD.o) return;
   const o = AD.o;
   if (k === "c") o.c = t.checked;
-  else if (["lt", "k", "lt2", "k2"].includes(k)) o[k] = t.value;
-  else if (["pu", "pv"].includes(k)) {
+  else if (["lt", "k", "lt2", "k2", "kp", "kg", "lado"].includes(k)) o[k] = t.value;
+  else if (["pu", "pv", "pg"].includes(k)) {
     const v = parseFloat(t.value);
     o[k] = t.value.trim() === "" || !Number.isFinite(v) ? null : Math.min(50, Math.max(0, v));
   } else if (k === "d2") {
@@ -492,8 +613,9 @@ function adCambio(e) {
   }
   // Al cambiar el tipo, el símbolo que ya usa ese tipo en el diseño
   if (k === "lt" || k === "lt2") {
-    const ks = k === "lt" ? "k" : "k2";
-    o[ks] = adSimDe(t.value, o[ks]);
+    const ks = k === "lt2" ? "k2" : o.f === "par" ? "kp" : o.f === "grad" ? "kg" : "k";
+    // (en las gradas, si el tipo aún no está en el plano, la luz de escalón)
+    o[ks] = adSimDe(t.value, ks === "kg" ? "escal" : o[ks], ks === "kp" || ks === "kg" ? AD_SIMS_P : AD_SIMS);
     const s = $("adC").querySelector(`[data-ad-v="${ks}"]`);
     if (s) s.value = o[ks];
   }

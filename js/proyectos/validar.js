@@ -216,7 +216,13 @@ function valDist(d) {
     ...(typeof d.lt2 === "string" && /^L[0-9]{1,3}$/.test(d.lt2) ? { lt2: d.lt2 } : {}),
     ...(sim(d.k2) ? { k2: d.k2 } : {}),
     ...(ent(d.n2, 2, 40) ? { n2: d.n2 } : {}),
-    ...(num(d.d2) ? { d2: d.d2 } : {})
+    ...(num(d.d2) ? { d2: d.d2 } : {}),
+    ...(ent(d.np, 1, 40) ? { np: d.np } : {}),
+    ...(sim(d.kp) ? { kp: d.kp } : {}),
+    ...(ent(d.ng, 1, 40) ? { ng: d.ng } : {}),
+    ...(sim(d.kg) ? { kg: d.kg } : {}),
+    ...(["a", "b", "ab"].includes(d.lado) ? { lado: d.lado } : {}),
+    ...(num(d.pg) ? { pg: d.pg } : {})
   };
 }
 /* Diseño eléctrico dibujado sobre el plano (js/editor/diseno-*.js): capas, capa actual, elementos y escala de impresión,
@@ -385,7 +391,9 @@ function disValido(v) {
                   // Tipo de luminaria elegido para el cálculo de iluminación del ambiente
                   ...(typeof e.ar.lt === "string" && /^L[0-9]{1,3}$/.test(e.ar.lt) ? { lt: e.ar.lt } : {}),
                   // Distribución de sus luminarias (js/editor/ambientes/distribucion-ventana.js)
-                  ...(e.ar.dist && typeof e.ar.dist === "object" && ["mat", "fila", "cen", "cp"].includes(e.ar.dist.f)
+                  ...(e.ar.dist &&
+                  typeof e.ar.dist === "object" &&
+                  ["mat", "fila", "cen", "cp", "par", "grad"].includes(e.ar.dist.f)
                     ? { dist: valDist(e.ar.dist) }
                     : {})
                 }

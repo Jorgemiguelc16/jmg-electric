@@ -190,7 +190,12 @@ const PL_ART = {
       .concat(["proy", "proyIl", "proyDir"])
       .map(k => [k, ["al", "T"]])
   ),
-  ...Object.fromEntries(["braq", "braqEmp", "posLuzP", "emer", "emerB"].map(k => [k, ["al", "braq"]])),
+  ...Object.fromEntries(
+    ["braq", "braqEmp", "posLuzP", "emer", "emerB", "proyP", "braqPA"].map(k => [k, ["al", "braq"]])
+  ),
+  // Luz de gradas a su altura (hEsc); el farol de jardín, con su caja al pie del poste (la tubería va por el piso)
+  escal: ["al", "esc"],
+  farol: ["al", 0],
   ...Object.fromEntries(
     ["toma", "toma1", "toma3", "tomaPA", "tomaG", "tomaMult", "tomaTres", "tomaPE", "tomaObt", "tomaInt"]
       .concat(["tomaEnc", "tomaTr", "tomaUSB"])

@@ -142,7 +142,8 @@ function ctx(p = estado()) {
       fza: Math.max(0, n("hFza")),
       aire: Math.max(0, n("hAire")),
       tomaEm: n("hTomaEm") || 2.2,
-      cam: n("hCam") || 2.4
+      cam: n("hCam") || 2.4,
+      esc: n("hEsc") || 0.3
     },
     // Potencia sugerida de los equipos modernos (W), para los que no tienen la suya en el plano
     eq: Object.fromEntries(

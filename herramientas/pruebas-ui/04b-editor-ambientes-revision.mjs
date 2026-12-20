@@ -668,6 +668,98 @@ export default ({
     );
   });
 
+  prueba("Luminarias de exterior y de gradas: símbolos, en las paredes, en las gradas y sus alturas", async ok => {
+    await ejemplo("uni");
+    await abrirPlano();
+    await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
+    // Los símbolos nuevos: en el catálogo, con su dibujo, su clase y su altura
+    ok(
+      await J(
+        `["proyP", "braqPA", "escal", "farol"].every(k => DS_CAT[k] && DS_CAT[k].s === "alu" && plArt(k)[0] === "al" && simboloDGE([], k, 0, 0, 1))`
+      ),
+      "reflector en la pared, aplique hermético, luz de gradas y farol: en el catálogo, dibujados y con carga de alumbrado"
+    );
+    ok(
+      (await J(
+        `[plArt("escal")[1], ctx(estado()).alt.esc, plArt("farol")[1], plArt("braqPA")[1], DS_CAT.farol.c].join()`
+      )) === "esc,0.3,0,braq,criterio",
+      "luz de gradas a 0.30 m (Parámetros), farol con su caja al pie, aplique a la altura del braquete; el farol es criterio"
+    );
+    // Una sala de 4 × 3 m con su luminaria de techo y una escalera de 1 × 3.6 m
+    const R = await J(`(() => {
+      const X = ${OX}, Y = ${OY}, u = 1 / EPL.f, D = dsD();
+      D.lums = [{ id: "L1", n: "Aplique LED", w: 12, lm: 1000 }, { id: "L2", n: "Luz de escalón", w: 3, lm: 150 }];
+      const sa = dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 4 * u, Y, X + 4 * u, Y + 3 * u, X, Y + 3 * u], ar: { tp: "tech", n: "Sala pared", amb: "sala" } });
+      const lu = dsAgregar({ t: "sim", k: "luz", x: X + 2 * u, y: Y + 1.5 * u, r: 0, capa: "E-ALUMBRADO", lt: "L1", cir: "C-1", tab: "T9" });
+      const es = dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X + 5 * u, Y, X + 6 * u, Y, X + 6 * u, Y + 3.6 * u, X + 5 * u, Y + 3.6 * u], ar: { tp: "tech", n: "Escalera gradas", amb: "esc" } });
+      edCambio();
+      return { S: JSON.stringify(sa.id), E: JSON.stringify(es.id), LU: JSON.stringify(lu.id), u, X, Y };
+    })()`);
+    const res = () => ev("$('adRes').textContent"),
+      vista = () =>
+        J(
+          `AD.vista.L.map(p => [Math.round((p.x - ${R.X}) / ${R.u} * 100) / 100, Math.round((p.y - ${R.Y}) / ${R.u} * 100) / 100, p.k, p.r])`
+        );
+    // En las paredes: 4 apliques, uno en cada pared, apoyados en el muro (sus giros miran hacia adentro)
+    await ev(`adAbrir(${R.S}); 1`);
+    await clic('#adC [data-ad-f="par"]');
+    await poner("#adC [data-ad-v=lt]", "L1");
+    let v = await vista();
+    ok(
+      v.length === 4 &&
+        v.every(p => p[2] === "braq") &&
+        new Set(v.map(p => p[3])).size === 4 &&
+        v.every(p => p[0] < 0.4 || p[0] > 3.6 || p[1] < 0.4 || p[1] > 2.6),
+      `en las paredes: 4 braquetes, uno en cada muro con su giro (${JSON.stringify(v)})`
+    );
+    ok(
+      /Las de techo \(1\) se quedan/.test(await res()) && !(await J(`adOculta(dsD().els.find(e => e.id === ${R.LU}))`)),
+      `la luminaria de techo no se reemplaza (${await res()})`
+    );
+    await poner("#adC [data-ad-v=kp]", "braqPA");
+    await poner("#adC [data-ad-v=np]", "6");
+    v = await vista();
+    ok(
+      v.length === 6 && v.every(p => p[2] === "braqPA"),
+      "6 apliques herméticos, repartidos según el largo de las paredes"
+    );
+    await clic('#adDlg [data-ad="aplicar"]');
+    const sala = await J(`ilCalc().areas.find(a => a.nom === "Sala pared")`);
+    ok(sala.n === 7 && sala.ids.includes(JSON.parse(R.LU)), `al aplicar: la de techo y los 6 apliques (${sala.n})`);
+    // En las gradas: una luz cada 0.90 m (criterio), en las dos paredes; el resultado es solo una referencia
+    await ev(`adAbrir(${R.E}); 1`);
+    await clic('#adC [data-ad-f="grad"]');
+    await poner("#adC [data-ad-v=lt]", "L2");
+    ok((await J("AD.o.ng")) === 4 && (await J("AD.o.kg")) === "escal", "en las gradas: 4 luces de escalón en 3.6 m");
+    await poner("#adC [data-ad-v=lado]", "ab");
+    v = await vista();
+    ok(
+      v.length === 8 &&
+        v.filter(p => p[0] < 5.5).length === 4 &&
+        v.every(p => p[2] === "escal") &&
+        /solo referencia/.test(await res()) &&
+        /peldaños/.test(await res()),
+      `en las dos paredes: 8, con el aviso de que la iluminancia es solo referencia (${await res()})`
+    );
+    await clic('#adDlg [data-ad="aplicar"]');
+    const d = await J(`dsD().els.find(e => e.id === ${R.E}).ar.dist`);
+    ok(
+      d.f === "grad" && d.lado === "ab" && d.ng === 4 && d.kg === "escal",
+      "la distribución de las gradas queda guardada"
+    );
+    ok(
+      (await J("JSON.stringify(valDist({ f: 'par', np: 6, kp: 'braqPA', lado: 'x', ng: 0, pg: 0.2 }))")) ===
+        '{"f":"par","np":6,"kp":"braqPA","pg":0.2}',
+      "al abrir un proyecto se validan los datos de pared y de gradas"
+    );
+    await ev("edHist(-1); edHist(-1); 1");
+    ok((await J(`ilCalc().areas.find(a => a.nom === "Sala pared").n`)) === 1, "Ctrl+Z deshace cada distribución");
+    await clic('[data-ed="cancelar"]');
+    await ev(
+      "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
+    );
+  });
+
   prueba("Conmutaciones: crear con lo elegido, tres y cuatro vías, revisión, sugerencias y deshacer", async ok => {
     await ejemplo("uni");
     await abrirPlano();

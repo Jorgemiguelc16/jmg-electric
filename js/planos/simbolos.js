@@ -494,6 +494,29 @@ function simboloDGE(o, k, x, y, z = 1) {
       flecha(x + 2.5 * z, y - 2.5 * z, x + 7 * z, y - 7 * z);
       flecha(x + 2.5 * z, y + 2.5 * z, x + 7 * z, y + 7 * z);
     },
+    // Alumbrado exterior y de gradas (criterio sobre la norma): reflector en la pared (09-93-63 con la barra del muro),
+    // aplique hermético (09-93-52 con PA), luz de gradas (09-93-54 con G) y farol de jardín (sin símbolo en la norma)
+    proyP: () => {
+      const cx = proyector();
+      L(cx - 6.5 * z, y - 5 * z, cx - 6.5 * z, y + 5 * z, 1.4);
+      flecha(cx + 3.5 * z, y - 2 * z, cx + 8 * z, y - 5.5 * z);
+      flecha(cx + 3.5 * z, y + 2 * z, cx + 8 * z, y + 5.5 * z);
+    },
+    braqPA: () => {
+      luz(true);
+      T(x + 6 * z, y + 9.5 * z, "PA", { s: 6 * z, b: 1, it: 1 });
+    },
+    escal: () => {
+      luz(true, true);
+      T(x + 6 * z, y + 9.5 * z, "G", { s: 7 * z, b: 1, it: 1 });
+    },
+    farol: () => {
+      R(x - 7 * z, y - 7 * z, 14 * z, 14 * z, { fi: "#fff", sw: 1 });
+      C(x, y, 4.6 * z, { fi: "#fff" });
+      L(x - 3.2 * z, y - 3.2 * z, x + 3.2 * z, y + 3.2 * z, 1.1);
+      L(x + 3.2 * z, y - 3.2 * z, x - 3.2 * z, y + 3.2 * z, 1.1);
+      C(x, y, 1.1 * z, { fi: INK_S, st: "" });
+    },
     // Aparato auxiliar para la lámpara de descarga (09-93-66)
     aux: () => {
       R(x - 6 * z, y - 3.5 * z, 12 * z, 7 * z, { fi: "#fff" });

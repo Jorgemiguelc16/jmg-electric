@@ -96,6 +96,14 @@ const DS_CAT = Object.fromEntries(
       "izq",
       true
     ],
+    /* Alumbrado exterior y de gradas (criterio de la plataforma, sobre los símbolos de la norma donde se puede): el
+       reflector es el proyector 09-93-63 en la pared; el aplique hermético, el braquete 09-93-52 con PA (a prueba de
+       agua, como el tomacorriente 09-93-19); la luz de gradas, el braquete empotrado 09-93-54 con G, a su altura de
+       Parámetros; el farol de jardín no tiene símbolo en la norma (la leyenda del plano lo explica) */
+    ["proyP", "Reflector en la pared (proyector)", "09-93-63 · en pared", "alu", 0, "hBraq", "al_p", "W", "izq"],
+    ["braqPA", "Aplique de pared hermético (exterior)", "09-93-52 · PA", "alu", 0, "hBraq", "al_p", "W", "izq", true],
+    ["escal", "Luz de escalón o de gradas (en la pared)", "09-93-54 · G", "alu", 0, "hEsc", "al_p", "W", "izq", true],
+    ["farol", "Farol de jardín (poste)", "criterio", "alu", 0, null, "al_p", "W"],
     ["int", "Interruptor unipolar", "09-93-30", "alu", 1, "hInt", null, null, "izq"],
     ["int2", "Interruptor bipolar", "09-93-31", "alu", 1, "hInt", null, null, "izq", true],
     ["int3", "Interruptor de tres vías", "09-93-32", "alu", 1, "hInt", null, null, "izq", true],
