@@ -95,7 +95,8 @@ function t3Acercar(f) {
 function t3Vista(v) {
   const { x0, x1, y0, y1 } = T3.G.lim;
   T3.vista = v;
-  [T3.yaw, T3.pit] = T3_VISTAS[v];
+  // La planta se mira desde más arriba, para ver dentro de los ambientes
+  [T3.yaw, T3.pit] = (v === "iso" && T3.G.iso) || T3_VISTAS[v];
   // Lo muy largo se mira más desde su extremo, para que se vea más grande
   if (v === "iso" && x1 - x0 > 4 * (y1 - y0)) T3.yaw = -28;
   T3.zoom = 1;

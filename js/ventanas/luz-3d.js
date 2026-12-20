@@ -18,7 +18,11 @@ const T3_MAT = {
   canaleta: 9,
   pared: 10,
   mate: 11,
-  cableTierra: 12
+  cableTierra: 12,
+  // Vista 3D de la planta: luminaria encendida, piso de madera y piso cerámico
+  luz: 13,
+  madera: 14,
+  ceramica: 15
 };
 const T3_NL = 28,
   T3_NP = 8,
@@ -95,6 +99,9 @@ else if(k==9){if(abs(vn.z)>.6&&fract(vp.x/.0125)<.4)a*=.1;ro=.5;}
 else if(k==10){a*=.965+.06*fb(vp*5.);n=normalize(n+gr(vp*170.)*.06*clamp(1.5-px*210.,0.,1.)+gr(vp*430.)*.1*clamp(1.5-px*500.,0.,1.)+gr(vp*31.)*.02);ro=.95;es=.3;
 if(lim.x>0.){vec2 d=abs(vp.xz-cen.xz)-lim.xz;al=alfa*(1.-smoothstep(0.,1.,length(max(d,0.))/lim.y));}}
 else if(k==11)ro=.6;
+else if(k==13){ro=.5;es=.2;}
+else if(k==14){if(abs(vn.z)>.6){float w=.14,rw=floor(vp.y/w),of=h(vec3(rw,1.,3.))*1.2,cl=floor((vp.x+of)/1.2),id=h(vec3(rw,cl,7.));a*=.8+.32*id;a*=.88+.22*fb(vec3((vp.x+of)*1.6,vp.y*36.,id*9.));float gy=fract(vp.y/w),gx=fract((vp.x+of)/1.2),l=min(min(gy,1.-gy)*w,min(gx,1.-gx)*1.2);a*=mix(.5,1.,smoothstep(0.,.0022+px*.7,l));}ro=.4;es=.5;}
+else if(k==15){if(abs(vn.z)>.6){vec2 g=fract(vp.xy/.45);float l=min(min(g.x,1.-g.x),min(g.y,1.-g.y))*.45,id=h(vec3(floor(vp.xy/.45),5.));a*=.95+.07*id;a=mix(a*.7,a,smoothstep(0.,.0025+px*.7,l));}ro=.2;es=.85;}
 else if(k==12){if(dot(normalize(vn),normalize(vec3(.55,-.6,.58)))>.5||dot(normalize(vn),normalize(vec3(-.7,-.1,-.7)))>.55)a=lin(vec3(.96,.8,.1));ro=.36;}
 vec3 E=vec3(0.),q=vp-cen+normalize(vn)*(gl_FrontFacing?1.:-1.)*rad*.0042;float bl=0.,tt=0.;
 for(int i=0;i<${T3_NL};i++){float d=dot(n,ld[i]);tt+=lc[i].g;if(d<=0.)continue;
@@ -104,6 +111,7 @@ E+=vec3(.062,.064,.068)+vec3(.045,.042,.038)*max(-n.z,0.);
 vec3 r=reflect(-v,n),F0=mix(vec3(.04),a,me);float nv=max(dot(n,v),0.),oc=clamp(.22+1.5*bl/tt,0.,1.);
 vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.),sp=cielo(r,ro)*F*oc*es;
 vec3 c=a*E*(1.-me*.72)*1.02+sp*(1.-.35*ro);
+if(k==13)c=a*1.35+c*.15;
 if(k==8){al=clamp(alfa+F.g*1.3+.35*smoothstep(1.2,2.4,cielo(r,ro).g),0.,.9);c=a*.5+cielo(r,ro)*.35;}
 c=c*(1.+c/4.4)/(1.+.3*c);sal=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),al);}`;
 const T3_LV = `#version 300 es

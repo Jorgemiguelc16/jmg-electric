@@ -1,33 +1,39 @@
-/* VENTANA PLANTA EN 3D (editor de diseño · etapas 1 a 3 de la vista 3D de la planta)
-   El edificio en tres dimensiones con las áreas marcadas en el editor: cada planta a la altura de su piso (altura de
-   entrepiso de Parámetros), alineada por su punto base; el área del piso (o, si no la hay, los ambientes) es la losa, y
-   cada ambiente lleva su piso de color y sus paredes transparentes hasta la altura del techo, con su nombre y sus m².
-   Las salidas (luminarias, interruptores, tomacorrientes, tableros…) van a su altura de montaje, la misma del cálculo
-   (p3Alturas), y las tuberías y los montantes, como los mide el cálculo (p3Tuberias). Se ve todo el edificio o hasta un piso (los de arriba se quitan para ver adentro). Usa el visor de
-   js/ventanas/visor-3d.js. Solo muestra: no cambia el diseño ni el cálculo. */
-let P3_SEL = "todo",
-  P3_PLANO = true,
-  P3_SAL = true,
-  P3_ALT = false,
-  P3_TUB = true;
-const P3_VW = ventanaMovil(document.querySelector("#p3Dlg .vw"), "jmg-electric-planta-3d", {
-  w: 1180,
-  h: 740,
-  minW: 820,
-  minH: 460
-});
-// Color del piso de cada ambiente (por su tipo); el patio o jardín, verde
-const P3_COL = {
-  bano: "#d3e4ee",
-  lav: "#dbe6ea",
-  coc: "#f0e2c6",
-  esc: "#d9d9d6",
-  gar: "#d6d6d2",
-  pas: "#ebe4d6",
-  terr: "#d2e3c4",
-  patio: "#d2e3c4",
-  libre: "#d2e3c4",
-  otro: "#eee5d4"
+/* PLANTA EN 3D · MODELO Y ESCENA (editor de diseño)
+   El edificio en tres dimensiones con lo dibujado en el editor, para la vista 3D del editor (js/editor/ambientes/
+   planta-3d-vista.js, botón 2D | 3D de la barra de estado):
+   - cada planta a la altura de su piso (altura de entrepiso de Parámetros), alineada por su punto base; el área del
+     piso (o, si no la hay, los ambientes) es la losa de concreto;
+   - cada ambiente con su piso (madera, cerámico en baños, cocina y lavandería, cemento en patios y garajes) y sus
+     paredes de enlucido de 12 cm hacia afuera de su contorno, con el vano de cada puerta del plano (p3Puertas) y su
+     dintel a 2.10 m (criterio de dibujo), o bajas, o transparentes;
+   - las salidas a su altura de montaje, la misma del cálculo (p3Alturas): luminarias con su difusor encendido, placas
+     de tomacorrientes e interruptores sobre el muro más cercano, el tablero como gabinete;
+   - las tuberías y los montantes, como los mide el cálculo (p3Tuberias), en el color de su circuito.
+   Se ve todo el edificio o hasta un piso; un circuito se puede resaltar. Solo muestra: no cambia el diseño ni el
+   cálculo. Usa el visor de js/ventanas/visor-3d.js. */
+const P3 = {
+  sel: "todo",
+  plano: false,
+  sal: true,
+  alt: false,
+  tub: true,
+  pared: "solida",
+  res: ""
+};
+// Alto de los vanos de puerta y espesor de las paredes (criterios de dibujo, no del cálculo)
+const P3_PUERTA = 2.1,
+  P3_MURO = 0.12;
+// Piso de cada tipo de ambiente: [color, material]
+const P3_PISO = {
+  bano: ["#e4e6e4", "ceramica"],
+  lav: ["#dfe2e1", "ceramica"],
+  coc: ["#ebe6dc", "ceramica"],
+  esc: ["#cfcbc4", "concreto"],
+  gar: ["#bdb9b1", "concreto"],
+  terr: ["#c4c0b6", "concreto"],
+  patio: ["#c4c0b6", "concreto"],
+  libre: ["#c4c0b6", "concreto"],
+  otro: ["#c29a6e", "madera"]
 };
 const p3Num = (id, d) => {
   const v = parseFloat(($(id) || {}).value);
@@ -81,6 +87,60 @@ function p3Pisos(A, hEnt) {
   L.forEach((q, j) => (q.z = (j - i1) * hEnt));
   return L;
 }
+// Puertas del plano de arquitectura (el barrido de la hoja): bisagra y los dos extremos del arco, en el dibujo
+function p3Puertas() {
+  if (typeof PL_MOD === "undefined" || !PL_MOD || !Array.isArray(PL_MOD.trazos)) return [];
+  return PL_MOD.trazos
+    .filter(dpEsBarrido)
+    .map(dpRadiosPuerta)
+    .filter(Boolean)
+    .map(([hx, hy, ax, ay, bx, by]) => ({
+      h: [hx, hy],
+      e: [
+        [ax, ay],
+        [bx, by]
+      ]
+    }));
+}
+/* Paredes de un ambiente: por cada lado del contorno (metros, sobre el piso z), una pared de espesor P3_MURO hacia
+   afuera, partida en los vanos de las puertas (con su dintel). D: puertas en metros de esta planta */
+function p3Paredes(G, P, z, h, D) {
+  const s = t3AreaSig(P) > 0 ? 1 : -1,
+    w = P3_MURO;
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length],
+      L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 0.02) return;
+    const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L],
+      // Hacia afuera: a la derecha del lado si el contorno va contra el reloj
+      n = [d[1] * s, -d[0] * s],
+      t = q => (q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1],
+      dist = q => Math.abs((q[0] - a[0]) * d[1] - (q[1] - a[1]) * d[0]),
+      vanos = [];
+    D.forEach(({ h: H, e }) => {
+      const th = t(H);
+      if (dist(H) > 0.35 || th < -0.3 || th > L + 0.3) return;
+      const E = e.reduce((m, q) => (dist(q) < dist(m) ? q : m));
+      if (dist(E) > 0.35) return;
+      const [v0, v1] = [th, t(E)].sort((x, y) => x - y).map(v => Math.max(0, Math.min(L, v)));
+      if (v1 - v0 > 0.4) vanos.push([v0, v1]);
+    });
+    vanos.sort((x, y) => x[0] - y[0]);
+    // Tramos llenos entre los vanos; los extremos se alargan el espesor, para cerrar las esquinas
+    const pieza = (u0, u1, z0, z1) => {
+        const q = u => [a[0] + d[0] * u, a[1] + d[1] * u];
+        G.muros.push({
+          P: [q(u0), q(u1), q(u1).map((v, j) => v + n[j] * w), q(u0).map((v, j) => v + n[j] * w)],
+          z0,
+          z1
+        });
+      },
+      cortes = [-w, ...vanos.flat(), L + w];
+    for (let j = 0; j + 1 < cortes.length; j += 2)
+      if (cortes[j + 1] - cortes[j] > 0.01) pieza(cortes[j], cortes[j + 1], z + h, z);
+    if (h > P3_PUERTA + 0.05) vanos.forEach(([v0, v1]) => pieza(v0, v1, z + h, z + P3_PUERTA));
+  });
+}
 /* Tuberías como las mide el cálculo (js/calculo/calculo-plano.js): por el techo a la altura del techo, por el piso
    a 0 m y por la pared a la altura del artefacto donde empieza; en cada artefacto, el tramo vertical hasta su altura
    de montaje; en una derivación, lo que sube o baja de una tubería a la otra, y los montantes, de un piso a otro.
@@ -92,7 +152,7 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
     nivel = new Map(),
     tol = 0.01 / f,
     // Lo que va por el piso, apenas sobre él para que se vea
-    P3 = (x, y, u, z) => [(x - u.bx) * f, (y - u.by) * f, u.q.z + Math.max(z, 0.02)],
+    P3D = (x, y, u, z) => [(x - u.bx) * f, (y - u.by) * f, u.q.z + Math.max(z, 0.03)],
     m = { h: 0, v: 0 };
   tubs.forEach(t => {
     const u = ubic(t);
@@ -107,19 +167,22 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
       c = dsCurva(t),
       pts = [];
     nivel.set(t.id, lv);
-    for (let j = 0; j + 1 < c.length; j += 2) pts.push(P3(c[j], c[j + 1], u, lv));
+    for (let j = 0; j + 1 < c.length; j += 2) pts.push(P3D(c[j], c[j + 1], u, lv));
     for (let j = 1; j < pts.length; j++) m.h += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
     // Los tramos verticales hasta cada artefacto, unidos a la tubería con su codo
     const camino = [...pts];
     if (h0 !== null) {
-      camino.unshift(P3(t.pts[0], t.pts[1], u, h0));
+      camino.unshift(P3D(t.pts[0], t.pts[1], u, h0));
       m.v += Math.abs(lv - h0);
     }
     if (h1 !== null) {
-      camino.push(P3(t.pts[t.pts.length - 2], t.pts[t.pts.length - 1], u, h1));
+      camino.push(P3D(t.pts[t.pts.length - 2], t.pts[t.pts.length - 1], u, h1));
       m.v += Math.abs(lv - h1);
     }
     G.tubs.push({
+      id: t.id,
+      cirs: t.ali ? [] : [t.cir, ...(t.cx || [])].filter(Boolean).map(c => `${t.tab}|${c}`),
+      col: t.ali || !t.cir ? null : dsColCir(t.cir, t.tab),
       pts: camino.filter((p, j) => !j || Math.hypot(...t3res(p, camino[j - 1])) > 1e-4),
       piso: t.modo === "piso",
       ali: !!t.ali
@@ -142,7 +205,7 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
             w.pts.some((v, k) => k % 2 === 0 && Math.abs(v - x) < tol && Math.abs(w.pts[k + 1] - y) < tol)
         );
       if (!o || Math.abs(nivel.get(o.id) - nivel.get(t.id)) < 1e-6) return;
-      G.verts.push([P3(x, y, u, nivel.get(t.id)), P3(x, y, u, nivel.get(o.id))]);
+      G.verts.push({ id: t.id, p: [P3D(x, y, u, nivel.get(t.id)), P3D(x, y, u, nivel.get(o.id))] });
       m.v += Math.abs(nivel.get(o.id) - nivel.get(t.id));
     });
   });
@@ -154,22 +217,44 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
     sims = els.filter(s => s.t === "sim");
   sims.forEach(s => {
     const u = (PL_PASO.has(s.k) || DP_MON.has(s.k)) && ubic(s);
-    if (u) G.cajas.push(P3(s.x, s.y, u, nivelDe(s)));
+    if (u) G.cajas.push({ id: s.id, p: P3D(s.x, s.y, u, nivelDe(s)) });
   });
   plCadenas(sims, por).forEach(ch =>
     ch.slice(1).forEach((b, j) => {
       const a = ch[j],
         [ua, ub] = [ubic(a), ubic(b)];
       if (!ua || !ub || ua.q === ub.q) return;
-      const pa = P3(a.x, a.y, ua, nivelDe(a)),
-        pb = P3(b.x, b.y, ub, nivelDe(b));
-      G.mon.push([pa, pb]);
+      const pa = P3D(a.x, a.y, ua, nivelDe(a)),
+        pb = P3D(b.x, b.y, ub, nivelDe(b));
+      G.mon.push({ id: a.id, p: [pa, pb] });
       m.v += Math.hypot(...t3res(pa, pb));
     })
   );
   return m;
 }
-// Modelo para el visor: losas, pisos de los ambientes, paredes y nombres de los pisos elegidos
+// Lado de contorno más cercano a (x, y) a menos de 0.45 m: { q (punto en el muro), d (dirección), n (hacia adentro) }
+function p3MuroCerca(x, y, amb) {
+  let r = null,
+    dm = 0.45;
+  amb.forEach(({ P }) => {
+    const s = t3AreaSig(P) > 0 ? 1 : -1;
+    P.forEach((a, i) => {
+      const b = P[(i + 1) % P.length],
+        L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 0.05) return;
+      const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L],
+        u = Math.max(0.05, Math.min(L - 0.05, (x - a[0]) * d[0] + (y - a[1]) * d[1])),
+        q = [a[0] + d[0] * u, a[1] + d[1] * u],
+        g = Math.hypot(x - q[0], y - q[1]);
+      if (g < dm) {
+        dm = g;
+        r = { q, d, n: [-d[1] * s, d[0] * s] };
+      }
+    });
+  });
+  return r;
+}
+// Modelo para el visor: losas, pisos, paredes, salidas, tuberías y nombres de los pisos elegidos
 function p3Modelo() {
   const f = EPL && EPL.f > 0 ? EPL.f : 1,
     hEnt = p3Num("hEnt", 3.1),
@@ -177,12 +262,13 @@ function p3Modelo() {
     e = Math.max(0.1, Math.min(0.3, hEnt - hT)),
     A = apAreas(),
     pisos = p3Pisos(A, hEnt),
-    hasta = pisos.findIndex(q => q.k === P3_SEL),
+    hasta = pisos.findIndex(q => q.k === P3.sel),
     vis = hasta < 0 ? pisos : pisos.slice(0, hasta + 1),
     top = vis[vis.length - 1],
     G = {
       losas: [],
       amb: [],
+      muros: [],
       lineas: [],
       sims: [],
       tubs: [],
@@ -193,39 +279,51 @@ function p3Modelo() {
       cotas: [],
       marcas: [],
       textos: [],
-      pisos
+      pisos,
+      iso: [-56, 40]
     },
-    alt = P3_SAL || P3_TUB ? p3Alturas() : null,
-    sims = P3_SAL ? dsD().els.filter(s => s.t === "sim" && DS_CAT[s.k] && !PL_PASO.has(s.k) && !DP_MON.has(s.k)) : [],
+    alt = P3.sal || P3.tub ? p3Alturas() : null,
+    sims = P3.sal ? dsD().els.filter(s => s.t === "sim" && DS_CAT[s.k] && !PL_PASO.has(s.k) && !DP_MON.has(s.k)) : [],
+    puertas = P3.pared === "vidrio" ? [] : p3Puertas(),
     lim = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity, zt: -Infinity };
   vis.forEach(q => {
     q.plantas.forEach(({ i, bx, by }) => {
       const mias = A.filter(a => i < 0 || dpPlantaEl(a) === i),
+        M = (x, y) => [(x - bx) * f, (y - by) * f],
         P = a => {
           const r = [],
             c = dsCurva(a);
-          for (let j = 0; j + 1 < c.length; j += 2) r.push([(c[j] - bx) * f, (c[j + 1] - by) * f]);
+          for (let j = 0; j + 1 < c.length; j += 2) r.push(M(c[j], c[j + 1]));
           // Sin el último punto si repite el primero
           const [u, v] = [r[0], r[r.length - 1]];
           if (r.length > 3 && Math.hypot(u[0] - v[0], u[1] - v[1]) < 1e-6) r.pop();
           return r;
         },
+        pl = i >= 0 && EPL.plantas[i],
+        dentro = (x, y) => !pl || (x >= pl.x0 && x <= pl.x1 && y >= pl.y0 && y <= pl.y1),
+        D = puertas.filter(d => dentro(...d.h)).map(d => ({ h: M(...d.h), e: d.e.map(p => M(...p)) })),
         pisoA = mias.filter(a => apEsPiso(a, A)),
-        cuartos = mias.filter(a => !apEsPiso(a, A));
+        cuartos = mias.filter(a => !apEsPiso(a, A)),
+        ambQ = [];
       (pisoA.length ? pisoA : cuartos).forEach(a => G.losas.push({ P: P(a), z: q.z, e }));
       cuartos.forEach(a => {
         const pts = P(a),
           libre = a.ar.tp === "libre",
-          k = libre ? "libre" : a.ar.amb;
-        G.amb.push({ P: pts, z: q.z, h: hT, libre, col: P3_COL[k] || P3_COL.otro });
+          [col, mat] = P3_PISO[libre ? "libre" : a.ar.amb] || P3_PISO.otro,
+          // Patios y jardines: cerco bajo
+          h = P3.pared === "baja" || libre ? Math.min(1, hT) : hT,
+          o = { P: pts, z: q.z, h, libre, col, mat };
+        G.amb.push(o);
+        ambQ.push(o);
+        if (P3.pared !== "vidrio") p3Paredes(G, pts, q.z, h, D);
         if (q !== top) return;
         // Nombre en el centro del ambiente
         const s = t3AreaSig(pts) || 1e-9,
           c = pts.reduce(
-            (o, p, j) => {
+            (o2, p, j) => {
               const r = pts[(j + 1) % pts.length],
                 x = p[0] * r[1] - r[0] * p[1];
-              return [o[0] + (p[0] + r[0]) * x, o[1] + (p[1] + r[1]) * x];
+              return [o2[0] + (p[0] + r[0]) * x, o2[1] + (p[1] + r[1]) * x];
             },
             [0, 0]
           );
@@ -236,9 +334,7 @@ function p3Modelo() {
         });
       });
       // El plano de arquitectura en líneas sobre el piso (los trazos que caen en la planta)
-      const pl = i >= 0 && EPL.plantas[i],
-        dentro = (x, y) => !pl || (x >= pl.x0 && x <= pl.x1 && y >= pl.y0 && y <= pl.y1);
-      if (P3_PLANO && typeof PL_MOD !== "undefined" && PL_MOD && Array.isArray(PL_MOD.trazos))
+      if (P3.plano && typeof PL_MOD !== "undefined" && PL_MOD && Array.isArray(PL_MOD.trazos))
         PL_MOD.trazos.forEach(tr => {
           const p = tr.p;
           if (tr.k !== "l" || !Array.isArray(p) || p.length < 4 || !dentro(p[0], p[1])) return;
@@ -246,39 +342,38 @@ function p3Modelo() {
           const n = tr.c ? p.length : p.length - 2;
           for (let j = 0; j < n; j += 2) {
             const m = (j + 2) % p.length;
-            G.lineas.push(
-              (p[j] - bx) * f,
-              (p[j + 1] - by) * f,
-              q.z + 0.014,
-              (p[m] - bx) * f,
-              (p[m + 1] - by) * f,
-              q.z + 0.014
-            );
+            G.lineas.push(...M(p[j], p[j + 1]), q.z + 0.016, ...M(p[m], p[m + 1]), q.z + 0.016);
           }
         });
-      // Salidas a su altura de montaje (lo que va al techo, bajo el techo)
+      // Salidas a su altura de montaje: lo del techo, bajo el techo; lo demás, en el muro más cercano
       sims.forEach(s => {
         if (i >= 0 && dpPlantaEl(s) !== i) return;
         const h = alt(s);
         if (h === null || !Number.isFinite(h)) return;
-        const techo = h >= hT - 0.01,
-          x = (s.x - bx) * f,
-          y = (s.y - by) * f;
+        const [x, y] = M(s.x, s.y),
+          hr = Math.min(h, hT),
+          techo = h >= hT - 0.01,
+          cl = plArt(s.k)[0];
         G.sims.push({
-          p: [x, y, q.z + Math.min(h, hT)],
-          hr: Math.min(h, hT),
+          id: s.id,
+          k: s.k,
+          cir: s.cir && s.tab ? `${s.tab}|${s.cir}` : "",
+          p: [x, y, q.z + hr],
+          h,
+          hr,
           techo,
-          luz: techo && plArt(s.k)[0] === "al",
+          tipo: s.k === "tab" ? "tab" : /^int/.test(s.k) ? "int" : cl === "to" ? "toma" : cl === "al" ? "luz" : "otro",
+          muro: techo || hr < 0.05 ? null : p3MuroCerca(x, y, ambQ),
           col: (DS_SIS[DS_CAT[s.k].s] || DS_SIS.can).col
         });
-        if (P3_ALT && q === top) G.rotulos.push({ t: `${fmt(h, 2)} m`, p: [x, y, q.z + Math.min(h, hT)], c: "no" });
+        if (P3.alt && q === top) G.rotulos.push({ t: `${fmt(h, 2)} m`, p: [x, y, q.z + hr], c: "no" });
       });
       mias.forEach(a =>
         P(a).forEach(([x, y]) => {
-          lim.x0 = Math.min(lim.x0, x);
-          lim.x1 = Math.max(lim.x1, x);
-          lim.y0 = Math.min(lim.y0, y);
-          lim.y1 = Math.max(lim.y1, y);
+          lim.x0 = Math.min(lim.x0, x - P3_MURO);
+          lim.x1 = Math.max(lim.x1, x + P3_MURO);
+          lim.y0 = Math.min(lim.y0, y - P3_MURO);
+          lim.y1 = Math.max(lim.y1, y + P3_MURO);
         })
       );
     });
@@ -289,23 +384,45 @@ function p3Modelo() {
   // Tuberías y montantes de las plantas que se ven
   const U = new Map();
   vis.forEach(q => q.plantas.forEach(({ i, bx, by }) => U.set(i, { q, bx, by })));
-  const mt = P3_TUB
+  const mt = P3.tub
       ? p3Tuberias(G, { f, hT, alt, ubic: el => U.get(EPL.plantas.length ? dpPlantaEl(el) : -1) || null })
       : null,
     nS = G.sims.length;
   G.metros = mt;
-  G.notas = `${P3_SAL ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}Altura de entrepiso ${fmt(hEnt, 2)} m y del techo ${fmt(hT, 2)} m (Parámetros › Alturas). Paredes en el contorno de cada ambiente marcado; las losas, en el área del piso.`;
+  G.hT = hT;
+  G.notas = `${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
   return G;
 }
-// Escena: losas de concreto, pisos de color, paredes transparentes y sus aristas
+// Placa o caja de lado a lado (w) y de alto (hh) sobre el muro m, a la altura z, saliendo prof del muro
+function p3Placa(op, m, z, w, hh, prof, col, k, sale = 0) {
+  const { q, d, n } = m,
+    c = [q[0] + n[0] * sale, q[1] + n[1] * sale],
+    P = [
+      [c[0] - (d[0] * w) / 2, c[1] - (d[1] * w) / 2],
+      [c[0] + (d[0] * w) / 2, c[1] + (d[1] * w) / 2],
+      [c[0] + (d[0] * w) / 2 + n[0] * prof, c[1] + (d[1] * w) / 2 + n[1] * prof],
+      [c[0] - (d[0] * w) / 2 + n[0] * prof, c[1] - (d[1] * w) / 2 + n[1] * prof]
+    ];
+  op.losa(P, z + hh / 2, z - hh / 2, col, k);
+}
+/* Escena: losas, pisos, paredes, salidas, tuberías y montantes. Con un circuito resaltado (P3.res), lo suyo brilla
+   en su color y las demás tuberías quedan en gris */
 function p3Escena(G) {
   const { op, arista, vidrio, fin } = t3Obra(),
-    LOSA = t3rgb("#cfcac1"),
-    PARED = t3rgb("#9db4ca"),
-    PATIO = t3rgb("#8fb07a");
+    R = P3.res,
+    C = t3rgb,
+    LOSA = C("#cfcac1"),
+    PARED = C("#f2efe9"),
+    VIDRIO = C("#9db4ca"),
+    BLANCO = C("#f5f5f2"),
+    OSCURO = C("#2b2f33"),
+    LUZ = C("#fff4d6"),
+    GRIS = C("#b4bac1"),
+    resC = R ? C(dsColCir(R.split("|")[1], R.split("|")[0])) : null;
   G.losas.forEach(({ P, z, e }) => op.losa(P, z - 0.004, z - e, LOSA, T3_MAT.concreto));
-  G.amb.forEach(({ P, z, h, libre, col }) => {
-    op.losa(P, z + 0.012, z, t3rgb(col), T3_MAT.mate);
+  G.amb.forEach(({ P, z, h, libre, col, mat }) => {
+    op.losa(P, z + 0.012, z, C(col), T3_MAT[mat]);
+    if (P3.pared !== "vidrio") return;
     const cx = P.reduce((s, p) => s + p[0], 0) / P.length,
       cy = P.reduce((s, p) => s + p[1], 0) / P.length,
       hh = libre ? Math.min(1.2, h) : h;
@@ -321,33 +438,57 @@ function p3Escena(G) {
                 [...b, z + hh],
                 [...a, z + hh]
               ],
-              libre ? PATIO : PARED,
+              VIDRIO,
               T3_MAT.vidrio
             );
         }),
       [cx, cy, z + hh / 2],
       libre ? 0.12 : 0.17
     );
-    // Aristas: el borde de arriba y las esquinas (no los puntos alineados de un arco)
-    P.forEach((a, i) => {
-      const b = P[(i + 1) % P.length],
-        o = P[(i + P.length - 1) % P.length],
-        g = Math.abs((a[0] - o[0]) * (b[1] - a[1]) - (a[1] - o[1]) * (b[0] - a[0])),
-        l = Math.hypot(a[0] - o[0], a[1] - o[1]) * Math.hypot(b[0] - a[0], b[1] - a[1]);
-      arista([...a, z + hh], [...b, z + hh]);
-      if (l > 0 && g / l > 0.26) arista([...a, z + 0.012], [...a, z + hh]);
-    });
+    P.forEach((a, i) => arista([...a, z + hh], [...P[(i + 1) % P.length], z + hh]));
   });
-  // Salidas: luminaria de techo, un disco con su difusor; lo demás, una caja en el color de su sistema
-  const BLANCO = t3rgb("#fff8e1");
-  G.sims.forEach(({ p: [x, y, z], hr, techo, luz, col }) => {
-    const c = t3rgb(col);
+  G.muros.forEach(({ P, z0, z1 }) => op.losa(P, z0, z1, PARED, T3_MAT.pared));
+  // Salidas
+  G.sims.forEach(({ p: [x, y, z], hr, techo, tipo, muro, col, cir }) => {
+    const res = R && cir === R,
+      c = res ? resC : C(col);
     if (techo) {
-      op.cil([x, y, z], [x, y, z - 0.03], 0.14, 0.14, c, T3_MAT.plastico, 24);
-      if (luz) op.cil([x, y, z - 0.03], [x, y, z - 0.04], 0.11, 0.11, BLANCO, T3_MAT.plastico, 24);
+      const r = tipo === "luz" ? 0.15 : 0.07,
+        luz = tipo === "luz";
+      op.cil([x, y, z], [x, y, z - 0.025], r, r, res ? c : BLANCO, T3_MAT.plastico, 28);
+      op.cil(
+        [x, y, z - 0.025],
+        [x, y, z - 0.035],
+        r * 0.8,
+        r * 0.8,
+        luz ? LUZ : c,
+        luz ? T3_MAT.luz : T3_MAT.plastico,
+        28
+      );
       return;
     }
-    // Lo que va al ras del piso, sobre el piso
+    if (muro) {
+      if (tipo === "tab") {
+        // Gabinete: su borde de arriba a la altura del tablero
+        p3Placa(op, muro, z - 0.2, 0.3, 0.4, 0.09, res ? c : C("#d4d8dd"), T3_MAT.pintura);
+        p3Placa(op, muro, z - 0.2, 0.26, 0.36, 0.004, C("#c3c8ce"), T3_MAT.pintura, 0.09);
+        p3Placa(op, muro, z - 0.2, 0.012, 0.06, 0.012, OSCURO, T3_MAT.plastico, 0.094);
+        return;
+      }
+      if (tipo === "toma" || tipo === "int") {
+        p3Placa(op, muro, z, 0.075, 0.12, 0.01, res ? c : BLANCO, T3_MAT.plastico);
+        if (tipo === "toma")
+          [-0.022, 0.022].forEach(dz => p3Placa(op, muro, z + dz, 0.034, 0.024, 0.004, OSCURO, T3_MAT.plastico, 0.009));
+        else p3Placa(op, muro, z, 0.028, 0.05, 0.008, res ? c : C("#e9e9e4"), T3_MAT.plastico, 0.009);
+        // Un punto del color de su sistema, para distinguirla
+        p3Placa(op, muro, z - 0.048, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
+        return;
+      }
+      p3Placa(op, muro, z, 0.12, 0.12, 0.05, res ? c : tipo === "luz" ? BLANCO : c, T3_MAT.plastico);
+      if (tipo === "luz") p3Placa(op, muro, z, 0.09, 0.08, 0.006, LUZ, T3_MAT.luz, 0.05);
+      return;
+    }
+    // Sin muro cerca o al ras del piso: una caja
     const zc = z + Math.max(0, 0.08 - hr);
     op.caja(
       { x0: x - 0.06, x1: x + 0.06, y0: y - 0.06, y1: y + 0.06, z0: zc + 0.08, z1: zc - 0.08 },
@@ -356,16 +497,18 @@ function p3Escena(G) {
       0.012
     );
   });
-  // Tuberías (por el techo o la pared, por el piso y de alimentador), derivaciones, montantes y cajas
-  const [TT, TP, TA, MON, CAJA] = [DS_SIS.tubT.col, DS_SIS.tubP.col, "#37474f", "#607d8b", "#90a4ae"].map(t3rgb);
-  G.tubs.forEach(({ pts, piso, ali }) => {
+  // Tuberías en el color de su circuito; alimentadores, gruesos y oscuros; montantes y cajas de paso, galvanizados
+  const [TA, MON, CAJA] = ["#37474f", "#7d8a96", "#a7b1ba"].map(C);
+  G.tubs.forEach(({ pts, piso, ali, col, cirs }) => {
     if (pts.length < 2) return;
-    const r = ali ? 0.026 : 0.017;
-    op.tubo(pts, r, ali ? TA : piso ? TP : TT, T3_MAT.plastico, r * 4, 10);
+    const en = R && cirs.includes(R),
+      r = ali ? 0.026 : en ? 0.024 : 0.016,
+      c = R ? (en ? resC : GRIS) : ali ? TA : col ? C(col) : C(piso ? DS_SIS.tubP.col : DS_SIS.tubT.col);
+    op.tubo(pts, r, c, en ? T3_MAT.luz : T3_MAT.plastico, r * 4, 10);
   });
-  G.verts.forEach(([a, b]) => op.cil(a, b, 0.017, 0.017, TT, T3_MAT.plastico, 10));
-  G.mon.forEach(([a, b]) => op.cil(a, b, 0.032, 0.032, MON, T3_MAT.plastico, 14));
-  G.cajas.forEach(([x, y, z]) =>
+  G.verts.forEach(({ p: [a, b] }) => op.cil(a, b, 0.016, 0.016, R ? GRIS : C(DS_SIS.tubT.col), T3_MAT.plastico, 10));
+  G.mon.forEach(({ p: [a, b] }) => op.cil(a, b, 0.032, 0.032, MON, T3_MAT.galvanizado, 14));
+  G.cajas.forEach(({ p: [x, y, z] }) =>
     op.caja(
       { x0: x - 0.06, x1: x + 0.06, y0: y - 0.06, y1: y + 0.06, z0: z + 0.05, z1: z - 0.05 },
       CAJA,
@@ -377,78 +520,3 @@ function p3Escena(G) {
   for (let j = 0; j + 5 < L.length; j += 6) arista(L.slice(j, j + 3), L.slice(j + 3, j + 6));
   return fin();
 }
-// Abre la ventana (planta3D(false) la cierra)
-function planta3D(abrir = true) {
-  if (!abrir) {
-    $("p3Dlg").hidden = true;
-    // Suelta el lienzo común, que pasa a la próxima vista 3D que se abra
-    $("p3Vista").innerHTML = "";
-    return vwFondo();
-  }
-  if (!EPL || !apAreas().length)
-    return toast("Marque las áreas de los ambientes (Insertar › Área) para ver la planta en 3D");
-  $("p3Dlg").hidden = false;
-  vwFondo();
-  P3_VW.abrir();
-  T3.vista = "iso";
-  p3Render();
-}
-function p3Render() {
-  if ($("p3Dlg").hidden || !EPL) return;
-  const G = p3Modelo(),
-    A = apAreas(),
-    L = [
-      ["todo", "Todo el edificio", `${G.pisos.length} piso${G.pisos.length === 1 ? "" : "s"}`],
-      ...G.pisos.map(q => {
-        const n = A.filter(a => q.plantas.some(p => p.i < 0 || dpPlantaEl(a) === p.i) && !apEsPiso(a, A)).length;
-        return [q.k, q.n, `${n} ambiente${n === 1 ? "" : "s"} · nivel ${fmt(q.z, 2)} m`];
-      })
-    ];
-  if (!L.some(x => x[0] === P3_SEL)) P3_SEL = "todo";
-  const nom = (L.find(x => x[0] === P3_SEL) || L[0])[1];
-  $("p3Lista").innerHTML = L.map(
-    ([c, n, d]) =>
-      `<button type="button" role="option" data-p3="${esc(c)}" aria-selected="${c === P3_SEL}"${c === P3_SEL ? ' class="on"' : ""}><b>${esc(n)}</b><small>${esc(d)}</small></button>`
-  ).join("");
-  $("p3Vista").innerHTML =
-    `<div class="e3-cab"><h3>${esc(P3_SEL === "todo" ? nom : `Hasta ${nom.toLowerCase()}`)}</h3><span class="p3-chks"><label class="p3-chk"><input type="checkbox" data-p3-sal${P3_SAL ? " checked" : ""}>Salidas</label><label class="p3-chk"><input type="checkbox" data-p3-tub${P3_TUB ? " checked" : ""}>Tuberías</label><label class="p3-chk"><input type="checkbox" data-p3-alt${P3_ALT ? " checked" : ""}${P3_SAL ? "" : " disabled"}>Alturas</label><label class="p3-chk"><input type="checkbox" data-p3-plano${P3_PLANO ? " checked" : ""}>Plano de arquitectura en el piso</label></span></div>${t3Html([["cotas", "Nombres y áreas"]])}<p class="pt-d">Arrastre para girar, rueda para acercar, botón derecho para desplazar y doble clic para volver. ${esc(G.notas)}</p>`;
-  t3Montar(document.querySelector("#p3Vista .pt-3l"), G, p3Escena, `planta, ${nom}`, p3Render);
-}
-$("p3Dlg").addEventListener("click", e => {
-  const s = e.target.closest("[data-p3]"),
-    a = e.target.closest("[data-p3a]");
-  if (s) {
-    P3_SEL = s.dataset.p3;
-    p3Render();
-    $("p3Lista").querySelector(".on").focus();
-  } else if (a) {
-    if (a.dataset.p3a === "max") P3_VW.maximizar();
-    else planta3D(false);
-  }
-});
-$("p3Dlg").addEventListener("change", e => {
-  const d = e.target.dataset || {};
-  if ("p3Plano" in d) P3_PLANO = e.target.checked;
-  else if ("p3Sal" in d) P3_SAL = e.target.checked;
-  else if ("p3Alt" in d) P3_ALT = e.target.checked;
-  else if ("p3Tub" in d) P3_TUB = e.target.checked;
-  else return;
-  p3Render();
-});
-$("p3Lista").addEventListener("keydown", e => {
-  const d = { ArrowDown: 1, ArrowUp: -1 }[e.key],
-    b = [...$("p3Lista").children];
-  if (!d) return;
-  e.preventDefault();
-  b[(b.findIndex(x => x.classList.contains("on")) + d + b.length) % b.length].click();
-});
-addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("p3Dlg").hidden) {
-    e.stopPropagation();
-    planta3D(false);
-  }
-});
-// Botón de la cinta (Vista › Planta en 3D)
-document.addEventListener("click", e => {
-  if (e.target.closest("[data-p3-abrir]")) planta3D();
-});

@@ -1878,21 +1878,33 @@ export default ({
       "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
     );
   });
-  prueba("Planta en 3D: pisos a su altura, losas, paredes de los ambientes, nombres y hasta un piso", async ok => {
-    await ejemplo("uni");
-    await abrirPlano();
-    await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
-    ok(!!(await J("!!document.querySelector('#editor [data-p3-abrir]')")), "botón «Planta en 3D» en la cinta Vista");
-    // Triángulos de una losa en L (cóncava): seis esquinas, cuatro triángulos
-    ok(
-      (await J("t3Triangulos([[0,0],[4,0],[4,2],[2,2],[2,4],[0,4]]).length")) === 4,
-      "una losa en L se divide en cuatro triángulos"
-    );
-    // Sin áreas no se abre
-    await ev("planta3D(); 1");
-    ok(await J("$('p3Dlg').hidden"), "sin áreas marcadas no se abre (lo avisa)");
-    // Dos ambientes en la planta: uno en L (losa cóncava) y otro rectangular
-    await ev(`(() => {
+  prueba(
+    "Vista 3D del editor: 2D | 3D, pisos, paredes con vanos, salidas a su altura, tuberías como el cálculo, resaltar, ficha e imagen",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
+      ok(
+        !!(await J(
+          "!!document.querySelector('#editor [data-p3-abrir]') && document.querySelectorAll('#editor [data-ed3d]').length === 2"
+        )),
+        "botón «Vista 3D» en la cinta Vista y «2D | 3D» en la barra de estado"
+      );
+      // Triángulos de una losa en L (cóncava): seis esquinas, cuatro triángulos
+      ok(
+        (await J("t3Triangulos([[0,0],[4,0],[4,2],[2,2],[2,4],[0,4]]).length")) === 4,
+        "una losa en L se divide en cuatro triángulos"
+      );
+      // Paredes: un vano de puerta de 1 m en el lado de abajo, con su dintel a 2.10 m
+      const pv = await J(
+        "(() => { const G = { muros: [] }; p3Paredes(G, [[0,0],[4,0],[4,3],[0,3]], 0, 2.9, [{ h: [1, 0.05], e: [[2, 0.05], [1, -0.95]] }]); return { n: G.muros.length, din: G.muros.filter(m => Math.abs(m.z1 - 2.1) < 1e-9).length }; })()"
+      );
+      ok(pv.n === 6 && pv.din === 1, `paredes partidas en el vano de la puerta, con su dintel (${JSON.stringify(pv)})`);
+      // Sin áreas no pasa a 3D
+      await clic('#editor [data-ed3d="3d"]');
+      ok(!(await J("P3_ON")) && (await J("$('p3Zona').hidden")), "sin áreas marcadas no pasa a 3D (lo avisa)");
+      // Dos ambientes en la planta: uno en L (losa cóncava) y otro rectangular
+      await ev(`(() => {
       const X = ${OX}, Y = ${OY}, u = 1 / EPL.f;
       if (!EPL.plantas.length) EPL.plantas.push({ n: "1er piso", x0: X - 30 * u, y0: Y - 30 * u, x1: X + 30 * u, y1: Y + 30 * u });
       dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 4 * u, Y, X + 4 * u, Y + 2 * u, X + 2 * u, Y + 2 * u, X + 2 * u, Y + 4 * u, X, Y + 4 * u], ar: { tp: "tech", n: "Sala 3d", amb: "sala" } });
@@ -1900,74 +1912,131 @@ export default ({
       edCambio();
       return 1;
     })()`);
-    await ev("planta3D(); 1");
-    await esperar(300);
-    const g1 = await J(
-      "(() => { const G = T3.G; return { abierta: !$('p3Dlg').hidden, pisos: G.pisos.length, amb: G.amb.length, losas: G.losas.length, rot: G.rotulos.length, lin: G.lineas.length, h: G.amb[0].h, lista: $('p3Lista').children.length }; })()"
-    );
-    ok(
-      g1.abierta && g1.amb === 2 && g1.losas === 2 && g1.rot === 2 && g1.lin > 0 && g1.lista === g1.pisos + 1,
-      `se abre con los 2 ambientes, su losa, su nombre y el plano en el piso (${JSON.stringify(g1)})`
-    );
-    ok(Math.abs(g1.h - 2.9) < 1e-9, "paredes a la altura del techo de Parámetros (2.90 m)");
-    // Etapa 2: salidas a su altura de montaje, la del cálculo
-    const hs = await J(`(() => {
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(300);
+      const g1 = await J(
+        "(() => { const G = T3.G; return { on: P3_ON && !$('p3Zona').hidden && $('editor').classList.contains('ed-3d'), btn: document.querySelector('[data-ed3d=\"3d\"]').getAttribute('aria-pressed'), amb: G.amb.length, losas: G.losas.length, muros: G.muros.length, rot: G.rotulos.length, h: G.amb[0].h, mat: G.amb.map(a => a.mat).join(), lienzo: !!$('p3Vista').querySelector('canvas') }; })()"
+      );
+      ok(
+        g1.on && g1.btn === "true" && g1.lienzo && g1.amb === 2 && g1.losas === 2 && g1.muros >= 10 && g1.rot === 2,
+        `en 3D en el lugar del plano: 2 ambientes con losa, paredes y nombre (${JSON.stringify(g1)})`
+      );
+      ok(
+        Math.abs(g1.h - 2.9) < 1e-9 && g1.mat === "madera,ceramica",
+        "paredes hasta el techo (2.90 m); piso de madera en la sala y cerámico en el baño"
+      );
+      // Salidas a su altura de montaje, la del cálculo
+      const hs = await J(`(() => {
       const X = ${OX}, Y = ${OY}, u = 1 / EPL.f, c = ctx().alt;
       dsAgregar({ t: "sim", k: "luz", x: X + 1 * u, y: Y + 1 * u, r: 0, capa: "E-ALUMBRADO" });
-      dsAgregar({ t: "sim", k: "int", x: X + 0.2 * u, y: Y + 0.2 * u, r: 0, capa: "E-ALUMBRADO" });
-      dsAgregar({ t: "sim", k: "toma", x: X + 3.8 * u, y: Y + 0.2 * u, r: 0, capa: "E-TOMACORRIENTES" });
-      dsAgregar({ t: "sim", k: "toma", x: X + 1 * u, y: Y + 3.8 * u, r: 0, capa: "E-TOMACORRIENTES", h: 1.5 });
+      dsAgregar({ t: "sim", k: "int", x: X + 0.1 * u, y: Y + 0.6 * u, r: 0, capa: "E-ALUMBRADO" });
+      dsAgregar({ t: "sim", k: "toma", x: X + 3.8 * u, y: Y + 0.1 * u, r: 0, capa: "E-TOMACORRIENTES" });
+      dsAgregar({ t: "sim", k: "toma", x: X + 1 * u, y: Y + 3.9 * u, r: 0, capa: "E-TOMACORRIENTES", h: 1.5 });
       edCambio();
       p3Render();
       const z = T3.G.sims.map(s => s.p[2]).sort((a, b) => a - b);
-      return { z, c: [c.toma, c.int, c.techo], n: T3.G.sims.length };
+      return { z, c: [c.toma, c.int, c.techo], n: T3.G.sims.length, muro: T3.G.sims.filter(s => s.muro).length };
     })()`);
-    ok(
-      hs.n === 4 &&
-        Math.abs(hs.z[0] - hs.c[0]) < 1e-9 &&
-        Math.abs(hs.z[1] - hs.c[1]) < 1e-9 &&
-        Math.abs(hs.z[2] - 1.5) < 1e-9 &&
-        Math.abs(hs.z[3] - hs.c[2]) < 1e-9,
-      `salidas a su altura: tomacorriente, interruptor, la altura propia (1.50 m) y la luminaria en el techo (${JSON.stringify(hs)})`
-    );
-    await clic("#p3Vista [data-p3-alt]");
-    ok(
-      (await J("T3.G.rotulos.filter(r => r.c === 'no' && / m$/.test(r.t)).length")) === 4,
-      "la casilla «Alturas» rotula la altura de cada salida"
-    );
-    await clic("#p3Vista [data-p3-alt]");
-    await clic("#p3Vista [data-p3-sal]");
-    ok((await J("T3.G.sims.length")) === 0, "la casilla «Salidas» las quita");
-    await clic("#p3Vista [data-p3-sal]");
-    // Etapa 3: tuberías como las mide el cálculo (un tablero, una por el techo a la luminaria y otra por el piso)
-    const mt = await J(`(() => {
+      ok(
+        hs.n === 4 &&
+          Math.abs(hs.z[0] - hs.c[0]) < 1e-9 &&
+          Math.abs(hs.z[1] - hs.c[1]) < 1e-9 &&
+          Math.abs(hs.z[2] - 1.5) < 1e-9 &&
+          Math.abs(hs.z[3] - hs.c[2]) < 1e-9,
+        `salidas a su altura: tomacorriente, interruptor, la altura propia (1.50 m) y la luminaria en el techo (${JSON.stringify(hs)})`
+      );
+      ok(hs.muro === 3, "las tres de pared van como placas sobre el muro más cercano");
+      await clic("#p3Barra [data-p3c=alt]");
+      ok(
+        (await J("T3.G.rotulos.filter(r => r.c === 'no' && / m$/.test(r.t)).length")) === 4,
+        "la casilla «Alturas» rotula la altura de cada salida"
+      );
+      await clic("#p3Barra [data-p3c=alt]");
+      await clic("#p3Barra [data-p3c=sal]");
+      ok((await J("T3.G.sims.length")) === 0, "la casilla «Salidas» las quita");
+      await clic("#p3Barra [data-p3c=sal]");
+      // Tuberías como las mide el cálculo (un tablero, una por el techo a la luminaria y otra por el piso)
+      const mt = await J(`(() => {
       const X = ${OX}, Y = ${OY}, u = 1 / EPL.f;
-      const tb = dsAgregar({ t: "sim", k: "tab", x: X + 0.3 * u, y: Y + 3.7 * u, r: 0, capa: "E-TABLEROS", nom: "TD-3D", nc: 1 }),
+      const tb = dsAgregar({ t: "sim", k: "tab", x: X + 0.1 * u, y: Y + 3.5 * u, r: 0, capa: "E-TABLEROS", nom: "TD-3D", nc: 1 }),
         lz = dsAgregar({ t: "sim", k: "luz", x: X + 1.5 * u, y: Y + 1.5 * u, r: 0, capa: "E-ALUMBRADO", tab: tb.id, cir: "C-1" }),
-        to = dsAgregar({ t: "sim", k: "toma", x: X + 1.8 * u, y: Y + 3.8 * u, r: 0, capa: "E-TOMACORRIENTES", tab: tb.id, cir: "C-1" });
-      dsAgregar({ t: "tub", pts: [X + 0.3 * u, Y + 3.7 * u, X + 0.3 * u, Y + 1.5 * u, X + 1.5 * u, Y + 1.5 * u], c: false, modo: "techo", capa: "E-TUBERIAS-TECHO", c0: tb.id, c1: lz.id, tab: tb.id, cir: "C-1" });
-      dsAgregar({ t: "tub", pts: [X + 0.3 * u, Y + 3.7 * u, X + 1.8 * u, Y + 3.7 * u, X + 1.8 * u, Y + 3.8 * u], c: false, modo: "piso", capa: "E-TUBERIAS-PISO", c0: tb.id, c1: to.id, tab: tb.id, cir: "C-1" });
+        to = dsAgregar({ t: "sim", k: "toma", x: X + 1.8 * u, y: Y + 3.9 * u, r: 0, capa: "E-TOMACORRIENTES", tab: tb.id, cir: "C-1" });
+      dsAgregar({ t: "tub", pts: [X + 0.1 * u, Y + 3.5 * u, X + 0.3 * u, Y + 1.5 * u, X + 1.5 * u, Y + 1.5 * u], c: false, modo: "techo", capa: "E-TUBERIAS-TECHO", c0: tb.id, c1: lz.id, tab: tb.id, cir: "C-1" });
+      dsAgregar({ t: "tub", pts: [X + 0.1 * u, Y + 3.5 * u, X + 1.8 * u, Y + 3.7 * u, X + 1.8 * u, Y + 3.9 * u], c: false, modo: "piso", capa: "E-TUBERIAS-PISO", c0: tb.id, c1: to.id, tab: tb.id, cir: "C-1" });
       edCambio();
       p3Render();
       const R = planoCalc(EPL, ctx(), { al_p: 0, tg_p: 0, tc_p: 0, hEnt: 3.1 }),
         c = R.tabs.find(x => x.nom === "TD-3D").circs[0],
         m = T3.G.metros;
-      return { calc: c.Lmet, h: m.h, v: m.v, tubs: T3.G.tubs.length, z: T3.G.tubs.map(q => q.pts.map(p => +p[2].toFixed(3))) };
+      return { calc: c.Lmet, h: m.h, v: m.v, tubs: T3.G.tubs.length, z: T3.G.tubs.map(q => q.pts.map(p => +p[2].toFixed(3))), tb: tb.id, lz: lz.id };
     })()`);
-    ok(
-      mt.tubs === 2 && Math.abs(mt.h + mt.v - mt.calc) < 1e-6,
-      `los metros de la vista (${mt.h.toFixed(2)} + ${mt.v.toFixed(2)}) son los del metrado del cálculo (${mt.calc.toFixed(2)})`
-    );
-    ok(
-      mt.z.some(z => z.includes(2.9)) && mt.z.some(z => z.includes(0.02)),
-      `una por el techo (2.90 m) y otra por el piso, con sus bajadas (${JSON.stringify(mt.z)})`
-    );
-    await clic("#p3Vista [data-p3-tub]");
-    ok((await J("T3.G.tubs.length")) === 0, "la casilla «Tuberías» las quita");
-    await clic("#p3Vista [data-p3-tub]");
-    const antes2 = await ev("JSON.stringify(dsD().els)");
-    // Segundo piso: otra planta a la derecha con su punto base y un ambiente
-    await ev(`(() => {
+      ok(
+        mt.tubs === 2 && Math.abs(mt.h + mt.v - mt.calc) < 1e-6,
+        `los metros de la vista (${mt.h.toFixed(2)} + ${mt.v.toFixed(2)}) son los del metrado del cálculo (${mt.calc.toFixed(2)})`
+      );
+      ok(
+        mt.z.some(z => z.includes(2.9)) && mt.z.some(z => z.includes(0.03)),
+        `una por el techo (2.90 m) y otra por el piso, con sus bajadas (${JSON.stringify(mt.z)})`
+      );
+      await clic("#p3Barra [data-p3c=tub]");
+      ok((await J("T3.G.tubs.length")) === 0, "la casilla «Tuberías» las quita");
+      await clic("#p3Barra [data-p3c=tub]");
+      // Resaltar un circuito desde la barra
+      const k = `${mt.tb}|C-1`;
+      ok(
+        await J(
+          `[...document.querySelectorAll("#p3Barra [data-p3s=res] option")].some(o => o.value === ${JSON.stringify(k)} && /TD-3D · C-1/.test(o.textContent))`
+        ),
+        "la lista «Resaltar» tiene el circuito TD-3D · C-1"
+      );
+      await poner("#p3Barra [data-p3s=res]", k);
+      ok((await J("P3.res")) === k, "se resalta el circuito elegido");
+      await poner("#p3Barra [data-p3s=res]", "");
+      // Un cambio del diseño (o deshacer) rehace la vista sola
+      await ev(
+        `(() => { const u = 1 / EPL.f; dsAgregar({ t: "sim", k: "toma", x: ${OX} + 5 * u, y: ${OY} + 0.1 * u, r: 0, capa: "E-TOMACORRIENTES" }); edCambio(); return 1; })()`
+      );
+      await esperar(500);
+      const nS = await J("T3.G.sims.length");
+      ok(nS === 8, `un cambio del diseño rehace la vista 3D sola (${nS} salidas)`);
+      // Clic en la luminaria del circuito: su ficha y su circuito resaltado
+      const q = await J(`(() => {
+      const s = T3.G.sims.find(x => x.id === ${JSON.stringify(mt.lz)}), r = T3.cv.getBoundingClientRect(), K = t3Camara(r.width / r.height), [x, y] = K.a(s.p);
+      return [r.left + x * r.width, r.top + y * r.height];
+    })()`);
+      await raton("mousePressed", q[0], q[1]);
+      await raton("mouseReleased", q[0], q[1]);
+      await esperar(300);
+      const fi = await J("({ id: P3_FICHA, vis: !$('p3Ficha').hidden, txt: $('p3Ficha').textContent, res: P3.res })");
+      ok(
+        fi.id === mt.lz &&
+          fi.vis &&
+          /Salida de alumbrado en techo/.test(fi.txt) &&
+          /TD-3D · C-1/.test(fi.txt) &&
+          /2[.,]90 m/.test(fi.txt) &&
+          fi.res === k,
+        `clic en la luminaria: su ficha (código, circuito, altura) y su circuito resaltado (${fi.txt.slice(0, 120)})`
+      );
+      // Guardar imagen: un PNG
+      const im = await ev(`new Promise(res => {
+      const o = descargarLocal;
+      descargarLocal = (b, n) => { descargarLocal = o; res(b.type + " " + b.size + " " + n); };
+      p3Imagen();
+      setTimeout(() => { descargarLocal = o; res("nada"); }, 4000);
+    })`);
+      ok(/^image\/png \d{4,} Planta 3D - /.test(im), `«Guardar imagen» descarga un PNG con lo que se ve (${im})`);
+      // Ver en el plano: vuelve al 2D con la luminaria elegida
+      await clic('#p3Ficha [data-p3f="plano"]');
+      ok(
+        !(await J("P3_ON")) &&
+          (await J("$('p3Zona').hidden")) &&
+          (await J(`DS_SEL.has(${JSON.stringify(mt.lz)}) && DS_SEL.size === 1`)),
+        "«Ver en el plano» vuelve al 2D con la luminaria elegida"
+      );
+      await clic('#editor [data-ed3d="3d"]');
+      const antes2 = await ev("JSON.stringify(dsD().els)");
+      // Segundo piso: otra planta a la derecha con su punto base y un ambiente justo encima de la sala
+      await ev(`(() => {
       const P = EPL.plantas[0], u = 1 / EPL.f, w = P.x1 - P.x0, X = P.x0 + w + 5 * u, dx = ${OX} - P.x0;
       P.bx = P.x0; P.by = P.y0;
       EPL.plantas.push({ n: "2do piso", x0: X, y0: P.y0, x1: X + w, y1: P.y1, bx: X, by: P.y0 });
@@ -1976,28 +2045,23 @@ export default ({
       p3Render();
       return 1;
     })()`);
-    const g2 = await J(
-      "(() => { const G = T3.G, a = G.amb.find(x => x.z > 0); return { pisos: G.pisos.map(q => q.z), amb: G.amb.length, rot: G.rotulos.map(r => r.t), za: a && a.z, x: a && a.P[0][0], x1: G.amb[0].P[0][0], y: a && a.P[0][1], y1: G.amb[0].P[0][1] }; })()"
-    );
-    ok(
-      Math.abs(g2.pisos[g2.pisos.length - 1] - 3.1) < 1e-9 && g2.amb === 3 && Math.abs(g2.za - 3.1) < 1e-9,
-      `el 2do piso va a 3.10 m (entrepiso), sobre el primero (${JSON.stringify(g2.pisos)})`
-    );
-    ok(
-      Math.abs(g2.x - g2.x1) < 1e-6 && Math.abs(g2.y - g2.y1) < 1e-6,
-      "alineado por su punto base: el ambiente del 2do piso queda justo encima de la sala"
-    );
-    ok(
-      g2.rot.length === 1 && g2.rot[0] === "Estudio 3d",
-      "con todo el edificio, los nombres son los del piso de arriba"
-    );
-    await esperar(1200);
-    writeFileSync(
-      "C:/Users/JORGE/AppData/Local/Temp/claude/f112828a75fdc065/78b2d1e5-57bd-4384-b249-457157db7c0d/scratchpad/p3-dos.png",
-      Buffer.from((await cdp("Page.captureScreenshot", { format: "png" })).result.data, "base64")
-    );
-    // Montante: la subida del 1er piso y la bajada del 2do, en el mismo lugar respecto a su punto base
-    const mon = await J(`(() => {
+      const g2 = await J(
+        "(() => { const G = T3.G, a = G.amb.find(x => x.z > 0); return { pisos: G.pisos.map(q => q.z), amb: G.amb.length, rot: G.rotulos.map(r => r.t), za: a && a.z, x: a && a.P[0][0], x1: G.amb[0].P[0][0], y: a && a.P[0][1], y1: G.amb[0].P[0][1] }; })()"
+      );
+      ok(
+        Math.abs(g2.pisos[g2.pisos.length - 1] - 3.1) < 1e-9 && g2.amb === 3 && Math.abs(g2.za - 3.1) < 1e-9,
+        `el 2do piso va a 3.10 m (entrepiso), sobre el primero (${JSON.stringify(g2.pisos)})`
+      );
+      ok(
+        Math.abs(g2.x - g2.x1) < 1e-6 && Math.abs(g2.y - g2.y1) < 1e-6,
+        "alineado por su punto base: el ambiente del 2do piso queda justo encima de la sala"
+      );
+      ok(
+        g2.rot.length === 1 && g2.rot[0] === "Estudio 3d",
+        "con todo el edificio, los nombres son los del piso de arriba"
+      );
+      // Montante: la subida del 1er piso y la bajada del 2do, en el mismo lugar respecto a su punto base
+      const mon = await J(`(() => {
       const P = EPL.plantas[0], Q = EPL.plantas[1], u = 1 / EPL.f, dx = ${OX} + 2 * u - P.bx, dy = ${OY} + 2 * u - P.by;
       const a = dsAgregar({ t: "sim", k: "subida", x: P.bx + dx, y: P.by + dy, r: 0, capa: "E-CANALIZACION" }),
         b = dsAgregar({ t: "sim", k: "bajada", x: Q.bx + dx, y: Q.by + dy, r: 0, capa: "E-CANALIZACION" });
@@ -2005,32 +2069,39 @@ export default ({
       edCambio();
       p3Render();
       const m = T3.G.mon[0];
-      return { n: T3.G.mon.length, cajas: T3.G.cajas.length, L: m ? Math.hypot(...t3res(m[1], m[0])) : 0, dxy: m ? Math.hypot(m[1][0] - m[0][0], m[1][1] - m[0][1]) : 1 };
+      return { n: T3.G.mon.length, cajas: T3.G.cajas.length, L: m ? Math.hypot(...t3res(m.p[1], m.p[0])) : 0, dxy: m ? Math.hypot(m.p[1][0] - m.p[0][0], m.p[1][1] - m.p[0][1]) : 1 };
     })()`);
-    ok(
-      mon.n === 1 && mon.cajas >= 2 && Math.abs(mon.L - 3.1) < 1e-6 && mon.dxy < 1e-6,
-      `el montante sube vertical 3.10 m (entrepiso) del 1er al 2do piso, con sus cajas (${JSON.stringify(mon)})`
-    );
-    // Hasta el 1er piso: los de arriba se quitan
-    await clic('#p3Lista [data-p3="1"]');
-    const g3 = await J(
-      "({ amb: T3.G.amb.length, rot: T3.G.rotulos.length, t: $('p3Vista').querySelector('h3').textContent })"
-    );
-    ok(
-      g3.amb === 2 && g3.rot === 2 && /Hasta /i.test(g3.t),
-      `hasta el 1er piso: sus 2 ambientes (${JSON.stringify(g3)})`
-    );
-    // Sin el plano de arquitectura en el piso
-    await clic("#p3Vista [data-p3-plano]");
-    ok((await J("T3.G.lineas.length")) === 0, "la casilla quita el plano de arquitectura del piso");
-    await clic("#p3Vista [data-p3-plano]");
-    await tecla("Escape");
-    ok(await J("$('p3Dlg').hidden"), "Esc la cierra");
-    ok(
-      (await ev(
-        "JSON.stringify(dsD().els.filter(e => !(e.ar && e.ar.n === 'Estudio 3d') && !['subida', 'bajada'].includes(e.k)))"
-      )) === antes2,
-      "solo muestra: el diseño no cambia"
-    );
-  });
+      ok(
+        mon.n === 1 && mon.cajas >= 2 && Math.abs(mon.L - 3.1) < 1e-6 && mon.dxy < 1e-6,
+        `el montante sube vertical 3.10 m (entrepiso) del 1er al 2do piso, con sus cajas (${JSON.stringify(mon)})`
+      );
+      // Hasta el 1er piso: los de arriba se quitan; paredes bajas y transparentes
+      const k1 = await J("T3.G.pisos.find(q => q.piso === 1).k");
+      await poner("#p3Barra [data-p3s=sel]", k1);
+      ok(
+        (await J("T3.G.amb.length")) === 2 && (await J("T3.G.rotulos.length")) === 2,
+        "hasta el 1er piso: sus 2 ambientes"
+      );
+      await poner("#p3Barra [data-p3s=pared]", "baja");
+      ok(await J("T3.G.amb.every(a => a.h === 1) && T3.G.muros.length > 0"), "paredes bajas: a 1 m");
+      await poner("#p3Barra [data-p3s=pared]", "vidrio");
+      ok((await J("T3.G.muros.length")) === 0, "paredes transparentes: sin muros sólidos");
+      await poner("#p3Barra [data-p3s=pared]", "solida");
+      // El plano de arquitectura en el piso
+      await clic("#p3Barra [data-p3c=plano]");
+      ok((await J("T3.G.lineas.length")) > 0, "la casilla pone el plano de arquitectura en el piso");
+      await clic("#p3Barra [data-p3c=plano]");
+      await clic('#editor [data-ed3d="2d"]');
+      ok(
+        await J("!P3_ON && $('p3Zona').hidden && !$('p3Vista').querySelector('canvas')"),
+        "2D vuelve al plano y suelta el lienzo 3D"
+      );
+      ok(
+        (await ev(
+          "JSON.stringify(dsD().els.filter(e => !(e.ar && e.ar.n === 'Estudio 3d') && !['subida', 'bajada'].includes(e.k)))"
+        )) === antes2,
+        "solo muestra: el diseño no cambia"
+      );
+    }
+  );
 };

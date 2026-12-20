@@ -1,0 +1,150 @@
+/* VISTA 3D DE LA PLANTA EN EL EDITOR (js/editor/ambientes/planta-3d-vista.js)
+   Ocupa el lugar del plano: arriba, qué se ve; al centro, el visor 3D (css/ventana-tierra.css) con su barra; abajo,
+   una nota; a la derecha, la ficha del elemento elegido. Botones 2D | 3D en la barra de estado. */
+.p3-zona {
+  --dl-bg: #f0f0f0;
+  --dl-ink: #1b1b1b;
+  --dl-ink2: #5f6b77;
+  --dl-grid2: #c9cfd6;
+  --dl-cell: #ffffff;
+  --dl-hover: #e5f1fb;
+  --dl-acc: #22507c;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.p3-zona[hidden] {
+  display: none;
+}
+.ed-3d .pl-nav,
+.ed-3d .pl-cmd,
+.ed-3d .ed-ang {
+  display: none !important;
+}
+.p3-barra {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--dl-grid2);
+  background: var(--dl-bg);
+  font: 12px var(--f-body);
+  color: var(--dl-ink);
+}
+.p3-sel {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+.p3-sel select {
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 3px;
+  background: var(--dl-cell);
+  font: 12px var(--f-body);
+}
+.p3-chks {
+  display: inline-flex;
+  gap: 14px;
+}
+.p3-chk {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 6px;
+  align-items: center;
+  font: 12px var(--f-body);
+  color: var(--dl-ink);
+  white-space: nowrap;
+}
+.p3-chk input {
+  flex: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+.p3-barra [data-p3i] {
+  margin-left: auto;
+}
+.p3-vista {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.p3-vista .pt-3d {
+  margin: 0;
+  border: 0;
+  min-height: 0;
+}
+.p3-nota {
+  flex: none;
+  margin: 0;
+  padding: 4px 10px;
+  border-top: 1px solid var(--dl-grid2);
+  background: var(--dl-bg);
+  font: 11px var(--f-body);
+  color: var(--dl-ink2);
+}
+/* Ficha del elemento elegido */
+.p3-ficha {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  width: 280px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(14, 30, 48, 0.18);
+  font: 12px var(--f-body);
+  color: var(--dl-ink);
+}
+.p3-ficha[hidden] {
+  display: none;
+}
+.p3-ft {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.p3-ft b {
+  font: 600 12.5px/1.35 var(--f-body);
+}
+.p3-ficha table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.p3-ficha th,
+.p3-ficha td {
+  padding: 3px 0;
+  border-top: 1px solid #eef0f3;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.p3-ficha th {
+  width: 42%;
+  color: var(--dl-ink2);
+}
+.p3-fb {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+/* 2D | 3D en la barra de estado */
+.ed-23 {
+  margin-left: auto;
+}
+.ed-23 + .ed-tg {
+  margin-left: 0;
+}

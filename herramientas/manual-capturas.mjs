@@ -182,13 +182,13 @@ await foto("g-conmutaciones", [
 ]);
 await ev("cmCerrar(); edHist(-1); edHist(-1); plVer(-1.6, -1.4, 12.6, 9.6); 1");
 // Con las tuberías trazadas solas (se deshacen después)
-await ev("tuAplicar(tuPropuesta().filter(x => x.si)); edCambio(); planta3D(); 1");
+await ev("tuAplicar(tuPropuesta().filter(x => x.si)); edCambio(); p3Modo(true); 1");
 await esperar(1500);
 await foto("g-planta-3d", [
-  ["#p3Lista", 1],
+  ["#p3Barra", 1],
   ["#p3Vista .pt-3b", 2]
 ]);
-await ev("planta3D(false); edHist(-1); 1");
+await ev("p3Modo(false); edHist(-1); 1");
 await cinta("insertar");
 await foto("g-insertar", [
   ['#editor [data-pl="biblio"]', 1],

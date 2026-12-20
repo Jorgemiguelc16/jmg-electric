@@ -320,6 +320,8 @@ function edCambio() {
   elRender();
   edAutoguardar();
   edGuardarLuego();
+  // La vista 3D del editor, si está a la vista, se rehace
+  p3Cambio();
 }
 /* Autoguardado: los cambios del editor pasan solos al proyecto medio segundo después del último (con «Calcular con el
    diseño», el proyecto se recalcula); el deshacer del editor sigue disponible y «Descartar cambios» vuelve a como
@@ -371,6 +373,7 @@ function edHist(dir) {
   }
   edEstado();
   plMostrar();
+  p3Cambio();
   toast(dir < 0 ? "Cambio deshecho en el editor" : "Cambio rehecho en el editor");
 }
 // Barra del editor: deshacer y rehacer, y si el diseño ya está guardado en el proyecto
