@@ -218,6 +218,8 @@ function planoValido(v) {
           )
         }
       : {}),
+    // Capa de las ventanas del plano, si el proyectista la eligió
+    ...(typeof v.abV === "string" && v.abV ? { abV: txt(v.abV, 120) } : {}),
     dis: disValido(v.dis),
     // Versiones guardadas del diseño (para comparar o restaurar)
     ...(Array.isArray(v.vers) && v.vers.length

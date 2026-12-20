@@ -2521,11 +2521,38 @@ export default ({
         await J(
           `EPL.abs.length === ${2 + nP} && EPL.abs.slice(2).every(o => o.t === "p1" || o.t === "p2") && abDelPlano().length === 0`
         ),
-        "Usar las puertas del plano: se marcan y no se repiten"
+        "Tomar del plano: las puertas se marcan y no se repiten"
       );
       ok(
         await J("p3Puertas().every(d => abTapaPuerta(d.h))"),
         "la puerta del plano no abre su vano dos veces en el 3D"
+      );
+      // Ventanas del plano: tres líneas paralelas en el muro (caras y vidrio); la capa se elige si su nombre no lo dice
+      const nv0 = await J(`(() => {
+        const X = ${OX}, Y = ${OY}, u = 1 / EPL.f, L = y => ({ k: "l", ent: "LINE", capa: "CARP-V", p: [X + 6 * u, Y + y * u, X + 7.5 * u, Y + y * u] });
+        PL_MOD.trazos.push(L(-0.075), L(0), L(0.075));
+        abRender();
+        return abVentanasPlano().length;
+      })()`);
+      ok(nv0 === 0, "una capa sin «ventana» en su nombre no se toma sola");
+      await ev(
+        "(() => { const s = document.querySelector('#abDlg select[data-ab=capaV]'); s.value = 'CARP-V'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      const vw = await J(
+        `abVentanasPlano().map(n => [n.t, +(Math.hypot(n.b[0] - n.a[0], n.b[1] - n.a[1]) * EPL.f).toFixed(3), +((n.a[1] - ${OY}) * EPL.f).toFixed(3)])`
+      );
+      ok(
+        vw.length === 1 && vw[0][0] === "v" && vw[0][1] === 1.5 && vw[0][2] === 0,
+        `con su capa elegida: una ventana de 1.50 m por el eje del muro (${JSON.stringify(vw)})`
+      );
+      ok(
+        await J(
+          "EPL.abV === 'CARP-V' && planoValido(JSON.parse(JSON.stringify(EPL))).abV === 'CARP-V' && /1 ventana/.test($('abLista').textContent)"
+        ),
+        "la capa elegida se guarda y el botón cuenta la ventana"
+      );
+      await ev(
+        "(() => { const s = document.querySelector('#abDlg select[data-ab=capaV]'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); PL_MOD.trazos.splice(-3); abRender(); return 1; })()"
       );
       await clic('#abDlg [data-ab="cerrar"]');
       // Aparte del cálculo: el diseño eléctrico no cambia; se guardan con el plano

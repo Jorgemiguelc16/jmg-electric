@@ -267,10 +267,28 @@
 .ab-ficha input[type="number"] {
   width: 74px;
 }
+.ab-tabla label.chk {
+  font-family: var(--f-body);
+  letter-spacing: 0;
+}
 .ab-acc {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
   margin-top: 10px;
+}
+.ab-acc .btn {
+  white-space: nowrap;
+}
+.ab-acc label.chk {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font: 12px var(--f-body);
+}
+.ab-acc select {
+  max-width: 220px;
 }
 .ab-ficha {
   display: flex;

@@ -1,7 +1,8 @@
 /* PUERTAS, VENTANAS Y PORTONES (editor de diseño)
    Aberturas de la arquitectura para que la vista 3D se vea como la obra (Vista › 3D › Puertas y ventanas, y en la
    cinta del 3D, Mostrar): se marcan con dos clics sobre el muro
-   (con enganche), se escriben con su ancho o se toman de las puertas del plano (el arco de la hoja). Se guardan con
+   (con enganche), se escriben con su ancho o se toman del plano: las puertas por el arco de su hoja y las ventanas
+   por sus líneas en la capa de ventanas (abVentanasPlano). Se guardan con
    el plano (EPL.abs), aparte del diseño eléctrico: no entran en el cálculo, las láminas, el metrado ni el DXF. En el
    plano 2D se ven como una marca suave; un clic en ella (o en el 3D) abre su ficha para cambiar el tipo o las
    medidas. Las medidas de cada tipo son un criterio de dibujo, editable (EPL.abC). El 3D está en
@@ -153,6 +154,7 @@ function abDelPlano() {
       R.push({ t: "p2", a: a.h, b: P[j].h });
     } else R.push({ t: "p1", a: a.h, b: a.e });
   });
+  R.push(...abVentanasPlano());
   // Sin las que ya están marcadas
   const r0 = 0.12 / f;
   return R.filter(n => {
@@ -160,15 +162,104 @@ function abDelPlano() {
     return !abHit(m, r0);
   });
 }
+/* Ventanas del plano: en su capa (por el nombre: ventana, window, vidrio…, o la elegida en la ventana), las líneas
+   paralelas dentro del muro (sus caras y el vidrio) son una ventana de punta a punta, por el eje del muro. Las
+   angostas de los baños, ventana alta */
+const AB_VENT = /ventan|window|glaz|vidri|mampar|\bvent\b/i;
+const abEsCapaV = (capa, bl) => (EPL.abV ? capa === EPL.abV : AB_VENT.test(capa || "") || AB_VENT.test(bl || ""));
+function abVentanasPlano() {
+  const f = EPL.f || 1,
+    X = new Set(EPL.capX || []),
+    S = [];
+  PL_MOD.trazos.forEach(t => {
+    if (!Array.isArray(t.p) || t.p.length < 4 || /ARC|CIRCLE|DIMENSION|TEXT/.test(t.ent || "")) return;
+    if (X.has(t.capa) || (typeof PL_BORR !== "undefined" && PL_BORR.has(t.e))) return;
+    if (!abEsCapaV(t.capa, t.bl) || (!EPL.abV && DP_PUERTA.test(t.capa || ""))) return;
+    const n = t.p.length / 2,
+      m = t.c ? n : n - 1;
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % n,
+        a = [t.p[2 * i], t.p[2 * i + 1]],
+        b = [t.p[2 * j], t.p[2 * j + 1]],
+        L = Math.hypot(b[0] - a[0], b[1] - a[1]) * f;
+      if (L >= 0.3 && L <= 8) S.push({ a, b, L });
+    }
+  });
+  // De la más larga a la más corta: cada una junta a sus paralelas cercanas (a menos de 0.45 m, casi del mismo largo)
+  S.sort((x, y) => y.L - x.L);
+  const usada = S.map(() => false),
+    tolD = 0.45 / f,
+    R = [];
+  S.forEach((s, i) => {
+    if (usada[i]) return;
+    usada[i] = true;
+    const l = s.L / f,
+      d = [(s.b[0] - s.a[0]) / l, (s.b[1] - s.a[1]) / l],
+      nr = [-d[1], d[0]],
+      pr = q => (q[0] - s.a[0]) * d[0] + (q[1] - s.a[1]) * d[1],
+      of = q => (q[0] - s.a[0]) * nr[0] + (q[1] - s.a[1]) * nr[1],
+      offs = [0];
+    S.forEach((o, k) => {
+      if (usada[k]) return;
+      const e = [(o.b[0] - o.a[0]) / (o.L / f), (o.b[1] - o.a[1]) / (o.L / f)];
+      if (Math.abs(e[0] * d[1] - e[1] * d[0]) > 0.035) return;
+      const [oa, ob] = [of(o.a), of(o.b)];
+      if (Math.abs(oa) > tolD || Math.abs(ob) > tolD) return;
+      const [p0, p1] = [pr(o.a), pr(o.b)].sort((x, y) => x - y);
+      if (Math.min(p1, l) - Math.max(p0, 0) < 0.7 * (p1 - p0)) return;
+      usada[k] = true;
+      offs.push((oa + ob) / 2);
+    });
+    if (offs.length < 2) return;
+    const om = (Math.min(...offs) + Math.max(...offs)) / 2,
+      P = u => [s.a[0] + d[0] * u + nr[0] * om, s.a[1] + d[1] * u + nr[1] * om],
+      c = P(l / 2),
+      // El ambiente a cada lado del muro: en un baño, la angosta es ventana alta
+      bano =
+        s.L <= 1 &&
+        [1, -1].some(sg => abAmbienteEn([c[0] + nr[0] * sg * (0.4 / f), c[1] + nr[1] * sg * (0.4 / f)]) === "bano");
+    R.push({ t: bano ? "vb" : "v", a: P(0), b: P(l) });
+  });
+  return R;
+}
+// Tipo de ambiente del área que contiene el punto p (dibujo), o ""
+function abAmbienteEn(p) {
+  const A = typeof apAreas === "function" ? apAreas() : [];
+  for (const a of A) {
+    const c = dsCurva(a);
+    let dentro = false;
+    for (let i = 0, j = c.length - 2; i + 1 < c.length; j = i, i += 2)
+      if (
+        c[i + 1] > p[1] !== c[j + 1] > p[1] &&
+        p[0] < ((c[j] - c[i]) * (p[1] - c[i + 1])) / (c[j + 1] - c[i + 1]) + c[i]
+      )
+        dentro = !dentro;
+    if (dentro && a.ar) return a.ar.amb || "";
+  }
+  return "";
+}
 function abUsarPlano() {
   const N = abDelPlano();
-  if (!N.length) return toast("No hay puertas del plano sin marcar (se reconocen por el arco de su hoja)");
+  if (!N.length)
+    return toast(
+      "No hay puertas ni ventanas del plano sin marcar (puertas: el arco de su hoja; ventanas: sus líneas en la capa de ventanas)"
+    );
   N.forEach(n => abNueva(n.t, n.a, n.b));
   edCambio();
   abRender();
+  const np = N.filter(n => abEsPuertaT(n.t)).length,
+    nv = N.length - np,
+    s = (k, a, b) => `${k} ${k === 1 ? a : b}`;
   toast(
-    `${N.length} puerta${N.length > 1 ? "s" : ""} del plano marcada${N.length > 1 ? "s" : ""}: se pueden cambiar con un clic`
+    `Del plano: ${[np && s(np, "puerta", "puertas"), nv && s(nv, "ventana", "ventanas")].filter(Boolean).join(" y ")}. Se pueden cambiar con un clic`
   );
+}
+const abEsPuertaT = t => /^p/.test(t);
+// Capas del plano para elegir la de ventanas (las que tienen líneas)
+function abCapasPlano() {
+  const C = new Map();
+  (PL_MOD.trazos || []).forEach(t => t.capa && t.k === "l" && C.set(t.capa, (C.get(t.capa) || 0) + 1));
+  return [...C.keys()].sort((a, b) => a.localeCompare(b));
 }
 /* ---------- Ventana «Puertas y ventanas»: la elegida y los tipos ---------- */
 function abAbrir(id) {
@@ -199,7 +290,10 @@ function abFichaHtml(o, x) {
 function abRender() {
   const L = abLista(),
     o = AB.sel && L.find(q => q.id === AB.sel),
-    nDel = abDelPlano().length,
+    D = abDelPlano(),
+    nP = D.filter(n => abEsPuertaT(n.t)).length,
+    nV = D.length - nP,
+    capas = abCapasPlano(),
     filas = Object.entries(AB_TIPOS)
       .map(([k, v]) => {
         const m = abMed(k),
@@ -211,7 +305,7 @@ function abRender() {
     (o
       ? `<p class="pl-nota"><b>Elegida:</b> ${esc(abMed(o.t).n)} de ${fmt(abAncho(o), 2)} m</p>${abFichaHtml(o, "abf")}`
       : "") +
-    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${nDel ? "" : " disabled"}>Usar las puertas del plano${nDel ? ` (${nDel})` : ""}</button><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`;
+    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`;
 }
 // Cambio de una abertura desde su ficha (ventana o vista 3D): tipo, ancho (desde el centro), alto, alféizar
 function abCambiar(id, campo, valor) {
@@ -267,6 +361,12 @@ $("abDlg").addEventListener("click", e => {
 $("abDlg").addEventListener("change", e => {
   const t = e.target;
   if (t.name === "abTipo") return (AB.t = t.value);
+  if (t.dataset.ab === "capaV") {
+    if (t.value) EPL.abV = t.value;
+    else delete EPL.abV;
+    edCambio();
+    return abRender();
+  }
   if (t.dataset.abf) return abCambiar(AB.sel, t.dataset.abf, t.value);
   if (t.dataset.abc) {
     const [k, c] = t.dataset.abc.split("|"),

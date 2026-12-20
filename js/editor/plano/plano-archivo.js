@@ -183,6 +183,7 @@ async function plAbrir(file) {
       // Puertas, ventanas y portones marcados y sus medidas (js/editor/ambientes/aberturas.js)
       ...(sigue && EPL.abs ? { abs: EPL.abs } : {}),
       ...(sigue && EPL.abC ? { abC: EPL.abC } : {}),
+      ...(sigue && EPL.abV ? { abV: EPL.abV } : {}),
       // El diseño eléctrico se conserva aunque cambie el archivo de arquitectura
       dis: EPL && EPL.dis ? EPL.dis : dsNuevo(),
       ...(sigue && EPL.mur ? { mur: EPL.mur } : {}),
