@@ -201,7 +201,8 @@ function planoValido(v) {
               x1: o.x1,
               y1: o.y1,
               ...(n(o.h) && o.h >= 0 && o.h < 20 ? { h: o.h } : {}),
-              ...(n(o.z) && o.z >= 0 && o.z < 20 ? { z: o.z } : {})
+              ...(n(o.z) && o.z >= 0 && o.z < 20 ? { z: o.z } : {}),
+              ...(o.s === 1 || o.s === -1 ? { s: o.s } : {})
             }))
         }
       : {}),
@@ -216,6 +217,23 @@ function planoValido(v) {
                 Object.fromEntries(["w", "h", "z"].filter(q => n(c[q]) && c[q] >= 0 && c[q] < 20).map(q => [q, c[q]]))
               ])
           )
+        }
+      : {}),
+    // Muros del 3D corregidos a mano: agregados (+) y tramos quitados (−), con su espesor
+    ...(Array.isArray(v.m3) && v.m3.length
+      ? {
+          m3: v.m3
+            .filter(o => o && (o.t === "+" || o.t === "-") && ["x0", "y0", "x1", "y1"].every(k => n(o[k])))
+            .slice(0, 2000)
+            .map(o => ({
+              id: txt(o.id, 40) || "m3" + Math.random().toString(36).slice(2, 10),
+              t: o.t,
+              x0: o.x0,
+              y0: o.y0,
+              x1: o.x1,
+              y1: o.y1,
+              e: n(o.e) && o.e > 0 && o.e <= 2 ? o.e : o.t === "+" ? 0.15 : 0.6
+            }))
         }
       : {}),
     // Capa de las ventanas del plano, si el proyectista la eligió

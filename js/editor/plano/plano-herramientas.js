@@ -53,7 +53,8 @@ function plOrden(txt) {
         zventana: n ? "Designe la esquina opuesta" : "Designe una esquina del rectángulo que quiere ver",
         lamzona: n ? "Designe la esquina opuesta" : "Designe una esquina de lo que va en la lámina",
         pbase: "Clic en la misma esquina de columna o muro en cada piso",
-        abert: abOrden(n)
+        abert: abOrden(n),
+        muro3: m3Orden(n)
       };
     c.innerHTML = dsEsHerr(PLH.h)
       ? dsOrden(PLH.h, n)
@@ -182,6 +183,7 @@ function plPunto(p) {
       toast("Planta encuadrada: haga clic en su nombre, en el panel Plantas, para verla");
     });
   } else if (h === "abert" && n === 2) return abPunto(...PLH.pts);
+  else if (h === "muro3" && n === 2) return m3Punto(...PLH.pts);
   else plOrden();
   plSobreDibujar();
 }
@@ -405,7 +407,7 @@ plLienzo.addEventListener("pointerdown", e => {
     id = dsD() ? dsHit(p[0], p[1], (6 * plDpr()) / PLV.s) : null,
     suma = e.shiftKey || e.ctrlKey || e.metaKey,
     // Una puerta o ventana marcada (js/editor/ambientes/aberturas.js) va antes que el borde de un área: su ficha
-    ab = !suma && abHit(p, (6 * plDpr()) / PLV.s),
+    ab = !suma && (abHit(p, (6 * plDpr()) / PLV.s) || m3Hit(p, (6 * plDpr()) / PLV.s)),
     elId = id && dsD().els.find(x => x.id === id);
   if (ab && (!elId || elId.ar)) {
     PLH.abajo = null;
@@ -535,6 +537,7 @@ plLienzo.addEventListener("dblclick", e => {
 // Herramientas que aceptan una longitud escrita (desde el último punto, en la dirección del cursor)
 const PL_CON_LONG = [
   "abert",
+  "muro3",
   "dist",
   "rec",
   "lin",

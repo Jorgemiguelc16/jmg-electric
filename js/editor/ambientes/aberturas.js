@@ -30,7 +30,8 @@ function abMed(t) {
 const abAlto = o => (Number.isFinite(o.h) ? o.h : abMed(o.t).h),
   abAlf = o => (Number.isFinite(o.z) ? o.z : abMed(o.t).z),
   abAncho = o => Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * (EPL.f || 1);
-function abNueva(t, a, b) {
+// s: hacia qué lado abre la hoja (+1: a la izquierda de a→b; −1: a la derecha); sin s, hacia el ambiente
+function abNueva(t, a, b, s) {
   if (!Array.isArray(EPL.abs)) EPL.abs = [];
   const o = {
     id: "ab" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -38,7 +39,8 @@ function abNueva(t, a, b) {
     x0: a[0],
     y0: a[1],
     x1: b[0],
-    y1: b[1]
+    y1: b[1],
+    ...(s ? { s } : {})
   };
   EPL.abs.push(o);
   return o;
@@ -129,6 +131,8 @@ function abHit(p, r) {
   });
   return m;
 }
+// Lado del punto p respecto de la línea a→b: +1 a la izquierda, −1 a la derecha
+const abLado = (a, b, p) => ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0 ? 1 : -1);
 /* ---------- Puertas del plano: el arco de la hoja (con su lado cerrado) se vuelve una abertura ---------- */
 function abDelPlano() {
   if (typeof PL_MOD === "undefined" || !PL_MOD || !Array.isArray(PL_MOD.trazos)) return [];
@@ -138,9 +142,12 @@ function abDelPlano() {
     const c = dpRadiosCerrada(t);
     if (!c.length) return;
     const [hx, hy, ex, ey] = c[0],
-      r = Math.hypot(ex - hx, ey - hy) * f;
+      r = Math.hypot(ex - hx, ey - hy) * f,
+      // El otro radio del arco: la hoja abierta, del lado al que abre
+      q = dpRadiosPuerta(t),
+      ab = q[2] === ex && q[3] === ey ? [q[4], q[5]] : [q[2], q[3]];
     if (r < 0.35 || r > 1.6) return;
-    P.push({ h: [hx, hy], e: [ex, ey] });
+    P.push({ h: [hx, hy], e: [ex, ey], o: ab });
   });
   // Dos hojas que cierran en el mismo punto: una puerta de dos hojas, de bisagra a bisagra
   const tol = 0.06 / f,
@@ -151,8 +158,8 @@ function abDelPlano() {
     const j = P.findIndex((b, k) => k > i && !usada.has(k) && Math.hypot(a.e[0] - b.e[0], a.e[1] - b.e[1]) < tol);
     if (j >= 0) {
       usada.add(j);
-      R.push({ t: "p2", a: a.h, b: P[j].h });
-    } else R.push({ t: "p1", a: a.h, b: a.e });
+      R.push({ t: "p2", a: a.h, b: P[j].h, s: abLado(a.h, P[j].h, a.o) });
+    } else R.push({ t: "p1", a: a.h, b: a.e, s: abLado(a.h, a.e, a.o) });
   });
   R.push(...abVentanasPlano());
   // Sin las que ya están marcadas
@@ -244,7 +251,7 @@ function abUsarPlano() {
     return toast(
       "No hay puertas ni ventanas del plano sin marcar (puertas: el arco de su hoja; ventanas: sus líneas en la capa de ventanas)"
     );
-  N.forEach(n => abNueva(n.t, n.a, n.b));
+  N.forEach(n => abNueva(n.t, n.a, n.b, n.s));
   edCambio();
   abRender();
   const np = N.filter(n => abEsPuertaT(n.t)).length,
@@ -302,10 +309,12 @@ function abRender() {
       })
       .join("");
   $("abLista").innerHTML =
+    m3Ficha() +
     (o
       ? `<p class="pl-nota"><b>Elegida:</b> ${esc(abMed(o.t).n)} de ${fmt(abAncho(o), 2)} m</p>${abFichaHtml(o, "abf")}`
       : "") +
-    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`;
+    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>` +
+    m3Html();
 }
 // Cambio de una abertura desde su ficha (ventana o vista 3D): tipo, ancho (desde el centro), alto, alféizar
 function abCambiar(id, campo, valor) {
@@ -343,10 +352,20 @@ function abCambiar(id, campo, valor) {
   plSobreDibujar();
 }
 $("abDlg").addEventListener("click", e => {
-  const b = e.target.closest("[data-ab], [data-abf]");
+  const b = e.target.closest("[data-ab], [data-abf], [data-m3f]");
   if (!b || b.tagName === "INPUT" || b.tagName === "SELECT") return;
   if (b.dataset.abf) return abCambiar(AB.sel, b.dataset.abf);
+  if (b.dataset.m3f) return m3Cambiar(AB.sel, b.dataset.m3f);
   const a = b.dataset.ab;
+  // Muros del 3D (js/editor/ambientes/muros-3d.js)
+  if (a === "m3mas" || a === "m3menos") return m3Dibujar(a === "m3mas" ? "+" : "-");
+  if (a === "m3todas" && confirm(`¿Deshacer las ${m3Lista().length} correcciones de muros? (se puede deshacer)`)) {
+    EPL.m3 = [];
+    AB.sel = null;
+    edCambio();
+    abRender();
+    return plSobreDibujar();
+  }
   if (a === "cerrar") return abCerrar();
   if (a === "dibujar") return abDibujar();
   if (a === "plano") return abUsarPlano();
@@ -368,6 +387,16 @@ $("abDlg").addEventListener("change", e => {
     return abRender();
   }
   if (t.dataset.abf) return abCambiar(AB.sel, t.dataset.abf, t.value);
+  if (t.dataset.m3f) return m3Cambiar(AB.sel, t.dataset.m3f, t.value);
+  if (t.dataset.ab === "murosDe") {
+    P3.muros = t.value;
+    return typeof p3Cambio === "function" && p3Cambio();
+  }
+  if (t.dataset.ab === "m3e") {
+    const v = parseFloat(t.value.replace(",", "."));
+    if (v >= 0.05 && v <= 2) M3.e = Math.round(v * 1000) / 1000;
+    return;
+  }
   if (t.dataset.abc) {
     const [k, c] = t.dataset.abc.split("|"),
       v = c === "h" && !t.value.trim() ? 0 : parseFloat(t.value.replace(",", "."));

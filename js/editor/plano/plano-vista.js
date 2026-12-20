@@ -258,6 +258,7 @@ function plSobreDibujar() {
   if (typeof dpDibDuchas === "function") dpDibDuchas(g, d);
   // Puertas y ventanas marcadas, como marca suave
   abDib(g, d);
+  m3Dib(g, d);
   // Plantas encuadradas
   EPL.plantas.forEach(p => {
     const [a, b] = plAPant(p.x0, p.y1),

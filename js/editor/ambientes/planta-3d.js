@@ -23,7 +23,9 @@ const P3 = {
   // Luz: día, noche (simulación) o mapa de iluminancia (js/editor/ambientes/planta-3d-luz.js)
   luz: "dia",
   // Columna de referencia (los puntos base) a la vista
-  col: true
+  col: true,
+  // Muros: del plano de arquitectura (js/editor/ambientes/muros-3d.js) o de los contornos de las áreas
+  muros: "plano"
 };
 // Tipos de paredes: [clave, nombre, alto (null: hasta el techo), con muro sólido]
 const P3_PAREDES = [
@@ -368,7 +370,23 @@ function p3Modelo() {
         V = solido ? abVanos(dentro, M) : [],
         pisoA = mias.filter(a => apEsPiso(a, A)),
         cuartos = mias.filter(a => !apEsPiso(a, A)),
-        ambQ = [];
+        ambQ = [],
+        // Muros del plano: en el encuadre de la planta o, sin plantas, alrededor de las áreas
+        caja =
+          pl ||
+          (() => {
+            const xs = mias.flatMap(a => dsCurva(a).filter((v, j) => j % 2 === 0)),
+              ys = mias.flatMap(a => dsCurva(a).filter((v, j) => j % 2 === 1)),
+              m = 1 / f;
+            return xs.length
+              ? { x0: Math.min(...xs) - m, y0: Math.min(...ys) - m, x1: Math.max(...xs) + m, y1: Math.max(...ys) + m }
+              : null;
+          })(),
+        RM =
+          solido && P3.muros !== "areas" && caja && typeof PL_MOD !== "undefined" && PL_MOD
+            ? m3Muros({ x0: caja.x0, y0: caja.y0, x1: caja.x1, y1: caja.y1 })
+            : null;
+      if (RM) G.murosPlano = true;
       (pisoA.length ? pisoA : cuartos).forEach(a => G.losas.push({ P: P(a), z: q.z, e }));
       cuartos.forEach(a => {
         const pts = P(a),
@@ -391,7 +409,7 @@ function p3Modelo() {
         G.amb.push(o);
         ambQ.push(o);
         const m0 = G.muros.length;
-        if (solido) p3Paredes(G, pts, q.z, h, D, V);
+        if (solido && !RM) p3Paredes(G, pts, q.z, h, D, V);
         for (let j = m0; j < G.muros.length; j++) G.muros[j].ai = G.amb.length - 1;
         if (q !== top) return;
         // Nombre en el centro del ambiente
@@ -411,7 +429,8 @@ function p3Modelo() {
           p: [c[0] / (6 * s), c[1] / (6 * s), q.z + 0.02]
         });
       });
-      if (solido) abSueltas(G, V, q.z, hP || hT);
+      if (RM) m3AlModelo(G, RM, m3Vanos(dentro), M, q.z, hP || hT, ambQ);
+      else if (solido) abSueltas(G, V, q.z, hP || hT);
       // El plano de arquitectura en líneas sobre el piso (los trazos que caen en la planta)
       if (P3.plano && typeof PL_MOD !== "undefined" && PL_MOD && Array.isArray(PL_MOD.trazos))
         PL_MOD.trazos.forEach(tr => {
@@ -460,6 +479,7 @@ function p3Modelo() {
     lim.zt = Math.max(lim.zt, q.z + hT);
   });
   G.lim = Number.isFinite(lim.x0) ? lim : { x0: 0, x1: 1, y0: 0, y1: 1, z: 0, zt: 1 };
+  m3Normales(G);
   // Tuberías y montantes de las plantas que se ven
   const U = new Map();
   vis.forEach(q => q.plantas.forEach(({ i, bx, by }) => U.set(i, { q, bx, by })));
@@ -484,7 +504,7 @@ function p3Modelo() {
   // Noche o mapa de iluminancia: la luz en el piso de cada ambiente
   p3Luz(G);
   p3LuzRotulos(G);
-  G.notas = `${G.sinFlujo ? `${G.sinFlujo} luminaria${G.sinFlujo > 1 ? "s" : ""} sin tipo ni potencia: no se sabe cuánta luz ${G.sinFlujo > 1 ? "dan" : "da"} (Pasos del diseño › Iluminación › Tipos de luminaria). ` : ""}${P3.luz !== "dia" ? "Iluminancia: la media de cada ambiente es la del cálculo de iluminación (método de los lúmenes, EM.010); su reparto en el piso es una estimación punto por punto, con luminarias de reparto lambertiano (criterio de la simulación). " : ""}${G.ref && P3.col ? "La línea naranja es la columna de referencia (el punto base de cada planta). " : ""}${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
+  G.notas = `${G.sinFlujo ? `${G.sinFlujo} luminaria${G.sinFlujo > 1 ? "s" : ""} sin tipo ni potencia: no se sabe cuánta luz ${G.sinFlujo > 1 ? "dan" : "da"} (Pasos del diseño › Iluminación › Tipos de luminaria). ` : ""}${P3.luz !== "dia" ? "Iluminancia: la media de cada ambiente es la del cálculo de iluminación (método de los lúmenes, EM.010); su reparto en el piso es una estimación punto por punto, con luminarias de reparto lambertiano (criterio de la simulación). " : ""}${G.ref && P3.col ? "La línea naranja es la columna de referencia (el punto base de cada planta). " : ""}${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}${solido ? (G.murosPlano ? "Muros del plano de arquitectura. " : "Muros de los contornos de las áreas (el plano no tiene muros reconocibles o se eligió «de las áreas»). ") : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
   return G;
 }
 // Con «Abiertas hacia la vista», si la pared de normal n (hacia afuera) se quita con la cámara de ahora

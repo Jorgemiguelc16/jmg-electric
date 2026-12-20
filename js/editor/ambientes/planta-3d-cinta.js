@@ -115,7 +115,13 @@ function p3Cinta(G, cirs) {
         ),
       mostrar:
         p3Grupo(
-          `<div class="col"><label class="chk" title="Cómo se ven las paredes: completas, abiertas hacia la vista, cortadas, bajas, transparentes, solo el contorno o sin paredes">Paredes<select data-p3s="pared">${op(P3_PAREDES, P3.pared)}</select></label></div>`,
+          `<div class="col"><label class="chk" title="Cómo se ven las paredes: completas, abiertas hacia la vista, cortadas, bajas, transparentes, solo el contorno o sin paredes">Paredes<select data-p3s="pared">${op(P3_PAREDES, P3.pared)}</select></label><label class="chk" title="De dónde salen los muros: del plano de arquitectura (sus líneas de muros, con su espesor) o de los contornos de las áreas">Muros<select data-p3s="muros">${op(
+            [
+              ["plano", "Del plano de arquitectura"],
+              ["areas", "De las áreas"]
+            ],
+            P3.muros
+          )}</select></label></div>`,
           "Paredes"
         ) +
         p3Grupo(

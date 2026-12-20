@@ -73,7 +73,8 @@ const PL_NOMH = {
   escala: "Comprobar escala",
   planta: "Encuadrar planta",
   pbase: "Alinear pisos",
-  abert: "Puertas y ventanas"
+  abert: "Puertas y ventanas",
+  muro3: "Muro del 3D"
 };
 
 /* ---------- Archivo: base de datos del navegador y huella ---------- */
@@ -184,6 +185,7 @@ async function plAbrir(file) {
       ...(sigue && EPL.abs ? { abs: EPL.abs } : {}),
       ...(sigue && EPL.abC ? { abC: EPL.abC } : {}),
       ...(sigue && EPL.abV ? { abV: EPL.abV } : {}),
+      ...(sigue && EPL.m3 ? { m3: EPL.m3 } : {}),
       // El diseño eléctrico se conserva aunque cambie el archivo de arquitectura
       dis: EPL && EPL.dis ? EPL.dis : dsNuevo(),
       ...(sigue && EPL.mur ? { mur: EPL.mur } : {}),

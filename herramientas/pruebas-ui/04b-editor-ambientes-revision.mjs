@@ -2624,4 +2624,102 @@ export default ({
       await ev("plHerr(null); 1");
     }
   );
+  prueba(
+    "Muros del 3D: salen del plano (espesor, paso abierto sin pared), no de las áreas; correcciones a mano y «de las áreas»",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true, muros: 'plano' }); 1"
+      );
+      // Casa de prueba lejos del plano: muro de 15 cm alrededor (10 × 6 m) y un muro interior que deja un paso
+      // abierto de 6 m; dos áreas que se tocan donde no hay muro
+      const r = await J(`(() => {
+        const X = ${OX} + 200 / EPL.f, Y = ${OY}, u = 1 / EPL.f, e = 0.15 * u;
+        const rect = (x0, y0, x1, y1) => ({ k: "l", ent: "LWPOLYLINE", capa: "MUROS", c: true, p: [x0, y0, x1, y0, x1, y1, x0, y1] });
+        PL_MOD.trazos.push(rect(X, Y, X + 10 * u, Y + 6 * u), rect(X + e, Y + e, X + 10 * u - e, Y + 6 * u - e), rect(X + e, Y + 3 * u, X + 4 * u, Y + 3 * u + e));
+        EPL.plantas = [];
+        EPL.m3 = [];
+        dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X + e, Y + e, X + 10 * u - e, Y + e, X + 10 * u - e, Y + 3 * u, X + e, Y + 3 * u], ar: { tp: "tech", n: "Pasillo m3", amb: "otro" } });
+        dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X + e, Y + 3 * u, X + 10 * u - e, Y + 3 * u, X + 10 * u - e, Y + 6 * u - e, X + e, Y + 6 * u - e], ar: { tp: "tech", n: "Sala m3", amb: "sala" } });
+        edCambio();
+        window.__m3 = { X, Y, u, b: { x0: X - u, y0: Y - u, x1: X + 11 * u, y1: Y + 7 * u } };
+        const R = m3Muros(window.__m3.b),
+          at = (x, y) => R.wall[Math.floor(R.H - (Y + y * u - R.Y0) / R.cel) * R.W + Math.floor((X + x * u - R.X0) / R.cel)];
+        return { borde: at(5, 0.07), esquina: at(0.07, 0.07), interior: at(2, 3.07), paso: at(7, 3.07), sala: at(5, 4.5), afuera: at(-0.5, 3) };
+      })()`);
+      ok(
+        r.borde === 1 && r.esquina === 1 && r.interior === 1 && r.paso === 0 && r.sala === 0 && r.afuera === 0,
+        `el muro del plano con su espesor y su esquina; el paso abierto y los ambientes, sin muro (${JSON.stringify(r)})`
+      );
+      // En el 3D: muros del plano; entre las dos áreas, solo donde hay muro
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(400);
+      const m = await J(`(() => {
+        const { X, Y, u } = window.__m3, f = EPL.f, x = (X - T3.G.plz[-1].bx) * f, y = (Y - T3.G.plz[-1].by) * f;
+        const en = (px, py) => P3_G.muros.some(m => { const xs = m.P.map(p => p[0]), ys = m.P.map(p => p[1]); return px >= Math.min(...xs) && px <= Math.max(...xs) && py >= Math.min(...ys) && py <= Math.max(...ys); });
+        return { plano: !!P3_G.murosPlano, interior: en(x + 2, y + 3.07), paso: en(x + 7, y + 3.07) };
+      })()`);
+      ok(
+        m.plano && m.interior && !m.paso,
+        `3D: muros del plano, sin pared en el paso abierto entre las áreas (${JSON.stringify(m)})`
+      );
+      await ev("P3.muros = 'areas'; p3Render(true); 1");
+      ok(!(await J("!!P3_G.murosPlano")), "«Muros: de las áreas» vuelve a los contornos de las áreas");
+      await ev("P3.muros = 'plano'; p3Modo(false); 1");
+      // Correcciones a mano: la ventana, la herramienta con dos clics, quitar un tramo
+      await clic('#editor [data-pl="abert"]');
+      ok(
+        await J("/Muros del 3D/.test($('abLista').textContent) && !!$('abLista').querySelector('[data-ab=murosDe]')"),
+        "la ventana tiene la sección de muros"
+      );
+      await clic('#abDlg [data-ab="m3mas"]');
+      ok(await J("PLH.h === 'muro3' && $('abDlg').hidden"), "Agregar muro: la herramienta");
+      const { X, Y, u } = await J("window.__m3");
+      await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 11 * ${u}, ${Y} + 7 * ${u}); 1`);
+      await clicPlano(X + 6 * u, Y + 3.07 * u, 0);
+      await clicPlano(X + 8 * u, Y + 3.07 * u, 0);
+      await ev("plHerr(null); 1");
+      const w = await J(
+        `(() => { const { X, Y, u, b } = window.__m3, R = m3Muros(b), at = (x, y) => R.wall[Math.floor(R.H - (Y + y * u - R.Y0) / R.cel) * R.W + Math.floor((X + x * u - R.X0) / R.cel)]; return { n: EPL.m3.length, t: EPL.m3[0] && EPL.m3[0].t, paso: at(7, 3.07), lejos: at(9, 3.07) }; })()`
+      );
+      ok(
+        w.n === 1 && w.t === "+" && w.paso === 1 && w.lejos === 0,
+        `el muro agregado con dos clics está en el 3D (${JSON.stringify(w)})`
+      );
+      await ev(
+        `(() => { M3.t = "-"; m3Punto([${X} + 4 * ${u}, ${Y} + 0.07 * ${u}], [${X} + 5 * ${u}, ${Y} + 0.07 * ${u}]); return 1; })()`
+      );
+      const q = await J(
+        `(() => { const { X, Y, u, b } = window.__m3, R = m3Muros(b), at = (x, y) => R.wall[Math.floor(R.H - (Y + y * u - R.Y0) / R.cel) * R.W + Math.floor((X + x * u - R.X0) / R.cel)]; return { quitado: at(4.5, 0.07), sigue: at(6, 0.07) }; })()`
+      );
+      ok(q.quitado === 0 && q.sigue === 1, `quitar un tramo: solo ese tramo (${JSON.stringify(q)})`);
+      // Clic en la marca del muro agregado: su ficha; espesor y borrar
+      await clicPlano(X + 7 * u, Y + 3.07 * u, 0);
+      await esperar(100);
+      ok(
+        await J("!$('abDlg').hidden && AB.sel === EPL.m3[0].id && !!$('abLista').querySelector('[data-m3f=e]')"),
+        "clic en la marca: su ficha"
+      );
+      await ev(
+        "(() => { const i = document.querySelector('#abLista [data-m3f=e]'); i.value = '0.25'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(await J("EPL.m3[0].e === 0.25"), "el espesor se cambia desde la ficha");
+      ok(
+        await J(
+          "(() => { const v = planoValido(JSON.parse(JSON.stringify(EPL))); return v.m3.length === 2 && v.m3[0].e === 0.25 && v.m3[1].t === '-'; })()"
+        ),
+        "las correcciones se guardan con el plano (validadas)"
+      );
+      await clic('#abLista [data-m3f="borrar"]');
+      ok(await J("EPL.m3.length === 1 && EPL.m3[0].t === '-'"), "Borrar la corrección elegida");
+      await clic('#abDlg [data-ab="cerrar"]');
+      // La puerta del plano abre hacia el lado de su arco
+      ok(
+        await J("abLado([0, 0], [1, 0], [0.5, 0.8]) === 1 && abLado([0, 0], [1, 0], [0.5, -0.8]) === -1"),
+        "el lado de apertura sale del arco de la puerta"
+      );
+      await ev("PL_MOD.trazos.splice(-3); EPL.m3 = []; delete window.__m3; 1");
+    }
+  );
 };
