@@ -67,7 +67,9 @@ function tableroModulos(r, tb) {
       fi: "#fff",
       g: "fd",
       dst: dest ? `Tablero ${dest.tab}` : "Alimentador",
-      cnd: cond(f.s.n, f.S, f.St)
+      cnd: cond(f.s.n, f.S, f.St),
+      // Alimentador trifásico con neutro: el interruptor corta las tres fases y el neutro sale de la barra
+      ...(f.s.tri && f.s.n === 4 && conN ? { nb: 1 } : {})
     });
   });
   pt.ids.forEach((d, gi) => {
@@ -383,14 +385,21 @@ function tableros(r, op = {}) {
       `<rect x="${px2(x0 + 52 + bw)}" y="${ybar}" width="${px2(bw)}" height="7" fill="${VE}" stroke="${VE}" stroke-width="1"/>`
     );
     T(x0 + 52 + bw, ybar + 18, "Barra de tierra (PE)", { s: 7.2, f: VE });
-    // Peinado: un conductor de neutro y uno de protección por salida, de las barras a la última canaleta
+    /* Peinado: un conductor de protección por salida, de la barra de tierra a la última canaleta. El neutro de cada
+       circuito sale de su propio interruptor (F-N), aguas abajo de su diferencial: si saliera de la barra común, su
+       corriente no pasaría por el diferencial y este dispararía. De la barra de neutro solo salen los neutros de los
+       alimentadores trifásicos con neutro, cuyo interruptor corta las tres fases */
     if (PEIN) {
       const nS = sal.length,
+        nN = sal.filter(m => m.nb),
         yk = yc + 58 + (filas.length - 1) * PASO + MH + 50;
-      for (let i = 0; i < nS; i++) {
-        if (conN) cable(x0 + 28 + ((i + 0.5) * bw) / nS, ybar, x0 + 28 + ((i + 0.5) * bw) / nS, yk, "N", 0.9);
+      for (let i = 0; i < nS; i++)
         cable(x0 + 52 + bw + ((i + 0.5) * bw) / nS, ybar, x0 + 52 + bw + ((i + 0.5) * bw) / nS, yk, "PE", 0.9);
-      }
+      nN.forEach((m, i) => {
+        const xn = x0 + 28 + ((i + 0.5) * bw) / nN.length;
+        cable(xn, ybar, xn, yk, "N", 0.9);
+        T(xn + 2.5, yk + 9, m.t2 || "N", { s: 5.2, b: 1, f: GR });
+      });
       // Conductor de protección del alimentador, por el costado del gabinete hasta la barra de tierra
       cable(x0 + gw - 14, yc + 6, x0 + gw - 14, ybar + 3, "PE", 1.6);
       cable(x0 + gw - 14, ybar + 3, x0 + 52 + 2 * bw, ybar + 3, "PE", 1.6);
@@ -428,10 +437,12 @@ function tableros(r, op = {}) {
         R(dx, yy, dw, 13, { st: LN, fi: i % 2 ? "#fff" : "#f3f6f9", sw: 0.8 });
         T(dx + 5, yy + 9.5, m.t2 || "", { s: 6.6, b: 1, f: NAVY });
         T(dx + 34, yy + 9.5, String(m.dst || "").slice(0, 21), { s: 6.4 });
-        T(dx + 128, yy + 9.5, bs.join("-"), { s: 6.4, b: 1 });
+        T(dx + 128, yy + 9.5, bs.join("-") + (m.nb ? "-N" : ""), { s: 6.4, b: 1 });
         T(dx + 158, yy + 9.5, String(m.cnd || "").replace(" mm²", ""), { s: 6 });
         // Muestra de color de cada conductor de la salida y de su tierra
-        [...bs, "PE"].forEach((b, j) => cable(dx + dw - 30 + j * 6, yy + 3, dx + dw - 30 + j * 6, yy + 10, b, 2.6));
+        [...bs, ...(m.nb ? ["N"] : []), "PE"].forEach((b, j) =>
+          cable(dx + dw - 30 + j * 6, yy + 3, dx + dw - 30 + j * 6, yy + 10, b, 2.6)
+        );
         yy += 13;
       });
     }
@@ -503,7 +514,7 @@ function tableros(r, op = {}) {
     `Cada tablero tiene su interruptor general en la cabecera, aguas arriba de los diferenciales (Regla 150-400(4) en unidades de vivienda; en los demás tableros, criterio); el interruptor de su alimentador está además en el origen (lámina ${ieNum("IE-01")}). Reservas equipadas: ITM 2×16 A, curva C${c.reserva ? "" : " (este proyecto no tiene reservas)"}.`,
     "Los equipos adicionales (DPS, relé de tensión, medidor, contactor) son criterio del proyectista y no cambian el cálculo.",
     PEIN
-      ? "Cableado esquemático (peinado): alimentación por la canaleta superior y salidas por la inferior. Colores: fases rojo (R o F), negro (S) y azul (T), neutro blanco y tierra verde con amarillo; el orden de las fases es criterio de diseño."
+      ? "Cableado esquemático (peinado): alimentación por la canaleta superior y salidas por la inferior. El neutro de cada circuito sale de su interruptor, aguas abajo de su diferencial (nunca de la barra de neutro, porque el diferencial dispararía); la barra de tierra da el conductor de protección de cada salida. Colores: fases rojo (R o F), negro (S) y azul (T), neutro blanco y tierra verde con amarillo; el orden de las fases es criterio de diseño."
       : ""
   ].filter(Boolean);
   notasSvg(o, 20, yb, rx - 40, hr, notas);

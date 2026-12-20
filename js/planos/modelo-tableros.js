@@ -319,6 +319,25 @@ function tableroGeo(r, tb, puerta = "abierta") {
       { no: 1 }
     );
   });
+  // De la barra de neutro, solo el neutro de los alimentadores trifásicos con neutro: el de cada circuito sale de su
+  // interruptor, aguas abajo de su diferencial (js/planos/tableros.js)
+  const sN = sal.filter(m => m.nb);
+  if (conN)
+    sN.forEach((_, i) => {
+      const x = a * 0.1 + (a * 0.36 * (i + 0.5)) / Math.max(6, sN.length + 1),
+        zc = canal ? zf(nf - 1) - paso / 2 - 0.013 : zb + 0.03;
+      cable(
+        [
+          [x, -base - 0.011, zb + 0.004],
+          [x, -base - 0.011, zb + 0.014],
+          [x, canal ? -base - 0.016 : -0.0045, Math.max(zb + 0.018, zc - 0.006)],
+          [x, canal ? -base - 0.016 : -0.0045, canal ? zc : h - 0.007]
+        ],
+        0.0016,
+        "N",
+        { no: 1 }
+      );
+    });
   marca("Barra de tierra", [a * 0.8, -base - 0.016, zb]);
   if (canal) marca("Canaleta", [a - 0.035, -base - 0.03, zf(nf - 1) - paso / 2]);
   const mm = v => `≈ ${fmt(v * 1000, 0)} mm`;
