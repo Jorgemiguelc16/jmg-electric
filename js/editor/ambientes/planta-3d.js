@@ -139,8 +139,9 @@ function p3Puertas() {
     }));
 }
 /* Paredes de un ambiente: por cada lado del contorno (metros, sobre el piso z), una pared de espesor P3_MURO hacia
-   afuera, partida en los vanos de las puertas (con su dintel). D: puertas en metros de esta planta */
-function p3Paredes(G, P, z, h, D) {
+   afuera, partida en los vanos de las puertas (con su dintel). D: puertas del plano en metros de esta planta; V:
+   puertas, ventanas y portones marcados (js/editor/ambientes/aberturas-3d.js), con su alféizar y su alto */
+function p3Paredes(G, P, z, h, D, V = []) {
   const s = t3AreaSig(P) > 0 ? 1 : -1,
     w = P3_MURO;
   P.forEach((a, i) => {
@@ -159,10 +160,17 @@ function p3Paredes(G, P, z, h, D) {
       const E = e.reduce((m, q) => (dist(q) < dist(m) ? q : m));
       if (dist(E) > 0.35) return;
       const [v0, v1] = [th, t(E)].sort((x, y) => x - y).map(v => Math.max(0, Math.min(L, v)));
-      if (v1 - v0 > 0.4) vanos.push([v0, v1]);
+      if (v1 - v0 > 0.4) vanos.push({ v0, v1, z0: 0, z1: P3_PUERTA });
     });
-    vanos.sort((x, y) => x[0] - y[0]);
-    // Tramos llenos entre los vanos; los extremos se alargan el espesor, para cerrar las esquinas
+    V.forEach(v => {
+      if (dist(v.a) > 0.35 || dist(v.b) > 0.35) return;
+      const [v0, v1] = [t(v.a), t(v.b)].sort((x, y) => x - y).map(u => Math.max(0, Math.min(L, u)));
+      if (v1 - v0 < 0.15 || v.z0 >= h - 0.02) return;
+      vanos.push({ v0, v1, z0: v.z0, z1: v.z1 });
+      abRegistrar(G, v, a, d, n, w, v0, v1, z, h);
+    });
+    // Tramos llenos entre los vanos (los extremos se alargan el espesor, para cerrar las esquinas); en cada tramo,
+    // la pared sin las alturas de sus vanos: dintel encima, antepecho debajo de las ventanas
     const pieza = (u0, u1, z0, z1) => {
         const q = u => [a[0] + d[0] * u, a[1] + d[1] * u];
         G.muros.push({
@@ -172,10 +180,23 @@ function p3Paredes(G, P, z, h, D) {
           n
         });
       },
-      cortes = [-w, ...vanos.flat(), L + w];
-    for (let j = 0; j + 1 < cortes.length; j += 2)
-      if (cortes[j + 1] - cortes[j] > 0.01) pieza(cortes[j], cortes[j + 1], z + h, z);
-    if (h > P3_PUERTA + 0.05) vanos.forEach(([v0, v1]) => pieza(v0, v1, z + h, z + P3_PUERTA));
+      cortes = [...new Set([-w, L + w, ...vanos.flatMap(v => [v.v0, v.v1])])].sort((x, y) => x - y);
+    for (let j = 0; j + 1 < cortes.length; j++) {
+      const [u0, u1] = [cortes[j], cortes[j + 1]],
+        um = (u0 + u1) / 2;
+      if (u1 - u0 < 0.005) continue;
+      const hue = vanos
+        .filter(v => v.v0 <= um && v.v1 >= um)
+        .map(v => [Math.max(0, v.z0), Math.min(h, v.z1)])
+        .sort((x, y) => x[0] - y[0]);
+      let zz = 0;
+      hue.forEach(([a0, a1]) => {
+        // Un antepecho o un dintel de menos de 5 cm no se dibuja
+        if (a0 > zz + (zz ? 0.01 : 0.05)) pieza(u0, u1, z + a0, z + zz);
+        zz = Math.max(zz, a1);
+      });
+      if (h > zz + (hue.length ? 0.05 : 0.01)) pieza(u0, u1, z + h, z + zz);
+    }
   });
 }
 /* Tuberías como las mide el cálculo (js/calculo/calculo-plano.js): por el techo a la altura del techo, por el piso
@@ -341,7 +362,10 @@ function p3Modelo() {
         },
         pl = i >= 0 && EPL.plantas[i],
         dentro = (x, y) => !pl || (x >= pl.x0 && x <= pl.x1 && y >= pl.y0 && y <= pl.y1),
-        D = puertas.filter(d => dentro(...d.h)).map(d => ({ h: M(...d.h), e: d.e.map(p => M(...p)) })),
+        D = puertas
+          .filter(d => dentro(...d.h) && !abTapaPuerta(d.h))
+          .map(d => ({ h: M(...d.h), e: d.e.map(p => M(...p)) })),
+        V = solido ? abVanos(dentro, M) : [],
         pisoA = mias.filter(a => apEsPiso(a, A)),
         cuartos = mias.filter(a => !apEsPiso(a, A)),
         ambQ = [];
@@ -367,7 +391,7 @@ function p3Modelo() {
         G.amb.push(o);
         ambQ.push(o);
         const m0 = G.muros.length;
-        if (solido) p3Paredes(G, pts, q.z, h, D);
+        if (solido) p3Paredes(G, pts, q.z, h, D, V);
         for (let j = m0; j < G.muros.length; j++) G.muros[j].ai = G.amb.length - 1;
         if (q !== top) return;
         // Nombre en el centro del ambiente
@@ -387,6 +411,7 @@ function p3Modelo() {
           p: [c[0] / (6 * s), c[1] / (6 * s), q.z + 0.02]
         });
       });
+      if (solido) abSueltas(G, V, q.z, hP || hT);
       // El plano de arquitectura en líneas sobre el piso (los trazos que caen en la planta)
       if (P3.plano && typeof PL_MOD !== "undefined" && PL_MOD && Array.isArray(PL_MOD.trazos))
         PL_MOD.trazos.forEach(tr => {
@@ -561,6 +586,8 @@ function p3Escena(G) {
   G.muros.forEach(({ P, z0, z1, n, ai }) => {
     if (!abre(n)) op.losa(P, z0, z1, noche ? p3LuzPared(G, ai, PARED) : PARED, noche ? T3_MAT.ambiente : T3_MAT.pared);
   });
+  // Puertas, ventanas y portones en sus vanos (no en las paredes quitadas hacia la vista)
+  abPintar(op, vidrio, G, abre);
   // Salidas
   G.sims.forEach(({ p: [x, y, z], hr, techo, tipo, muro, col, cir }) => {
     const res = R && cir === R,

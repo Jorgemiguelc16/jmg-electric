@@ -4,7 +4,7 @@
    - Vista: plano 2D, vistas (isométrica, girar 90°, arriba, frente, atrás, izquierda, derecha), herramientas del
      mouse (elegir, girar, mano), acercar, alejar, encuadrar, girar sola, pisos y enfocar un ambiente, pantalla amplia
      (sin los paneles de los costados) y nombres;
-   - Mostrar: tipo de paredes, salidas, tuberías, alturas, plano en el piso, columna de referencia y resaltar un
+   - Mostrar: tipo de paredes, puertas y ventanas (js/editor/ambientes/aberturas.js), salidas, tuberías, alturas, plano en el piso, columna de referencia y resaltar un
      circuito;
    - Luz: día, noche (simulación) o mapa de iluminancia, y los tipos de luminaria y el cálculo de iluminación;
    - Imagen: guardar lo que se ve.
@@ -37,6 +37,8 @@ const P3_CI = {
   lux: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14h18" opacity=".5"/><circle cx="9" cy="12" r="3" stroke="#c77d2e"/><circle cx="16" cy="12" r="2" stroke="#c77d2e"/>',
   tipos: '<circle cx="12" cy="9" r="5"/><path d="M9.5 16.5h5M10 19.5h4" stroke="#c77d2e"/>',
   calc: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0" stroke="#c77d2e"/>',
+  abert:
+    '<path d="M4 21V3h9v18"/><path d="M13 3l5 2v14l-5 2" stroke="#c77d2e"/><path d="M15.5 12v1" stroke="#c77d2e"/><path d="M2 21h20"/>',
   img: '<rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2" stroke="#c77d2e"/><path d="m3 17 5-4 4 3 3-2 6 4"/>'
 };
 const p3Ico = k =>
@@ -115,6 +117,15 @@ function p3Cinta(G, cirs) {
         p3Grupo(
           `<div class="col"><label class="chk" title="Cómo se ven las paredes: completas, abiertas hacia la vista, cortadas, bajas, transparentes, solo el contorno o sin paredes">Paredes<select data-p3s="pared">${op(P3_PAREDES, P3.pared)}</select></label></div>`,
           "Paredes"
+        ) +
+        p3Grupo(
+          p3Rb(
+            'data-pl="abert"',
+            "abert",
+            "Puertas y<br>ventanas",
+            "Puertas, ventanas, mamparas y portones: márquelos en el plano o use las puertas del plano (solo para la vista 3D)"
+          ),
+          "Arquitectura"
         ) +
         p3Grupo(
           `<div class="col">${chk("sal", "Salidas", "Luminarias, interruptores, tomacorrientes, tableros… a su altura de montaje")}${chk("tub", "Tuberías", "Tuberías, bajadas, cajas y montantes, como los mide el cálculo")}${chk("alt", "Alturas", "La altura de montaje de cada salida", !P3.sal)}</div><div class="col">${chk("plano", "Plano en el piso", "El plano de arquitectura en líneas sobre el piso")}${G.ref ? chk("col", "Columna de referencia", "La línea naranja: el punto base de cada planta, el mismo punto del edificio en todos los pisos (Alinear pisos)") : ""}</div>`,

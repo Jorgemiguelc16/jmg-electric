@@ -72,7 +72,8 @@ const PL_NOMH = {
   obj: "Longitud de objetos",
   escala: "Comprobar escala",
   planta: "Encuadrar planta",
-  pbase: "Alinear pisos"
+  pbase: "Alinear pisos",
+  abert: "Puertas y ventanas"
 };
 
 /* ---------- Archivo: base de datos del navegador y huella ---------- */
@@ -179,6 +180,9 @@ async function plAbrir(file) {
       tenue: sigue ? EPL.tenue : false,
       ...(sigue && EPL.sha === sha && EPL.borr ? { borr: EPL.borr } : {}),
       ...(sigue && EPL.capX ? { capX: EPL.capX } : {}),
+      // Puertas, ventanas y portones marcados y sus medidas (js/editor/ambientes/aberturas.js)
+      ...(sigue && EPL.abs ? { abs: EPL.abs } : {}),
+      ...(sigue && EPL.abC ? { abC: EPL.abC } : {}),
       // El diseño eléctrico se conserva aunque cambie el archivo de arquitectura
       dis: EPL && EPL.dis ? EPL.dis : dsNuevo(),
       ...(sigue && EPL.mur ? { mur: EPL.mur } : {}),

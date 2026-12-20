@@ -52,7 +52,8 @@ function plOrden(txt) {
         mano: "Arrastre para desplazar el plano · rueda para acercar o alejar",
         zventana: n ? "Designe la esquina opuesta" : "Designe una esquina del rectángulo que quiere ver",
         lamzona: n ? "Designe la esquina opuesta" : "Designe una esquina de lo que va en la lámina",
-        pbase: "Clic en la misma esquina de columna o muro en cada piso"
+        pbase: "Clic en la misma esquina de columna o muro en cada piso",
+        abert: abOrden(n)
       };
     c.innerHTML = dsEsHerr(PLH.h)
       ? dsOrden(PLH.h, n)
@@ -180,7 +181,8 @@ function plPunto(p) {
       edCambio();
       toast("Planta encuadrada: haga clic en su nombre, en el panel Plantas, para verla");
     });
-  } else plOrden();
+  } else if (h === "abert" && n === 2) return abPunto(...PLH.pts);
+  else plOrden();
   plSobreDibujar();
 }
 function plSumaObjetos() {
@@ -401,7 +403,14 @@ plLienzo.addEventListener("pointerdown", e => {
      Propiedades; también con el marco de selección */
   const p = plADib(X, Y),
     id = dsD() ? dsHit(p[0], p[1], (6 * plDpr()) / PLV.s) : null,
-    suma = e.shiftKey || e.ctrlKey || e.metaKey;
+    suma = e.shiftKey || e.ctrlKey || e.metaKey,
+    // Una puerta o ventana marcada (js/editor/ambientes/aberturas.js) va antes que el borde de un área: su ficha
+    ab = !suma && abHit(p, (6 * plDpr()) / PLV.s),
+    elId = id && dsD().els.find(x => x.id === id);
+  if (ab && (!elId || elId.ar)) {
+    PLH.abajo = null;
+    return abAbrir(ab.id);
+  }
   if (id) dsPresionar(id, p, suma);
   else PLH.marco = { X0: X, Y0: Y, X1: X, Y1: Y, mov: false, shift: suma };
 });
@@ -524,7 +533,21 @@ plLienzo.addEventListener("dblclick", e => {
   }
 });
 // Herramientas que aceptan una longitud escrita (desde el último punto, en la dirección del cursor)
-const PL_CON_LONG = ["dist", "rec", "lin", "pol", "rect", "cir", "tubT", "tubP", "fila", "areaP", "areaQ", "areaR"];
+const PL_CON_LONG = [
+  "abert",
+  "dist",
+  "rec",
+  "lin",
+  "pol",
+  "rect",
+  "cir",
+  "tubT",
+  "tubP",
+  "fila",
+  "areaP",
+  "areaQ",
+  "areaR"
+];
 function plLongitudEscrita(tecla) {
   plPedir(
     PLH.h === "cir" ? "Radio (m)" : "Longitud del tramo (m)",

@@ -256,6 +256,8 @@ function plSobreDibujar() {
   g.font = `600 ${11.5 * d}px "IBM Plex Sans", Arial, sans-serif`;
   if (typeof dpDibCambios === "function") dpDibCambios(g, d);
   if (typeof dpDibDuchas === "function") dpDibDuchas(g, d);
+  // Puertas y ventanas marcadas, como marca suave
+  abDib(g, d);
   // Plantas encuadradas
   EPL.plantas.forEach(p => {
     const [a, b] = plAPant(p.x0, p.y1),

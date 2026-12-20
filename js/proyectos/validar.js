@@ -181,6 +181,43 @@ function planoValido(v) {
     ...(Array.isArray(v.borr) && v.borr.length
       ? { borr: [...new Set(v.borr.filter(i => Number.isInteger(i) && i >= 0 && i < 1e7))].slice(0, 500000) }
       : {}),
+    // Puertas, ventanas y portones marcados (solo para la vista 3D) y las medidas de cada tipo
+    ...(Array.isArray(v.abs) && v.abs.length
+      ? {
+          abs: v.abs
+            .filter(
+              o =>
+                o &&
+                typeof o.t === "string" &&
+                /^[a-z0-9]{1,3}$/.test(o.t) &&
+                ["x0", "y0", "x1", "y1"].every(k => n(o[k]))
+            )
+            .slice(0, 5000)
+            .map(o => ({
+              id: txt(o.id, 40) || "ab" + Math.random().toString(36).slice(2, 10),
+              t: o.t,
+              x0: o.x0,
+              y0: o.y0,
+              x1: o.x1,
+              y1: o.y1,
+              ...(n(o.h) && o.h >= 0 && o.h < 20 ? { h: o.h } : {}),
+              ...(n(o.z) && o.z >= 0 && o.z < 20 ? { z: o.z } : {})
+            }))
+        }
+      : {}),
+    ...(v.abC && typeof v.abC === "object"
+      ? {
+          abC: Object.fromEntries(
+            Object.entries(v.abC)
+              .filter(([k, c]) => /^[a-z0-9]{1,3}$/.test(k) && c && typeof c === "object")
+              .slice(0, 20)
+              .map(([k, c]) => [
+                k,
+                Object.fromEntries(["w", "h", "z"].filter(q => n(c[q]) && c[q] >= 0 && c[q] < 20).map(q => [q, c[q]]))
+              ])
+          )
+        }
+      : {}),
     dis: disValido(v.dis),
     // Versiones guardadas del diseño (para comparar o restaurar)
     ...(Array.isArray(v.vers) && v.vers.length

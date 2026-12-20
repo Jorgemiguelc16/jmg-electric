@@ -241,3 +241,55 @@
 .aps-sin td:last-child {
   color: #b26a00;
 }
+/* Puertas y ventanas (js/editor/ambientes/aberturas.js); la ficha también en la vista 3D */
+.ab-box {
+  width: min(640px, calc(100vw - 32px));
+}
+.ab-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font: 12px var(--f-body);
+}
+.ab-tabla th,
+.ab-tabla td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #e3e7ec;
+  text-align: left;
+}
+.ab-tabla th {
+  font-weight: 600;
+  color: #5f6b77;
+}
+.ab-tabla .n {
+  text-align: right;
+}
+.ab-tabla input[type="number"],
+.ab-ficha input[type="number"] {
+  width: 74px;
+}
+.ab-acc {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ab-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+.ab-ficha label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.p3-ficha .ab-ficha select {
+  max-width: 190px;
+}
+.p3-fn {
+  margin: 0;
+  color: var(--dl-ink2);
+  font-size: 11px;
+}

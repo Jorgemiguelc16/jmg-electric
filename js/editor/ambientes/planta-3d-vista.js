@@ -249,12 +249,21 @@ function p3Elegir(cx, cy) {
       }
     }
   );
+  // Puertas y ventanas (js/editor/ambientes/aberturas-3d.js): si no hay otra cosa más cerca
+  abElegir3D(px, q => t3esc(q, K.f), m, prueba);
   return mej && mej.id;
 }
 // Ficha del elemento elegido, arriba a la derecha de la vista
 function p3Ficha() {
-  const box = $("p3Ficha"),
-    el = P3_FICHA && dsD() && dsD().els.find(e => e.id === P3_FICHA);
+  const box = $("p3Ficha");
+  // Una puerta o ventana: su ficha para cambiarla
+  if (P3_FICHA && P3_FICHA.startsWith("ab:")) {
+    const h = abFicha3D(P3_FICHA.slice(3));
+    box.hidden = !h;
+    if (h) box.innerHTML = h;
+    return;
+  }
+  const el = P3_FICHA && dsD() && dsD().els.find(e => e.id === P3_FICHA);
   box.hidden = !el;
   if (!el) return;
   const f = EPL.f || 1,

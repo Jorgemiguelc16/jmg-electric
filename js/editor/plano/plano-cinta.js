@@ -137,6 +137,7 @@ $("editor").addEventListener("click", e => {
   }
   if (a === "cambios") return dpCambiosAbrir();
   if (a === "alinear") return apsAbrir();
+  if (a === "abert") return abAbrir();
   if (a === "fondo") {
     const v = $("edFondo");
     v.hidden = !v.hidden;

@@ -2442,4 +2442,159 @@ export default ({
       await ev("P3.luz = 'dia'; EPL.plantas = []; edHist(-1); 1");
     }
   );
+  prueba(
+    "Puertas y ventanas: dos clics sobre el muro, ancho escrito, puertas del plano, ficha en 2D y 3D, vanos en las paredes y aparte del cálculo",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true }); 1"
+      );
+      await J(`(() => {
+      const X = ${OX}, Y = ${OY}, u = 1 / EPL.f;
+      EPL.plantas = [];
+      EPL.abs = [];
+      dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 4 * u, Y, X + 4 * u, Y + 4 * u, X, Y + 4 * u], ar: { tp: "tech", n: "Sala aberturas", amb: "sala" } });
+      edCambio();
+      plVer(X - 1 * u, Y - 1 * u, X + 5 * u, Y + 5 * u);
+      return 1;
+    })()`);
+      const calc0 = await J("JSON.stringify(dsD())");
+      // La ventana: elegir el tipo y marcar en el plano
+      await clic('#editor [data-pl="abert"]');
+      ok(
+        await J("!$('abDlg').hidden && $('abLista').querySelectorAll('[name=abTipo]').length === 8"),
+        "la ventana muestra los 8 tipos"
+      );
+      await ev(
+        "(() => { const r = document.querySelector('#abDlg [name=abTipo][value=v]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      await clic('#abDlg [data-ab="dibujar"]');
+      ok(
+        await J("PLH.h === 'abert' && $('abDlg').hidden"),
+        "Marcar en el plano: la herramienta, con la ventana cerrada"
+      );
+      ok(/escriba el ancho|extremo/.test(await orden()), "la línea de comandos explica la herramienta");
+      const u = await J("1 / EPL.f");
+      await clicPlano(OX + 1 * u, OY, 0);
+      await clicPlano(OX + 2.5 * u, OY, 0);
+      const a1 = await J("EPL.abs.map(o => [o.t, +abAncho(o).toFixed(3)])");
+      ok(
+        a1.length === 1 && a1[0][0] === "v" && Math.abs(a1[0][1] - 1.5) < 0.05,
+        `dos clics: una ventana de 1.50 m (${JSON.stringify(a1)})`
+      );
+      // Ancho escrito después del primer clic
+      await clicPlano(OX, OY + 1 * u, 0);
+      await moverPlano(OX, OY + 3 * u);
+      await teclaE("1", "Digit1", 49);
+      await esperar(80);
+      await ev("$('plCmdV').value = '1.2'; plAceptarPedido(); 1");
+      await esperar(100);
+      const a2 = await J("EPL.abs.map(o => +abAncho(o).toFixed(3))");
+      ok(a2.length === 2 && Math.abs(a2[1] - 1.2) < 0.005, `ancho escrito: 1.20 m (${JSON.stringify(a2)})`);
+      await ev("plHerr(null); 1");
+      // Clic en la marca (encima del borde del área): su ficha, y se cambia el ancho
+      const [cx, cy] = await J("[(EPL.abs[0].x0 + EPL.abs[0].x1) / 2, (EPL.abs[0].y0 + EPL.abs[0].y1) / 2]");
+      await clicPlano(cx, cy, 0);
+      await esperar(100);
+      ok(
+        await J("!$('abDlg').hidden && AB.sel === EPL.abs[0].id && /Elegida/.test($('abLista').textContent)"),
+        "clic en la marca: su ficha (antes que el área)"
+      );
+      await ev(
+        "(() => { const w = document.querySelector('#abLista [data-abf=w]'); w.value = '2'; w.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(Math.abs((await J("abAncho(EPL.abs[0])")) - 2) < 0.001, "el ancho se cambia desde la ficha (desde el centro)");
+      // Medidas del tipo: criterio editable, guardado con el plano
+      await ev(
+        "(() => { const h = document.querySelector('#abLista [data-abc=\"v|h\"]'); h.value = '1.3'; h.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(
+        await J("EPL.abC.v.h === 1.3 && abAlto(EPL.abs[0]) === 1.3"),
+        "el alto del tipo se cambia y lo toman sus ventanas"
+      );
+      // Puertas del plano: el arco de la hoja se vuelve una puerta
+      const nP = await J("abDelPlano().length");
+      ok(nP >= 1, `el plano de prueba trae ${nP} puerta(s) con su arco`);
+      await clic('#abDlg [data-ab="plano"]');
+      ok(
+        await J(
+          `EPL.abs.length === ${2 + nP} && EPL.abs.slice(2).every(o => o.t === "p1" || o.t === "p2") && abDelPlano().length === 0`
+        ),
+        "Usar las puertas del plano: se marcan y no se repiten"
+      );
+      ok(
+        await J("p3Puertas().every(d => abTapaPuerta(d.h))"),
+        "la puerta del plano no abre su vano dos veces en el 3D"
+      );
+      await clic('#abDlg [data-ab="cerrar"]');
+      // Aparte del cálculo: el diseño eléctrico no cambia; se guardan con el plano
+      ok(
+        (await J("JSON.stringify(dsD())")) === calc0,
+        "el diseño eléctrico (cálculo, láminas, metrado, DXF) no cambia"
+      );
+      ok(
+        await J(
+          `(() => { const v = planoValido(JSON.parse(JSON.stringify(EPL))); return v.abs.length === ${2 + nP} && v.abC.v.h === 1.3 && v.abs[0].t === "v"; })()`
+        ),
+        "se guardan con el plano (validados)"
+      );
+      // 3D: el vano en la pared, con antepecho y dintel
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(400);
+      const m = await J(
+        `(() => { const G = P3_G, ids = Object.keys(G.abVan || {}); const z = v => +v.toFixed(3); return { n: ids.length, ante: G.muros.some(m => z(m.z0) === 0.9 && z(m.z1) === 0), din: G.muros.some(m => z(m.z1) === 2.2) }; })()`
+      );
+      ok(
+        m.n === 2 + nP && m.ante && m.din,
+        `3D: cada abertura en su muro, con antepecho (0.90 m) y dintel (2.20 m) (${JSON.stringify(m)})`
+      );
+      // Clic en la ventana en el 3D: su ficha; cambiar a puerta de dos hojas
+      const pos = await J(
+        `(() => { const r = T3.cv.getBoundingClientRect(), id = "ab:" + EPL.abs[0].id; for (let y = r.top + 4; y < r.bottom; y += 5) for (let x = r.left + 4; x < r.right; x += 5) if (p3Elegir(x, y) === id) return [x, y]; return null; })()`
+      );
+      ok(!!pos, "la ventana se puede elegir en el 3D");
+      if (pos) {
+        await cdp("Input.dispatchMouseEvent", {
+          type: "mousePressed",
+          x: pos[0],
+          y: pos[1],
+          button: "left",
+          buttons: 1,
+          clickCount: 1
+        });
+        await cdp("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          x: pos[0],
+          y: pos[1],
+          button: "left",
+          buttons: 0,
+          clickCount: 1
+        });
+        await esperar(200);
+        ok(
+          await J("!$('p3Ficha').hidden && !!$('p3Ficha').querySelector('select[data-ab3=t]')"),
+          "clic en el 3D: su ficha, para cambiarla"
+        );
+        await ev(
+          "(() => { const s = document.querySelector('#p3Ficha select[data-ab3=t]'); s.value = 'p2'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+        );
+        await esperar(500);
+        ok(
+          await J("EPL.abs[0].t === 'p2' && P3_G.abVan[EPL.abs[0].id].t === 'p2'"),
+          "el tipo se cambia desde el 3D y la vista se rehace"
+        );
+        await clic('#p3Ficha [data-ab3="borrar"]');
+        await esperar(400);
+        ok(await J(`EPL.abs.length === ${1 + nP} && $('p3Ficha').hidden`), "Borrar desde la ficha del 3D");
+      }
+      // En la cinta del 3D, el botón abre la misma ventana
+      await clic('#editor [data-tab-3="mostrar"]');
+      await clic('#p3Rib [data-pl="abert"]');
+      ok(await J("!$('abDlg').hidden"), "la cinta del 3D abre Puertas y ventanas");
+      await clic('#abDlg [data-ab="dibujar"]');
+      ok(await J("!P3_ON && PLH.h === 'abert'"), "Marcar en el plano desde el 3D: vuelve al 2D con la herramienta");
+      await ev("plHerr(null); 1");
+    }
+  );
 };

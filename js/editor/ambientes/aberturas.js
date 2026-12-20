@@ -1,0 +1,285 @@
+/* PUERTAS, VENTANAS Y PORTONES (editor de diseño)
+   Aberturas de la arquitectura para que la vista 3D se vea como la obra (Vista › 3D › Puertas y ventanas, y en la
+   cinta del 3D, Mostrar): se marcan con dos clics sobre el muro
+   (con enganche), se escriben con su ancho o se toman de las puertas del plano (el arco de la hoja). Se guardan con
+   el plano (EPL.abs), aparte del diseño eléctrico: no entran en el cálculo, las láminas, el metrado ni el DXF. En el
+   plano 2D se ven como una marca suave; un clic en ella (o en el 3D) abre su ficha para cambiar el tipo o las
+   medidas. Las medidas de cada tipo son un criterio de dibujo, editable (EPL.abC). El 3D está en
+   js/editor/ambientes/aberturas-3d.js. */
+// Tipos: nombre, nombre corto, ancho, alto (0: hasta el techo) y alféizar en metros (criterio de dibujo)
+const AB_TIPOS = {
+  p1: { n: "Puerta de una hoja", c: "Puerta", w: 0.9, h: 2.1, z: 0 },
+  p2: { n: "Puerta de dos hojas", c: "Puerta 2H", w: 1.6, h: 2.1, z: 0 },
+  pc: { n: "Puerta corrediza", c: "Corrediza", w: 1.8, h: 2.1, z: 0 },
+  pv: { n: "Puerta o mampara de vidrio", c: "Mampara", w: 1.2, h: 2.1, z: 0 },
+  pg: { n: "Portón de garaje", c: "Portón", w: 2.8, h: 2.4, z: 0 },
+  v: { n: "Ventana", c: "Ventana", w: 1.5, h: 1.2, z: 0.9 },
+  vb: { n: "Ventana alta (baño)", c: "V. alta", w: 0.6, h: 0.4, z: 1.8 },
+  vp: { n: "Ventanal de piso a techo", c: "Ventanal", w: 2.0, h: 0, z: 0 }
+};
+const AB = { t: "p1", sel: null };
+const abLista = () => (EPL && Array.isArray(EPL.abs) ? EPL.abs : []);
+// Medidas del tipo: las del proyecto (si se cambiaron) o las de la tabla
+function abMed(t) {
+  const b = AB_TIPOS[t] || AB_TIPOS.p1,
+    c = (EPL && EPL.abC && EPL.abC[t]) || {};
+  return { ...b, ...c };
+}
+// Alto y alféizar de una abertura (los suyos o los de su tipo); ancho en metros
+const abAlto = o => (Number.isFinite(o.h) ? o.h : abMed(o.t).h),
+  abAlf = o => (Number.isFinite(o.z) ? o.z : abMed(o.t).z),
+  abAncho = o => Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * (EPL.f || 1);
+function abNueva(t, a, b) {
+  if (!Array.isArray(EPL.abs)) EPL.abs = [];
+  const o = {
+    id: "ab" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    t,
+    x0: a[0],
+    y0: a[1],
+    x1: b[0],
+    y1: b[1]
+  };
+  EPL.abs.push(o);
+  return o;
+}
+/* ---------- Herramienta: dos clics sobre el muro ---------- */
+function abDibujar(t) {
+  if (!PL_MOD || !EPL) return toast("Abra el plano de arquitectura para marcar puertas y ventanas");
+  if (t) AB.t = t;
+  if (typeof P3_ON !== "undefined" && P3_ON) p3Modo(false);
+  abCerrar();
+  plHerr("abert");
+}
+function abOrden(n) {
+  const m = abMed(AB.t);
+  return n
+    ? `Designe el otro extremo · o escriba el ancho (${fmt(m.w, 2)} m)`
+    : `Designe un extremo de la abertura sobre el muro (${esc(m.n.toLowerCase())}; para otro tipo: Puertas y ventanas)`;
+}
+// Segundo punto: la abertura queda marcada y la herramienta sigue para la siguiente
+function abPunto(a, b) {
+  PLH.pts = [];
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) * (EPL.f || 1) < 0.2) {
+    toast("La abertura debe medir al menos 0.20 m");
+    return plOrden();
+  }
+  const o = abNueva(AB.t, a, b);
+  edCambio();
+  plOrden();
+  plSobreDibujar();
+  toast(`${abMed(o.t).n}: ${fmt(abAncho(o), 2)} m de ancho · se ve en la vista 3D`);
+}
+/* ---------- Marca en el plano 2D ---------- */
+function abDib(g, d) {
+  const L = abLista();
+  if (!L.length) return;
+  const col = PL_OSCURO ? "rgba(110,205,200," : "rgba(24,128,124,";
+  g.save();
+  g.lineCap = "butt";
+  L.forEach(o => {
+    const [X0, Y0] = plAPant(o.x0, o.y0),
+      [X1, Y1] = plAPant(o.x1, o.y1),
+      l = Math.hypot(X1 - X0, Y1 - Y0);
+    if (l < 1) return;
+    const sel = AB.sel === o.id,
+      nx = (-(Y1 - Y0) / l) * 5 * d,
+      ny = ((X1 - X0) / l) * 5 * d;
+    g.strokeStyle = col + (sel ? ".75)" : ".32)");
+    g.lineWidth = (sel ? 7 : 5) * d;
+    g.beginPath();
+    g.moveTo(X0, Y0);
+    g.lineTo(X1, Y1);
+    g.stroke();
+    g.strokeStyle = col + ".8)";
+    g.lineWidth = 1.2 * d;
+    g.beginPath();
+    [
+      [X0, Y0],
+      [X1, Y1]
+    ].forEach(([x, y]) => {
+      g.moveTo(x - nx, y - ny);
+      g.lineTo(x + nx, y + ny);
+    });
+    g.stroke();
+    if (l > 46 * d) {
+      g.font = `600 ${10 * d}px "IBM Plex Sans", Arial, sans-serif`;
+      g.fillStyle = col + ".95)";
+      g.textAlign = "center";
+      g.textBaseline = "bottom";
+      g.fillText(`${abMed(o.t).c} ${fmt(abAncho(o), 2)}`, (X0 + X1) / 2 + nx * 1.4, (Y0 + Y1) / 2 + ny * 1.4);
+    }
+  });
+  g.restore();
+}
+// Abertura bajo el punto p (dibujo), a menos de r
+function abHit(p, r) {
+  let m = null,
+    dm = r;
+  abLista().forEach(o => {
+    const dx = o.x1 - o.x0,
+      dy = o.y1 - o.y0,
+      l2 = dx * dx + dy * dy || 1,
+      t = Math.max(0, Math.min(1, ((p[0] - o.x0) * dx + (p[1] - o.y0) * dy) / l2)),
+      g = Math.hypot(p[0] - o.x0 - dx * t, p[1] - o.y0 - dy * t);
+    if (g < dm) {
+      dm = g;
+      m = o;
+    }
+  });
+  return m;
+}
+/* ---------- Puertas del plano: el arco de la hoja (con su lado cerrado) se vuelve una abertura ---------- */
+function abDelPlano() {
+  if (typeof PL_MOD === "undefined" || !PL_MOD || !Array.isArray(PL_MOD.trazos)) return [];
+  const f = EPL.f || 1,
+    P = [];
+  PL_MOD.trazos.filter(dpEsBarrido).forEach(t => {
+    const c = dpRadiosCerrada(t);
+    if (!c.length) return;
+    const [hx, hy, ex, ey] = c[0],
+      r = Math.hypot(ex - hx, ey - hy) * f;
+    if (r < 0.35 || r > 1.6) return;
+    P.push({ h: [hx, hy], e: [ex, ey] });
+  });
+  // Dos hojas que cierran en el mismo punto: una puerta de dos hojas, de bisagra a bisagra
+  const tol = 0.06 / f,
+    usada = new Set(),
+    R = [];
+  P.forEach((a, i) => {
+    if (usada.has(i)) return;
+    const j = P.findIndex((b, k) => k > i && !usada.has(k) && Math.hypot(a.e[0] - b.e[0], a.e[1] - b.e[1]) < tol);
+    if (j >= 0) {
+      usada.add(j);
+      R.push({ t: "p2", a: a.h, b: P[j].h });
+    } else R.push({ t: "p1", a: a.h, b: a.e });
+  });
+  // Sin las que ya están marcadas
+  const r0 = 0.12 / f;
+  return R.filter(n => {
+    const m = [(n.a[0] + n.b[0]) / 2, (n.a[1] + n.b[1]) / 2];
+    return !abHit(m, r0);
+  });
+}
+function abUsarPlano() {
+  const N = abDelPlano();
+  if (!N.length) return toast("No hay puertas del plano sin marcar (se reconocen por el arco de su hoja)");
+  N.forEach(n => abNueva(n.t, n.a, n.b));
+  edCambio();
+  abRender();
+  toast(
+    `${N.length} puerta${N.length > 1 ? "s" : ""} del plano marcada${N.length > 1 ? "s" : ""}: se pueden cambiar con un clic`
+  );
+}
+/* ---------- Ventana «Puertas y ventanas»: la elegida y los tipos ---------- */
+function abAbrir(id) {
+  if (!PL_MOD || !EPL) return toast("Abra el plano de arquitectura para marcar puertas y ventanas");
+  AB.sel = id || null;
+  $("abDlg").hidden = false;
+  vwFondo();
+  abRender();
+  plSobreDibujar();
+}
+function abCerrar() {
+  if ($("abDlg").hidden) return;
+  $("abDlg").hidden = true;
+  AB.sel = null;
+  vwFondo();
+  plSobreDibujar();
+}
+const abNum = v => (Number.isFinite(v) ? fmt(v, 2).replace(",", ".") : "");
+function abFichaHtml(o, x) {
+  const m = abMed(o.t),
+    alto = abAlto(o);
+  return `<div class="ab-ficha"><label>Tipo <select data-${x}="t">${Object.entries(AB_TIPOS)
+    .map(([k, v]) => `<option value="${k}"${k === o.t ? " selected" : ""}>${esc(v.n)}</option>`)
+    .join(
+      ""
+    )}</select></label><label>Ancho (m) <input type="number" step="0.05" min="0.2" data-${x}="w" value="${abNum(abAncho(o))}"></label><label>Alto (m) <input type="number" step="0.05" min="0" data-${x}="h" value="${alto > 0 ? abNum(alto) : ""}" placeholder="techo" title="0: hasta el techo"></label><label>Alféizar (m) <input type="number" step="0.05" min="0" data-${x}="z" value="${abNum(abAlf(o))}"></label>${Number.isFinite(o.h) || Number.isFinite(o.z) ? `<button type="button" class="btn sm sec" data-${x}="tipo" title="Alto ${abNum(m.h) || "hasta el techo"} y alféizar ${abNum(m.z)} m">Medidas del tipo</button>` : ""}<button type="button" class="btn sm sec" data-${x}="borrar">Borrar</button></div>`;
+}
+function abRender() {
+  const L = abLista(),
+    o = AB.sel && L.find(q => q.id === AB.sel),
+    nDel = abDelPlano().length,
+    filas = Object.entries(AB_TIPOS)
+      .map(([k, v]) => {
+        const m = abMed(k),
+          n = L.filter(q => q.t === k).length;
+        return `<tr><td><label class="chk"><input type="radio" name="abTipo" value="${k}"${k === AB.t ? " checked" : ""}> ${esc(v.n)}</label></td><td><input type="number" step="0.05" min="0.2" data-abc="${k}|w" value="${abNum(m.w)}"></td><td><input type="number" step="0.05" min="0" data-abc="${k}|h" value="${m.h > 0 ? abNum(m.h) : ""}" placeholder="techo" title="0: hasta el techo"></td><td><input type="number" step="0.05" min="0" data-abc="${k}|z" value="${abNum(m.z)}"></td><td class="n">${n || ""}</td></tr>`;
+      })
+      .join("");
+  $("abLista").innerHTML =
+    (o
+      ? `<p class="pl-nota"><b>Elegida:</b> ${esc(abMed(o.t).n)} de ${fmt(abAncho(o), 2)} m</p>${abFichaHtml(o, "abf")}`
+      : "") +
+    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${nDel ? "" : " disabled"}>Usar las puertas del plano${nDel ? ` (${nDel})` : ""}</button><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`;
+}
+// Cambio de una abertura desde su ficha (ventana o vista 3D): tipo, ancho (desde el centro), alto, alféizar
+function abCambiar(id, campo, valor) {
+  const o = abLista().find(q => q.id === id);
+  if (!o) return;
+  if (campo === "borrar") {
+    EPL.abs = abLista().filter(q => q !== o);
+    if (AB.sel === id) AB.sel = null;
+  } else if (campo === "tipo") {
+    delete o.h;
+    delete o.z;
+  } else if (campo === "t") {
+    o.t = AB_TIPOS[valor] ? valor : o.t;
+    delete o.h;
+    delete o.z;
+  } else {
+    // El alto vacío: hasta el techo
+    const v = campo === "h" && !String(valor).trim() ? 0 : parseFloat(String(valor).replace(",", "."));
+    if (!Number.isFinite(v) || v < 0) return toast("Escriba una medida en metros");
+    if (campo === "w") {
+      if (v < 0.2) return toast("El ancho debe ser de al menos 0.20 m");
+      const c = [(o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2],
+        l = Math.hypot(o.x1 - o.x0, o.y1 - o.y0) || 1,
+        k = v / (EPL.f || 1) / l / 2;
+      [o.x0, o.y0, o.x1, o.y1] = [
+        c[0] - (o.x1 - o.x0) * k,
+        c[1] - (o.y1 - o.y0) * k,
+        c[0] + (o.x1 - o.x0) * k,
+        c[1] + (o.y1 - o.y0) * k
+      ];
+    } else if (campo === "h" || campo === "z") o[campo] = Math.round(v * 1000) / 1000;
+  }
+  edCambio();
+  if (!$("abDlg").hidden) abRender();
+  plSobreDibujar();
+}
+$("abDlg").addEventListener("click", e => {
+  const b = e.target.closest("[data-ab], [data-abf]");
+  if (!b || b.tagName === "INPUT" || b.tagName === "SELECT") return;
+  if (b.dataset.abf) return abCambiar(AB.sel, b.dataset.abf);
+  const a = b.dataset.ab;
+  if (a === "cerrar") return abCerrar();
+  if (a === "dibujar") return abDibujar();
+  if (a === "plano") return abUsarPlano();
+  if (a === "todas" && confirm(`¿Quitar las ${abLista().length} puertas y ventanas marcadas? (se puede deshacer)`)) {
+    EPL.abs = [];
+    AB.sel = null;
+    edCambio();
+    abRender();
+    plSobreDibujar();
+  }
+});
+$("abDlg").addEventListener("change", e => {
+  const t = e.target;
+  if (t.name === "abTipo") return (AB.t = t.value);
+  if (t.dataset.abf) return abCambiar(AB.sel, t.dataset.abf, t.value);
+  if (t.dataset.abc) {
+    const [k, c] = t.dataset.abc.split("|"),
+      v = c === "h" && !t.value.trim() ? 0 : parseFloat(t.value.replace(",", "."));
+    if (!Number.isFinite(v) || v < 0) return abRender();
+    EPL.abC = EPL.abC || {};
+    EPL.abC[k] = { ...(EPL.abC[k] || {}), [c]: Math.round(v * 1000) / 1000 };
+    edCambio();
+  }
+});
+$("abDlg").addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    e.stopPropagation();
+    abCerrar();
+  }
+});

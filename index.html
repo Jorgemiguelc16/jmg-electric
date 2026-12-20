@@ -5663,6 +5663,25 @@
                     <path d="M12 3 21 7.5v9L12 21l-9-4.5v-9z" />
                     <path d="M3 7.5 12 12l9-4.5M12 12v9" stroke="#c77d2e" /></svg
                   ><span>Vista<br />3D</span></button
+                ><button
+                  type="button"
+                  class="rb"
+                  data-pl="abert"
+                  data-pl-req
+                  title="Puertas, ventanas, mamparas y portones: márquelos sobre el muro o use las puertas del plano. Solo para la vista 3D: no entran en el cálculo ni en las láminas"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#14304f"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 21V3h9v18" />
+                    <path d="M13 3l5 2v14l-5 2" stroke="#c77d2e" />
+                    <path d="M15.5 12v1" stroke="#c77d2e" />
+                    <path d="M2 21h20" /></svg
+                  ><span>Puertas y<br />ventanas</span></button
                 ></div
               ><div class="gl">3D</div></div
             ><div class="rgrp"
@@ -7181,6 +7200,23 @@
         >
       </div>
     </div>
+    <!-- Puertas y ventanas (js/editor/ambientes/aberturas.js) -->
+    <div class="welcome vw-ov" id="abDlg" hidden>
+      <div class="vw rev-box ab-box" role="dialog" aria-modal="true" aria-labelledby="abT">
+        <div class="vw-bar"
+          ><svg class="vw-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M3 14V2h6v12M9 2l3 1.5v9L9 14M1.5 14h13" /></svg
+          ><span id="abT">Puertas y ventanas</span
+          ><button type="button" class="vw-x" data-ab="cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button></div
+        >
+        <div class="rev-lista" id="abLista"></div>
+        <div class="vw-pie"
+          ><span class="vw-nota">Solo para la vista 3D: no entran en el cálculo, las láminas, el metrado ni el DXF</span
+          ><button class="vw-btn" type="button" data-ab="cerrar">Cerrar</button
+          ><button class="vw-btn def" type="button" data-ab="dibujar">Marcar en el plano</button></div
+        >
+      </div>
+    </div>
     <!-- Alinear pisos (js/editor/ambientes/alinear-pisos.js) -->
     <div class="welcome vw-ov" id="apsDlg" hidden>
       <div class="vw rev-box aps-box" role="dialog" aria-modal="true" aria-labelledby="apsT">
@@ -8510,6 +8546,8 @@
     ><script src="js/editor/ambientes/planta-3d-luz.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/planta-3d-vista.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/planta-3d-cinta.js?v=3.5.0"></script
+    ><script src="js/editor/ambientes/aberturas.js?v=3.5.0"></script
+    ><script src="js/editor/ambientes/aberturas-3d.js?v=3.5.0"></script
     ><script src="js/editor/revision/pasos-diseno.js?v=3.5.0"></script>
     <script src="js/editor/plano/capas.js?v=3.5.0"></script>
     <script src="js/interfaz/centro.js?v=3.5.0"></script>
