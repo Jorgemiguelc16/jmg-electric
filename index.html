@@ -4947,6 +4947,24 @@
                   ><button
                     type="button"
                     class="rs"
+                    data-pl="conm"
+                    data-pl-req
+                    title="Conmutaciones: interruptores de tres y cuatro vías que encienden las mismas luminarias desde varios puntos (escaleras, pasadizos), con su revisión"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#14304f"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="5" cy="16" r="2" />
+                      <circle cx="19" cy="16" r="2" />
+                      <path d="M6.5 14.5 10 8h4l3.5 6.5M12 8V4" stroke="#c77d2e" /></svg
+                    ><span>Conmutaciones</span></button
+                  ><button
+                    type="button"
+                    class="rs"
                     data-pl="acauto"
                     data-pl-req
                     title="Asignar circuitos: reparte las salidas en circuitos de los tableros dibujados (Regla 070-3000), separando alumbrado, tomacorrientes, cocina, lavandería y cargas especiales, con vista previa"
@@ -7870,6 +7888,28 @@
         >
       </div>
     </div>
+    <!-- Conmutaciones: interruptores de tres y cuatro vías que encienden las mismas luminarias, con su revisión y
+     sugerencias; sin fondo oscuro para elegir en el plano (js/editor/ambientes/conmutaciones.js) -->
+    <div class="welcome vw-ov ad-ov" id="cmDlg" hidden>
+      <div class="vw ad-box" role="dialog" aria-modal="false" aria-labelledby="cnT">
+        <div class="vw-bar"
+          ><svg class="vw-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="3.5" cy="11" r="1.5" />
+            <circle cx="12.5" cy="11" r="1.5" />
+            <path d="M3.5 9.5 6 5h4l2.5 4.5M8 5V2.5" /></svg
+          ><span id="cnT">Conmutaciones</span
+          ><button type="button" data-cm="max" title="Maximizar o restaurar" aria-label="Maximizar o restaurar"
+            ><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1">
+              <rect x="1.5" y="1.5" width="9" height="9" /></svg></button
+          ><button type="button" class="vw-x" data-cm="cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button></div
+        >
+        <div class="ad-cuerpo" id="cnC"></div>
+        <div class="vw-pie"
+          ><span class="vw-nota">Misma letra = misma conmutación. Ctrl+Z deshace.</span
+          ><button class="vw-btn def" type="button" data-cm="cerrar">Cerrar</button></div
+        >
+      </div>
+    </div>
     <!-- Colocar tomacorrientes: en cada ambiente de vivienda, los que pide el CNE-Utilización (Regla 150-702), pegados
      al muro, con vista previa en el plano (js/editor/ambientes/tomacorrientes-auto.js) -->
     <div class="welcome vw-ov" id="ctDlg" hidden>
@@ -8386,6 +8426,7 @@
     ><script src="js/editor/ambientes/distribucion-ventana.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/tomacorrientes-auto.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/interruptores-auto.js?v=3.4.0-b3"></script
+    ><script src="js/editor/ambientes/conmutaciones.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/circuitos-auto.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/tuberias-auto.js?v=3.4.0-b3"></script
     ><script src="js/editor/revision/pasos-diseno.js?v=3.4.0-b3"></script>

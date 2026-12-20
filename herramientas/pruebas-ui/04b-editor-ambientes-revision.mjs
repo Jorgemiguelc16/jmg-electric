@@ -668,6 +668,107 @@ export default ({
     );
   });
 
+  prueba("Conmutaciones: crear con lo elegido, tres y cuatro vías, revisión, sugerencias y deshacer", async ok => {
+    await ejemplo("uni");
+    await abrirPlano();
+    await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
+    // Un pasadizo de 8 m con dos luminarias encendidas por un interruptor simple («a») y otro interruptor sin letra
+    const R = await J(`(() => {
+      const X = ${OX}, Y = ${OY}, u = 1 / EPL.f, D = dsD();
+      D.lums = [{ id: "L1", n: "Panel LED", w: 18, lm: 1800 }];
+      dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 8 * u, Y, X + 8 * u, Y + 1.5 * u, X, Y + 1.5 * u], ar: { tp: "tech", n: "Pasadizo cm", amb: "pas" } });
+      const l1 = dsAgregar({ t: "sim", k: "luz", x: X + 2 * u, y: Y + 0.75 * u, r: 0, capa: "E-ALUMBRADO", lt: "L1", enc: "a" }),
+        l2 = dsAgregar({ t: "sim", k: "luz", x: X + 6 * u, y: Y + 0.75 * u, r: 0, capa: "E-ALUMBRADO", lt: "L1", enc: "a" }),
+        s1 = dsAgregar({ t: "sim", k: "int", x: X + 0.3 * u, y: Y + 0.2 * u, r: 0, capa: "E-ALUMBRADO", enc: "a" }),
+        s2 = dsAgregar({ t: "sim", k: "int", x: X + 7.7 * u, y: Y + 0.2 * u, r: 0, capa: "E-ALUMBRADO" }),
+        s3 = dsAgregar({ t: "sim", k: "int", x: X + 4 * u, y: Y + 0.2 * u, r: 0, capa: "E-ALUMBRADO" });
+      edCambio();
+      return [l1, l2, s1, s2, s3].map(e => JSON.stringify(e.id));
+    })()`);
+    const [L1, L2, S1, S2, S3] = R,
+      el = id => `dsD().els.find(e => e.id === ${id})`,
+      elegir = ids => ev(`DS_SEL.clear(); [${ids.join(",")}].forEach(i => DS_SEL.add(i)); plSobreDibujar(); 1`),
+      grupo = `cmGrupos().find(g => g.ints.some(e => e.id === ${S1}))`;
+    ok(
+      !!(await J("!!document.querySelector('#editor [data-pl=\"conm\"]')")),
+      "botón «Conmutaciones» en Insertar › Colocar"
+    );
+    await ev("cmAbrir(); 1");
+    ok(
+      !(await J("$('cmDlg').hidden")) && /Aún no hay conmutaciones/.test(await ev("$('cnC').textContent")),
+      "se abre, sin conmutaciones todavía"
+    );
+    ok(
+      /Pasadizo cm de 8[.,]0 m/.test(await ev("$('cnC').textContent")),
+      "sugiere conmutar el pasadizo de 8 m (criterio: desde 6 m)"
+    );
+    // Crear con lo elegido: dos interruptores y dos luminarias
+    await elegir([S1, S2, L1, L2]);
+    ok(
+      /2 interruptores, 2 luminarias/.test(await ev("$('cmDlg').querySelector('[data-cm=crear]').textContent")),
+      "el botón cuenta lo elegido en el plano"
+    );
+    await clic('#cmDlg [data-cm="crear"]');
+    const g1 = await J(
+      `(() => { const g = ${grupo}; return g && { letra: g.letra, n: g.ints.length, l: g.lums.length, k: g.ints.map(e => e.k).join(), av: g.avisos.length }; })()`
+    );
+    ok(
+      g1 && g1.n === 2 && g1.l === 2 && g1.k === "int3,int3" && g1.av === 0 && g1.letra !== "a",
+      `conmutación creada: los dos pasan a tres vías, letra nueva «${g1 && g1.letra}», sin avisos`
+    );
+    ok(
+      (await J(
+        `[${L1}, ${L2}, ${S2}].every(i => dsD().els.find(e => e.id === i).enc === ${JSON.stringify(g1.letra)})`
+      )) &&
+        /Correcta/.test(await ev("$('cnC').textContent")) &&
+        !/Pasadizo cm de 8/.test(await ev("$('cnC').textContent")),
+      "luminarias e interruptores con la misma letra; la tarjeta dice «Correcta» y la sugerencia se va"
+    );
+    // Cambiar un extremo a cuatro vías: falta uno de tres vías (ventana y Revisión del diseño)
+    await poner(`#cnC [data-cm-k=${JSON.stringify(JSON.parse(S2))}]`, "int4");
+    const rev = await J(
+      "(() => { const L = []; dpVerifNorma((t, txt) => L.push(txt)); return L.filter(x => /Conmutación/.test(x)); })()"
+    );
+    ok(
+      (await J(`${el(S2)}.k`)) === "int4" &&
+        (await J(`${grupo}.avisos.map(x => x.k).join()`)) === "falta" &&
+        rev.length === 1,
+      `con un solo extremo de tres vías, avisa en la ventana y en la Revisión (${rev})`
+    );
+    await poner(`#cnC [data-cm-k=${JSON.stringify(JSON.parse(S2))}]`, "int3");
+    // Agregar un tercer punto: pasa a cuatro vías
+    await elegir([S3]);
+    await clic(`#cnC .cm-g [data-cm="mas"]`);
+    ok(
+      (await J(`${el(S3)}.k`)) === "int4" &&
+        (await J(`${grupo}.ints.length`)) === 3 &&
+        (await J(`${grupo}.avisos.length`)) === 0,
+      "el tercer interruptor entra como de cuatro vías (en medio), sin avisos"
+    );
+    await clic(`#cnC .cm-g [data-cm="menos"]`);
+    ok(
+      !(await J(`'enc' in ${el(S3)}`)) && (await J(`${grupo}.ints.length`)) === 2,
+      "«Quitar lo elegido» lo saca de la conmutación"
+    );
+    // Un interruptor simple con la misma letra no conmuta
+    await ev(
+      `(() => { const s = ${el(S3)}; s.k = "int"; s.enc = ${JSON.stringify(g1.letra)}; edCambio(); return 1; })()`
+    );
+    ok(
+      (await J(`${grupo}.avisos.map(x => x.k).join()`)) === "uni",
+      "avisa si un interruptor simple tiene la misma letra"
+    );
+    // Deshacer
+    await ev("edHist(-1); 1");
+    ok((await J(`${grupo}.uni.length`)) === 0, "deshacer quita el cambio");
+    await clic('#cmDlg [data-cm="cerrar"]');
+    ok(await J("$('cmDlg').hidden"), "se cierra");
+    await clic('[data-ed="cancelar"]');
+    await ev(
+      "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
+    );
+  });
+
   prueba("Colocar tomacorrientes: reglas del CNE 150-702, puertas, vista previa y deshacer", async ok => {
     await ejemplo("uni");
     await abrirPlano();

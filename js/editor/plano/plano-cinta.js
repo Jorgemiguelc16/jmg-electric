@@ -185,6 +185,7 @@ $("editor").addEventListener("click", e => {
   if (a === "amb") return ambAbrir();
   if (a === "lux") return luxAbrir();
   if (a === "ilum") return ilAbrir();
+  if (a === "conm") return cmAbrir();
   if (a === "lcauto") {
     LC.volver = false;
     return lcAbrir();

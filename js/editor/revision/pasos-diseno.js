@@ -60,6 +60,7 @@ const CD_ACC = {
   sal: [
     ["ctauto", "Colocar tomacorrientes", "Los tomacorrientes que pide el CNE-Utilización en cada ambiente"],
     ["itauto", "Colocar interruptores", "El interruptor de cada ambiente junto a la puerta, con su letra"],
+    ["conm", "Conmutaciones", "Interruptores de tres y cuatro vías que encienden las mismas luminarias"],
     ["biblio", "Símbolos", "Todos los símbolos de la Norma DGE (cargas especiales, comunicaciones…)"]
   ],
   tab: [
@@ -472,6 +473,7 @@ function cdAccion(a) {
   if (a === "escala" || a === "lcauto" || a === "ctauto" || a === "itauto" || a === "acauto" || a === "tuauto")
     return herr(a);
   if (a === "capas") return capasAbrir();
+  if (a === "conm") return cmAbrir();
   if (a === "areaF") {
     herr("areaF");
     return toast("Haga clic dentro del edificio, en la planta: se marca su área techada");

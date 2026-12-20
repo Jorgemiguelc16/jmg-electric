@@ -295,6 +295,24 @@ function dpVerifNorma(add) {
           "CNE-U 170-328(1): con cuatro o más peldaños, el alumbrado se controla con interruptores de tres vías (o su equivalente) en la cabecera y en la base; ponga a los dos la letra de encendido de estas luminarias. 170-328(2): las que van a un sótano o azotea sin áreas terminadas pueden tener un solo interruptor al inicio."
         );
     });
+  // Conmutaciones (js/editor/ambientes/conmutaciones.js): la falta del segundo interruptor de una escalera ya se avisa
+  // arriba (170-328); las demás observaciones de cada grupo, aquí
+  if (typeof cmGrupos === "function")
+    cmGrupos().forEach(g =>
+      g.avisos
+        .filter(x => !(g.esc && x.k === "falta"))
+        .forEach(x =>
+          add(
+            "aviso",
+            `Conmutación «${g.letra}» (${g.nom}): ${x.t
+              .replace(/<[^>]+>/g, "")
+              .split(":")[0]
+              .replace(/\.$/, "")}`,
+            [...g.ints, ...g.lums, ...g.uni].map(e => e.id),
+            `${x.t.replace(/<[^>]+>/g, "")} Ventana Conmutaciones (Insertar › Colocar › Conmutaciones).`
+          )
+        )
+    );
 }
 /* Duchas y tinas: un rectángulo celeste (las marcadas a mano, con línea continua; las reconocidas por su nombre, con
    línea de trazos) con el rótulo «Ducha o tina» cuando cabe. No se imprime ni se exporta: es solo una ayuda en pantalla */

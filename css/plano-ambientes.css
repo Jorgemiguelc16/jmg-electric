@@ -645,3 +645,111 @@
   font-size: 11px;
   line-height: 1.4;
 }
+
+/* Conmutaciones (js/editor/ambientes/conmutaciones.js): misma ventana sin fondo oscuro que Ajustar distribución */
+.cm-crear {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--dl-grid2, #c9cfd6);
+}
+.cm-crear p {
+  margin: 0 0 6px;
+  color: var(--dl-ink2, #5f6b77);
+  font-size: 11px;
+}
+.cm-crear .vw-btn {
+  width: 100%;
+}
+.cm-tit {
+  margin: 10px 0 6px;
+  color: var(--dl-ink2, #5f6b77);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cm-g {
+  margin: 0 0 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--dl-grid2, #c9cfd6);
+  border-left: 4px solid var(--cm-col, #1f6fd6);
+  border-radius: 3px;
+  background: var(--dl-cell, #fff);
+  cursor: pointer;
+}
+.cm-g.on {
+  box-shadow: 0 0 0 1px var(--cm-col, #1f6fd6);
+}
+.cm-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.cm-cab span {
+  color: var(--dl-ink2, #5f6b77);
+  font-size: 11px;
+}
+.cm-cab .cm-est {
+  margin-left: auto;
+  color: #2e7d32;
+  font-weight: 600;
+}
+.cm-mal .cm-cab .cm-est {
+  color: #b3261e;
+}
+.cm-ints {
+  margin: 5px 0 0;
+}
+.cm-int {
+  display: grid;
+  grid-template-columns: 1fr 200px auto;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+  font-size: 11px;
+}
+.cm-int select {
+  min-width: 0;
+  padding: 2px 4px;
+  font: 11.5px var(--f-body);
+}
+.cm-int .vw-btn,
+.cm-bts .vw-btn {
+  min-width: 0;
+  padding: 0 7px;
+}
+.cm-nota {
+  margin: 5px 0 0;
+  color: var(--dl-ink2, #5f6b77);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cm-avisos {
+  margin: 5px 0 0;
+  padding-left: 16px;
+  color: #b3261e;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cm-bts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cm-sug {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border: 1px dashed var(--dl-grid2, #c9cfd6);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cm-sug .vw-btn {
+  flex: none;
+  min-width: 0;
+  padding: 0 7px;
+}

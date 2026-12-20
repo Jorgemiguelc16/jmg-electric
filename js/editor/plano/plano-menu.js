@@ -129,11 +129,16 @@ function edMenuAbrir(e) {
     }
     // Luminarias de un ambiente (js/editor/ambientes/distribucion-ventana.js)
     const adId = adAmbDe(sel);
+    // Conmutaciones (js/editor/ambientes/conmutaciones.js)
+    const cmCrea = sel.filter(dsEsInt).length >= 2,
+      cmVer = sel.some(e => dsEsInt(e) && DP_3V.has(e.k));
+    if (cmCrea) b("cmcrear", "Crear conmutación con lo elegido");
+    if (cmVer) b("cmver", "Conmutaciones…");
     if (adId != null) {
       ED_MENU.ad = adId;
       b("adist", "Ajustar distribución de luminarias…");
-      sep();
     }
+    if (cmCrea || cmVer || adId != null) sep();
     b("copiar", "Copiar", "Ctrl+C");
     b("cortar", "Cortar", "Ctrl+X");
     b("pegar", "Pegar", "Ctrl+V", DS_PORTA.length > 0);
@@ -557,6 +562,11 @@ function edMenuAccion(a) {
   }
   edMenuCerrar();
   if (a === "adist") return adAbrir(ED_MENU.ad);
+  if (a === "cmver") return cmAbrir();
+  if (a === "cmcrear") {
+    cmAbrir();
+    return cmAsignar(null);
+  }
   if (a.startsWith("sal:")) return fn && fn(+a.slice(4));
   if (a.startsWith("tablero:")) return tabAbrir(a.slice(8));
   if (a === "tablero" && ctx && ctx.tb) return tabAbrir(ctx.tb.id);

@@ -189,6 +189,8 @@ function dpSobre(g, q, d) {
   if (typeof lcSobre === "function") lcSobre(g, d);
   // y de Ajustar distribución (js/editor/ambientes/distribucion-ventana.js)
   if (typeof adSobre === "function") adSobre(g, d);
+  // y las conmutaciones (js/editor/ambientes/conmutaciones.js)
+  if (typeof cmSobre === "function") cmSobre(g, d);
   // y de Colocar tomacorrientes (js/editor/ambientes/tomacorrientes-auto.js)
   if (typeof ctSobre === "function") ctSobre(g, d);
   if (typeof itSobre === "function") itSobre(g, d);
