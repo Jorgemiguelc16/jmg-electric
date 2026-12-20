@@ -259,6 +259,8 @@ function edProps() {
     c.innerHTML = `<p class="pl-nota">Abra el plano de arquitectura para ver sus propiedades.</p>`;
     return;
   }
+  // Muros y columnas del 3D: la herramienta o lo elegido (js/editor/ambientes/muros-dibujo.js)
+  if (PLH.h === "muro3" || (!PLH.h && m3Elegido())) return m3Props(c);
   if (DS_SEL.size && !PLH.h) return dsProps(c);
   if (PLH.obj < 0 || PLH.h) {
     const oc = new Set(EPL.ocultas),
@@ -411,7 +413,13 @@ plLienzo.addEventListener("pointerdown", e => {
     elId = id && dsD().els.find(x => x.id === id);
   if (ab && (!elId || elId.ar)) {
     PLH.abajo = null;
-    return abAbrir(ab.id);
+    // Un muro o columna del 3D (js/editor/ambientes/muros-dibujo.js): su ficha en Propiedades
+    return ab.x0 !== undefined && m3Lista().includes(ab) ? m3Elegir(ab.id) : abAbrir(ab.id);
+  }
+  if (m3Elegido()) {
+    AB.sel = null;
+    edProps();
+    plSobreDibujar();
   }
   if (id) dsPresionar(id, p, suma);
   else PLH.marco = { X0: X, Y0: Y, X1: X, Y1: Y, mov: false, shift: suma };
@@ -641,6 +649,12 @@ addEventListener("keydown", e => {
     // Con un recorrido, polilínea o tubería en curso, Esc la termina; con otra herramienta, sale de ella; si no,
     // suelta la selección
     if (PLH.h === "rec" && !PLH.med && PLH.pts.length > 1) return plTerminarRecorrido();
+    // Muros del 3D: Esc corta el muro en curso y la herramienta sigue para el siguiente
+    if (PLH.h === "muro3" && PLH.pts.length) {
+      PLH.pts = [];
+      plOrden();
+      return plSobreDibujar();
+    }
     if (dsTerminar()) return;
     if (DP_COMP && !PLH.h) {
       DP_COMP = null;
@@ -659,6 +673,11 @@ addEventListener("keydown", e => {
     if (PLH.h === "rec") plTerminarRecorrido();
     else dsTerminar();
   } else if (e.key === "Delete" || e.key === "Supr") {
+    // Un muro o columna del 3D elegida (js/editor/ambientes/muros-dibujo.js)
+    if (!PLH.h && m3Elegido()) {
+      e.preventDefault();
+      return m3Cambiar(AB.sel, "borrar");
+    }
     e.preventDefault();
     if (!edQuitarVerticeBajoCursor()) edBorrar(false);
   } else if (k === "b" && !ctrl && !e.altKey && PL_MOD) {

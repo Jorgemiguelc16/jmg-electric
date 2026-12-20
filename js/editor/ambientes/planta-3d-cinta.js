@@ -39,6 +39,7 @@ const P3_CI = {
   calc: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0" stroke="#c77d2e"/>',
   abert:
     '<path d="M4 21V3h9v18"/><path d="M13 3l5 2v14l-5 2" stroke="#c77d2e"/><path d="M15.5 12v1" stroke="#c77d2e"/><path d="M2 21h20"/>',
+  muros: '<path d="M3 20V8h18v12"/><path d="M3 14h18M9 8v6M15 14v6" stroke="#c77d2e"/>',
   img: '<rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2" stroke="#c77d2e"/><path d="m3 17 5-4 4 3 3-2 6 4"/>'
 };
 const p3Ico = k =>
@@ -127,11 +128,17 @@ function p3Cinta(G, cirs) {
         ) +
         p3Grupo(
           p3Rb(
-            'data-pl="abert"',
-            "abert",
-            "Puertas y<br>ventanas",
-            "Puertas, ventanas, mamparas y portones: márquelos en el plano o use las puertas del plano (solo para la vista 3D)"
-          ),
+            'data-pl="muro3"',
+            "muros",
+            "Muros y<br>columnas",
+            "Dibuje sobre el plano las columnas y los muros que levanta el 3D: muro, muro bajo o mampara de vidrio"
+          ) +
+            p3Rb(
+              'data-pl="abert"',
+              "abert",
+              "Puertas y<br>ventanas",
+              "Puertas, ventanas, mamparas y portones: márquelos en el plano o use las puertas del plano (solo para la vista 3D)"
+            ),
           "Arquitectura"
         ) +
         p3Grupo(

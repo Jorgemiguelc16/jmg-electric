@@ -18,7 +18,8 @@ const AB_TIPOS = {
   vb: { n: "Ventana alta (baño)", c: "V. alta", w: 0.6, h: 0.4, z: 1.8 },
   vp: { n: "Ventanal de piso a techo", c: "Ventanal", w: 2.0, h: 0, z: 0 }
 };
-const AB = { t: "p1", sel: null };
+// Tipo elegido, abertura elegida y pestaña de la ventana (muros y columnas, o puertas y ventanas)
+const AB = { t: "p1", sel: null, tab: "muros" };
 const abLista = () => (EPL && Array.isArray(EPL.abs) ? EPL.abs : []);
 // Medidas del tipo: las del proyecto (si se cambiaron) o las de la tabla
 function abMed(t) {
@@ -269,9 +270,10 @@ function abCapasPlano() {
   return [...C.keys()].sort((a, b) => a.localeCompare(b));
 }
 /* ---------- Ventana «Puertas y ventanas»: la elegida y los tipos ---------- */
-function abAbrir(id) {
+function abAbrir(id, tab) {
   if (!PL_MOD || !EPL) return toast("Abra el plano de arquitectura para marcar puertas y ventanas");
   AB.sel = id || null;
+  if (tab || id) AB.tab = tab || "puertas";
   $("abDlg").hidden = false;
   vwFondo();
   abRender();
@@ -308,13 +310,23 @@ function abRender() {
         return `<tr><td><label class="chk"><input type="radio" name="abTipo" value="${k}"${k === AB.t ? " checked" : ""}> ${esc(v.n)}</label></td><td><input type="number" step="0.05" min="0.2" data-abc="${k}|w" value="${abNum(m.w)}"></td><td><input type="number" step="0.05" min="0" data-abc="${k}|h" value="${m.h > 0 ? abNum(m.h) : ""}" placeholder="techo" title="0: hasta el techo"></td><td><input type="number" step="0.05" min="0" data-abc="${k}|z" value="${abNum(m.z)}"></td><td class="n">${n || ""}</td></tr>`;
       })
       .join("");
+  const nM = m3Lista().length,
+    pes = (k, n, c) =>
+      `<button type="button" class="ab-pes${AB.tab === k ? " on" : ""}" data-abt="${k}" role="tab" aria-selected="${AB.tab === k}">${n}${c ? ` <em>${c}</em>` : ""}</button>`;
+  $("abDlg").querySelector('[data-ab="dibujar"]').textContent =
+    AB.tab === "muros" ? "Dibujar muros" : "Marcar en el plano";
   $("abLista").innerHTML =
-    m3Ficha() +
-    m3Html() +
+    `<div class="ab-pestanas" role="tablist">${pes("muros", "Muros y columnas", nM)}${pes("puertas", "Puertas y ventanas", L.length)}</div>` +
+    (AB.tab === "muros" ? m3Html() : abPuertasHtml(o, D, nP, nV, capas, filas));
+}
+function abPuertasHtml(o, D, nP, nV, capas, filas) {
+  const L = abLista();
+  return (
     (o
       ? `<p class="pl-nota"><b>Elegida:</b> ${esc(abMed(o.t).n)} de ${fmt(abAncho(o), 2)} m</p>${abFichaHtml(o, "abf")}`
       : "") +
-    `<h4 class="ab-h">Puertas y ventanas</h4><p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`;
+    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`
+  );
 }
 // Cambio de una abertura desde su ficha (ventana o vista 3D): tipo, ancho (desde el centro), alto, alféizar
 function abCambiar(id, campo, valor) {
@@ -352,8 +364,17 @@ function abCambiar(id, campo, valor) {
   plSobreDibujar();
 }
 $("abDlg").addEventListener("click", e => {
-  const b = e.target.closest("[data-ab], [data-abf], [data-m3f]");
+  const b = e.target.closest("[data-ab], [data-abf], [data-m3f], [data-abt], [data-m3modo]");
   if (!b || b.tagName === "INPUT" || b.tagName === "SELECT") return;
+  if (b.dataset.abt) {
+    AB.tab = b.dataset.abt;
+    return abRender();
+  }
+  // Columna o un tipo de muro: se dibuja en el plano, con sus opciones en Propiedades
+  if (b.dataset.m3modo) {
+    m3Modo(b.dataset.m3modo);
+    return m3Dibujar(M3.t);
+  }
   if (b.dataset.abf) return abCambiar(AB.sel, b.dataset.abf);
   if (b.dataset.m3f) return m3Cambiar(AB.sel, b.dataset.m3f);
   const a = b.dataset.ab;
@@ -367,7 +388,7 @@ $("abDlg").addEventListener("click", e => {
     return plSobreDibujar();
   }
   if (a === "cerrar") return abCerrar();
-  if (a === "dibujar") return abDibujar();
+  if (a === "dibujar") return AB.tab === "muros" ? m3Dibujar(M3.t === "c" ? "c" : "+") : abDibujar();
   if (a === "plano") return abUsarPlano();
   if (a === "todas" && confirm(`¿Quitar las ${abLista().length} puertas y ventanas marcadas? (se puede deshacer)`)) {
     EPL.abs = [];

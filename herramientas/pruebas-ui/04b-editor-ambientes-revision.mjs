@@ -2668,12 +2668,14 @@ export default ({
       ok(!(await J("!!P3_G.murosPlano")), "«Muros: de las áreas» vuelve a los contornos de las áreas");
       await ev("P3.muros = 'plano'; p3Modo(false); 1");
       // Correcciones a mano: la ventana, la herramienta con dos clics, quitar un tramo
-      await clic('#editor [data-pl="abert"]');
+      await ev("abAbrir(null, 'muros'); 1");
       ok(
-        await J("/Muros del 3D/.test($('abLista').textContent) && !!$('abLista').querySelector('[data-ab=murosDe]')"),
-        "la ventana tiene la sección de muros"
+        await J(
+          "!!$('abLista').querySelector('[data-ab=murosDe]') && !!$('abLista').querySelector('[data-m3modo=muro]')"
+        ),
+        "la ventana tiene la pestaña de muros"
       );
-      await clic('#abDlg [data-ab="m3mas"]');
+      await clic('#abDlg [data-m3modo="muro"]');
       ok(await J("PLH.h === 'muro3' && $('abDlg').hidden"), "Dibujar muro: la herramienta");
       const { X, Y, u } = await J("window.__m3");
       await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 11 * ${u}, ${Y} + 7 * ${u}); 1`);
@@ -2698,11 +2700,11 @@ export default ({
       await clicPlano(X + 7 * u, Y + 3.07 * u, 0);
       await esperar(100);
       ok(
-        await J("!$('abDlg').hidden && AB.sel === EPL.m3[0].id && !!$('abLista').querySelector('[data-m3f=e]')"),
-        "clic en la marca: su ficha"
+        await J("AB.sel === EPL.m3[0].id && !!$('edPropC').querySelector('[data-m3f=e]')"),
+        "clic en la marca: su ficha en Propiedades"
       );
       await ev(
-        "(() => { const i = document.querySelector('#abLista [data-m3f=e]'); i.value = '0.25'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+        "(() => { const i = document.querySelector('#edPropC [data-m3f=e]'); i.value = '0.25'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
       );
       ok(await J("EPL.m3[0].e === 0.25"), "el espesor se cambia desde la ficha");
       ok(
@@ -2711,9 +2713,8 @@ export default ({
         ),
         "las correcciones se guardan con el plano (validadas)"
       );
-      await clic('#abLista [data-m3f="borrar"]');
+      await clic('#edPropC [data-m3f="borrar"]');
       ok(await J("EPL.m3.length === 1 && EPL.m3[0].t === '-'"), "Borrar la corrección elegida");
-      await clic('#abDlg [data-ab="cerrar"]');
       await ev("M3.ver = false; P3.muros = 'dib'; 1");
       // La puerta del plano abre hacia el lado de su arco
       ok(
@@ -2747,14 +2748,22 @@ export default ({
       await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 16 * ${u}, ${Y} + 7 * ${u}); 1`);
       await clic('#editor [data-pl="abert"]');
       ok(
+        await J("AB.tab === 'puertas' && !!$('abLista').querySelector('[name=abTipo]')"),
+        "«Puertas y ventanas»: su pestaña"
+      );
+      await clic('#abDlg [data-abt="muros"]');
+      ok(
         await J(
-          "/Muros y columnas del 3D/.test($('abLista').textContent) && $('abLista').querySelector('[data-ab=murosDe]').value === 'dib'"
+          "$('abLista').querySelector('[data-ab=murosDe]').value === 'dib' && $('abLista').querySelectorAll('.m3-carta').length === 4"
         ),
-        "la ventana empieza por los muros y columnas, dibujados"
+        "pestaña de muros y columnas: dibujados, cuatro tarjetas"
       );
       // Columna: un clic dentro de la del plano la toma entera
-      await clic('#abDlg [data-ab="m3col"]');
-      ok(await J("PLH.h === 'muro3' && M3.t === 'c'"), "Columna: la herramienta");
+      await clic('#abDlg [data-m3modo="c"]');
+      ok(
+        await J("PLH.h === 'muro3' && M3.t === 'c' && !!$('edPropC').querySelector('.m3-modo.on[data-m3p=c]')"),
+        "Columna: la herramienta, con sus opciones en Propiedades"
+      );
       await clicPlano(X + 12.15 * u, Y + 0.15 * u, 0);
       const c1 = await J(
         "(() => { const o = EPL.m3[0], f = EPL.f; return o && { t: o.t, w: +((o.x1 - o.x0) * f).toFixed(3), h: +((o.y1 - o.y0) * f).toFixed(3) }; })()"
@@ -2773,13 +2782,13 @@ export default ({
         c2 && c2.t === "c" && c2.w === 0.4 && c2.h === 0.25,
         `columna por dos esquinas: 0.40 × 0.25 m (${JSON.stringify(c2)})`
       );
-      await ev("plHerr(null); 1");
-      // Muro ajustado: clics cerca de una cara; el eje y el espesor salen de las dos líneas del plano
-      await ev("abAbrir(); 1");
-      await clic('#abDlg [data-ab="m3mas"]');
+      // Muro ajustado (desde Propiedades, sin salir de la herramienta): el eje y el espesor salen del plano
+      await clic('#edPropC [data-m3p="muro"]');
+      ok(await J("PLH.h === 'muro3' && M3.t === '+' && M3.k === 'muro'"), "Propiedades: cambiar a muro sin salir");
       await clicPlano(X + 2 * u, Y + 0.03 * u, 0);
       await clicPlano(X + 8 * u, Y + 0.03 * u, 0);
-      await ev("plHerr(null); 1");
+      await ev("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1");
+      ok(await J("PLH.h === 'muro3' && PLH.pts.length === 0"), "Esc corta el muro y la herramienta sigue");
       const m1 = await J(
         `(() => { const o = EPL.m3[2], f = EPL.f; return o && { t: o.t, k: o.k, e: o.e, y0: +((o.y0 - ${Y}) * f).toFixed(3), y1: +((o.y1 - ${Y}) * f).toFixed(3) }; })()`
       );
@@ -2788,12 +2797,8 @@ export default ({
         `muro ajustado al plano: eje al medio y 0.15 m de espesor (${JSON.stringify(m1)})`
       );
       // Mampara de vidrio: dos tramos seguidos, desde la cara del muro
-      await ev("abAbrir(); 1");
-      await ev(
-        "(() => { const s = document.querySelector('#abLista [data-ab=m3k]'); s.value = 'vidrio'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
-      );
-      ok(await J("M3.k === 'vidrio' && M3.e === 0.05"), "tipo mampara de vidrio: su espesor");
-      await clic('#abDlg [data-ab="m3mas"]');
+      await clic('#edPropC [data-m3p="vidrio"]');
+      ok(await J("M3.k === 'vidrio' && M3.e === 0.05 && PLH.h === 'muro3'"), "tipo mampara de vidrio: su espesor");
       await clicPlano(X + 5 * u, Y + 0.15 * u, 0);
       await clicPlano(X + 5 * u, Y + 3 * u, 0);
       await clicPlano(X + 7 * u, Y + 3 * u, 0);
@@ -2829,15 +2834,15 @@ export default ({
       await clicPlano(X + 3 * u, Y + 0.075 * u, 0);
       await esperar(100);
       ok(
-        await J("!$('abDlg').hidden && AB.sel === EPL.m3[2].id && !!$('abLista').querySelector('[data-m3f=k]')"),
+        await J("AB.sel === EPL.m3[2].id && !!$('edPropC').querySelector('[data-m3f=k]')"),
         "clic en el muro: su ficha"
       );
       await ev(
-        "(() => { const s = document.querySelector('#abLista [data-m3f=k]'); s.value = 'bajo'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+        "(() => { const s = document.querySelector('#edPropC [data-m3f=k]'); s.value = 'bajo'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
       );
       ok(await J("EPL.m3[2].k === 'bajo' && m3Alto(EPL.m3[2]) === 1"), "muro bajo: 1 m de alto");
       await ev(
-        "(() => { const i = document.querySelector('#abLista [data-m3f=h]'); i.value = '1.2'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+        "(() => { const i = document.querySelector('#edPropC [data-m3f=h]'); i.value = '1.2'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
       );
       ok(await J("EPL.m3[2].h === 1.2"), "el alto se cambia desde la ficha");
       await ev("abCerrar(); p3Modo(true); 1");

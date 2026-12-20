@@ -318,3 +318,112 @@
 .ab-acc input[type="number"] {
   width: 70px;
 }
+/* Ventana «Muros, puertas y ventanas del 3D»: pestañas y tarjetas de los muros (js/editor/ambientes/muros-dibujo.js) */
+.ab-pestanas {
+  display: flex;
+  gap: 2px;
+  margin: -2px 0 10px;
+  border-bottom: 1px solid var(--dl-line, #d6dde6);
+}
+.ab-pes {
+  padding: 7px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font: 600 12.5px var(--f-body);
+  color: var(--dl-ink2, #5f6b77);
+  cursor: pointer;
+}
+.ab-pes.on {
+  color: var(--dl-ink, #1f2a36);
+  border-bottom-color: var(--dl-acc, #c77d2e);
+}
+.ab-pes em {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--dl-line, #e3e8ee);
+  font: 500 11px var(--f-body);
+  font-style: normal;
+}
+.m3-cartas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.m3-carta {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px 10px 9px;
+  border: 1px solid var(--dl-line, #d6dde6);
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  color: var(--dl-ink, #1f2a36);
+  cursor: pointer;
+}
+.m3-carta:hover {
+  border-color: var(--dl-acc, #c77d2e);
+  box-shadow: 0 0 0 1px var(--dl-acc, #c77d2e);
+}
+.m3-carta svg {
+  width: 26px;
+  height: 26px;
+  color: #18807c;
+}
+.m3-carta b {
+  font: 600 12.5px var(--f-body);
+}
+.m3-carta small {
+  font: 11px/1.35 var(--f-body);
+  color: var(--dl-ink2, #5f6b77);
+}
+.m3-carta em {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font: 600 11px var(--f-body);
+  font-style: normal;
+  color: var(--dl-ink2, #5f6b77);
+}
+/* Panel Propiedades con la herramienta de muros: los cuatro modos */
+.m3-modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px 10px 8px;
+}
+.m3-modo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1px solid var(--ws-line, #d6dde6);
+  border-radius: 4px;
+  background: none;
+  font: 12px var(--f-body);
+  color: var(--ws-text, #1f2a36);
+  cursor: pointer;
+}
+.m3-modo svg {
+  flex: none;
+  color: #18807c;
+}
+.m3-modo.on {
+  border-color: #18807c;
+  background: rgba(24, 128, 124, 0.12);
+  font-weight: 600;
+}
+.ed-pf.m3-chk {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+.m3-ayuda {
+  padding: 6px 10px 0;
+}
