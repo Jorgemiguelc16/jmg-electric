@@ -340,6 +340,8 @@ function dsDibSueltos(g) {
   };
   s.puntas.forEach(o => punto(...plAPant(o.p[0], o.p[1]), 3.5 * d));
   s.sims.forEach(el => {
+    // (no en las luminarias que oculta la vista previa de Ajustar distribución)
+    if (typeof adOculta === "function" && adOculta(el)) return;
     const b = dsBBox(el),
       [X, Y] = plAPant(b[2], b[3]);
     punto(X + 2 * d, Y - 2 * d, 3 * d);

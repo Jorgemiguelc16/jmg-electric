@@ -73,6 +73,8 @@ function dsPintar(g) {
   }
   for (const el of D.els) {
     if (!dsVis(el) || (vista && !vista.has(el)) || (el.ar && DS_EXPORT)) continue;
+    // Las luminarias que la ventana Ajustar distribución va a reemplazar (su vista previa va en su lugar)
+    if (!DS_EXPORT && typeof adOculta === "function" && adOculta(el)) continue;
     // Capa del elemento para la lámina y el DXF (el lienzo de grabación la anota)
     g.capa = el.capa;
     // Color propio del elemento o, si no tiene, el de su capa

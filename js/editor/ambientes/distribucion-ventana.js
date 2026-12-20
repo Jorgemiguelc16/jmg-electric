@@ -199,6 +199,9 @@ function adAbrir(id, volver = "") {
   if (!A) return toast("Elija un ambiente marcado en el plano (un área de ambiente)");
   AD.o = adInicial(A);
   AD.volver = volver;
+  // Sin selección: sus marcas quedarían sobre las luminarias que se ocultan
+  DS_SEL.clear();
+  PL_ASEL.clear();
   let guardada = false;
   try {
     guardada = !!localStorage.getItem("jmg-electric-distribucion");
@@ -225,7 +228,7 @@ function adCerrar(volver = true) {
   $("adDlg").hidden = true;
   AD.vista = null;
   vwFondo();
-  plSobreDibujar();
+  plDibujar();
   const v = AD.volver;
   AD.volver = "";
   if (!volver) return;
@@ -303,8 +306,8 @@ function adActualizar() {
     smax = rs * a.h,
     S = Q.sep,
     avisos = [];
-  AD.vista = { L: Q.L, quitar: a.ids.slice() };
-  plSobreDibujar();
+  AD.vista = { L: Q.L, ocultas: new Set(a.ids) };
+  plDibujar();
   // Separación máxima (criterio): la separación entre luminarias y el doble de la distancia a la pared
   if (o.f === "mat" || o.f === "fila") {
     const pasa = [S.su, S.sv].some(x => x != null && x > smax + 1e-9) || [S.pu, S.pv].some(x => x > smax / 2 + 1e-9);
@@ -407,30 +410,27 @@ function adAplicar() {
   );
   adCerrar();
 }
-// Vista previa: las luminarias nuevas en azul y una cruz roja en las que se reemplazan
-function adSobre(g, d) {
+/* Vista previa en el plano, como quedaría: mientras la ventana está abierta, las luminarias que se reemplazan no se
+   dibujan (adOculta, desde dsPintar) y las de la distribución se dibujan con el color y el grosor de su capa */
+const adOculta = el => !!(AD.vista && AD.vista.ocultas.has(el.id) && !$("adDlg").hidden);
+function adSobre(g) {
   if (!AD.vista || $("adDlg").hidden) return;
-  const gv = PL_OSCURO ? "#8fc1f0" : "#1f6fd6",
-    D = dsD();
   g.save();
-  g.globalAlpha = 0.75;
   AD.vista.L.forEach(p => {
-    const [X, Y] = plAPant(p.x, p.y);
-    dsDibSim(g, p.k, X, Y, (p.r * Math.PI) / 180, dsUk(p.k) * PLV.s, gv, null, d);
-  });
-  g.strokeStyle = "#d03030";
-  g.lineWidth = 1.5;
-  const q = new Set(AD.vista.quitar);
-  D.els.forEach(e => {
-    if (!q.has(e.id)) return;
-    const [X, Y] = plAPant(e.x, e.y),
-      k = Math.max(4, dsUk(e.k) * PLV.s * 0.5);
-    g.beginPath();
-    g.moveTo(X - k, Y - k);
-    g.lineTo(X + k, Y + k);
-    g.moveTo(X + k, Y - k);
-    g.lineTo(X - k, Y + k);
-    g.stroke();
+    const [X, Y] = plAPant(p.x, p.y),
+      el = { t: "sim", k: p.k, capa: DS_SIS[DS_CAT[p.k].s].capa, lt: p.lt },
+      cap = dsCapaDe(el);
+    dsDibSim(
+      g,
+      p.k,
+      X,
+      Y,
+      (p.r * Math.PI) / 180,
+      dsUk(p.k) * PLV.s,
+      plColorDis(dsColorEl(el, cap)),
+      PL_FONDO,
+      dsGrosor(cap)
+    );
   });
   g.restore();
 }

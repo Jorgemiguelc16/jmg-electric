@@ -551,7 +551,10 @@ export default ({
         /cumple/.test(await res()),
       `vista previa en el plano: 6 luminarias centradas, y cumple (${await res()})`
     );
-    ok((await J("AD.vista.quitar")).includes(R.lu), "marca la luminaria que se reemplaza");
+    ok(
+      await J(`adOculta(dsD().els.find(e => e.id === ${R.LU}))`),
+      "la luminaria que se reemplaza no se dibuja mientras la ventana está abierta (la vista previa va en su lugar)"
+    );
     // Menos columnas: el resultado se actualiza al instante
     await poner("#adC [data-ad-v=nx]", "2");
     v = await vista();
@@ -614,6 +617,10 @@ export default ({
     await ev(`adAbrir(${R.I}); 1`);
     ok((await J("AD.o.f")) === "cp" && (await J("AD.o.n2")) === 8, "al volver a abrir, la misma distribución");
     await clic('#adDlg [data-ad="cerrar"]');
+    ok(
+      !(await J(`dsD().els.filter(e => e.t === "sim").some(adOculta)`)),
+      "al cerrar la ventana, las luminarias del ambiente se ven de nuevo"
+    );
     // Validación al abrir el proyecto: solo datos válidos
     ok(
       (await J("JSON.stringify(valDist({ f: 'cp', nx: 99, pu: -1, d2: 0.6, k: 'luz', lt2: 'x' }))")) ===
