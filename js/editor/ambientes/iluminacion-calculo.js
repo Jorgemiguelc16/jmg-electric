@@ -65,7 +65,7 @@ function ilRender() {
           )
           .join(""),
       falta = a.N != null && a.n < a.N ? a.N - a.n : 0;
-    return `<div class="il-fila il-${a.estado}"><span class="il-nom"><b>${esc(a.nom || a.tipo || "Ambiente")}</b><small>${a.tipo ? esc(a.tipo) : "<em>sin tipo de ambiente</em>"}</small></span><span class="am-n">${a.Em == null ? "—" : m(a.Em)}${a.suelo ? '<em title="El Anexo da esta iluminancia a nivel del suelo">en el piso</em>' : ""}</span><span class="am-n">${m(a.m2, 2)}<em>K ${m(a.K, 2)} · h ${m(a.h, 2)} m</em></span><select data-il-lt="${a.id}" aria-label="Tipo de luminaria con que se calcula ${esc(a.nom)}"${tipos.length ? "" : " disabled"}>${op}</select><span class="am-n" title="${a.fuFab ? "Factor de utilización del fabricante (tipo de luminaria)" : "Factor de utilización de la tabla genérica (criterio), según K y las reflectancias"}">${m(a.fu, 2)}<em>${a.fuFab ? "fabricante" : "tabla"}</em></span><span class="am-n" title="${a.lm ? `Flujo de ${a.ref}: ${m(a.lm)} lm${a.lmEst ? " (estimado con la eficacia de Parámetros)" : ""}` : ""}">${a.N == null ? "—" : `<b>${a.N}</b>`}<em>${a.lm ? `${m(a.lm)} lm${a.lmEst ? " ≈" : ""}` : a.sinRef ? "sin tipo" : ""}</em></span><span class="am-n">${a.n}${falta ? `<em class="il-falta">faltan ${falta}</em>` : ""}</span><span class="am-n il-res">${a.n ? m(a.EmR) : "—"}${a.est ? '<em title="Algún flujo es estimado con la eficacia de Parámetros">estimado</em>' : ""}</span><span class="am-n">${a.n ? m(a.Wm2, 1) : "—"}<em>${a.n ? `${m(a.W)} W` : ""}</em></span><span class="il-est">${IL_EST[a.estado]}</span><button type="button" class="vw-btn" data-il-ver="${a.id}" title="Ver el ambiente y sus luminarias en el plano">Ver</button></div>`;
+    return `<div class="il-fila il-${a.estado}"><span class="il-nom"><b>${esc(a.nom || a.tipo || "Ambiente")}</b><small>${a.tipo ? esc(a.tipo) : "<em>sin tipo de ambiente</em>"}</small></span><span class="am-n">${a.Em == null ? "—" : m(a.Em)}${a.suelo ? '<em title="El Anexo da esta iluminancia a nivel del suelo">en el piso</em>' : ""}</span><span class="am-n">${m(a.m2, 2)}<em>K ${m(a.K, 2)} · h ${m(a.h, 2)} m</em></span><select data-il-lt="${a.id}" aria-label="Tipo de luminaria con que se calcula ${esc(a.nom)}"${tipos.length ? "" : " disabled"}>${op}</select><span class="am-n" title="${a.fuFab ? "Factor de utilización del fabricante (tipo de luminaria)" : "Factor de utilización de la tabla genérica (criterio), según K y las reflectancias"}">${m(a.fu, 2)}<em>${a.fuFab ? "fabricante" : "tabla"}</em></span><span class="am-n" title="${a.lm ? `Flujo de ${a.ref}: ${m(a.lm)} lm${a.lmEst ? " (estimado con la eficacia de Parámetros)" : ""}` : ""}">${a.N == null ? "—" : `<b>${a.N}</b>`}<em>${a.lm ? `${m(a.lm)} lm${a.lmEst ? " ≈" : ""}` : a.sinRef ? "sin tipo" : ""}</em></span><span class="am-n">${a.n}${falta ? `<em class="il-falta">faltan ${falta}</em>` : ""}</span><span class="am-n il-res">${a.n ? m(a.EmR) : "—"}${a.est ? '<em title="Algún flujo es estimado con la eficacia de Parámetros">estimado</em>' : ""}</span><span class="am-n">${a.n ? m(a.Wm2, 1) : "—"}<em>${a.n ? `${m(a.W)} W` : ""}</em></span><span class="il-est">${IL_EST[a.estado]}</span><span class="il-bts"><button type="button" class="vw-btn" data-il-adj="${a.id}" title="Ajustar la distribución de las luminarias de este ambiente: forma, separación y tipos, con vista previa">Ajustar</button><button type="button" class="vw-btn" data-il-ver="${a.id}" title="Ver el ambiente y sus luminarias en el plano">Ver</button></span></div>`;
   };
   const P = R.par,
     nMal = R.areas.filter(mal).length;
@@ -97,6 +97,11 @@ $("amPaneCal").addEventListener("change", e => {
   }
 });
 $("amPaneCal").addEventListener("click", e => {
+  const aj = e.target.closest("[data-il-adj]");
+  if (aj) {
+    ambCerrar();
+    return adAbrir(aj.dataset.ilAdj, "cal");
+  }
   const v = e.target.closest("[data-il-ver]");
   if (v) {
     const a = (ilCalc() || { areas: [] }).areas.find(x => String(x.id) === v.dataset.ilVer);

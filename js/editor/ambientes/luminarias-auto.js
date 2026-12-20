@@ -40,13 +40,13 @@ const LC = colocarVentana({
   }
 });
 
-/* Matriz uniforme y centrada de al menos N puntos en el polígono pts [x0, y0, x1, y1…] (unidades del dibujo, f metros
-   por unidad), con la separación no mayor que smax (m; 0: sin límite). Devuelve { nx, ny, su, sv (separaciones en
-   m, a lo largo y a lo ancho), sep (cumple smax), ang (grados), pos: [{ x, y }] } o null. */
-function lcMatriz(pts, N, f = 1, smax = 0) {
-  if (!(N >= 1) || !Array.isArray(pts) || pts.length < 6) return null;
+/* Ejes del ambiente: la orientación de su muro más largo, llevada a ±45° (ang, en radianes; c y s, su coseno y
+   seno), el polígono en esos ejes (loc) y su rectángulo envolvente (u0…u1 a lo largo, v0…v1 a lo ancho; W y H, en
+   unidades del dibujo). De un punto (u, v) de esos ejes al dibujo: x = u·c − v·s, y = u·s + v·c. null si no es un
+   polígono. Lo usan la matriz de abajo y la ventana Ajustar distribución (js/editor/ambientes/distribucion-ventana.js) */
+function lcMarco(pts) {
+  if (!Array.isArray(pts) || pts.length < 6) return null;
   const n = pts.length / 2;
-  // Orientación: la del muro más largo, llevada a ±45° (la matriz se alinea con el ambiente)
   let Lm = 0,
     ang = 0;
   for (let i = 0; i < n; i++) {
@@ -78,6 +78,16 @@ function lcMatriz(pts, N, f = 1, smax = 0) {
   const W = u1 - u0,
     H = v1 - v0;
   if (!(W > 0 && H > 0)) return null;
+  return { ang, c, s, loc, u0, u1, v0, v1, W, H };
+}
+/* Matriz uniforme y centrada de al menos N puntos en el polígono pts [x0, y0, x1, y1…] (unidades del dibujo, f metros
+   por unidad), con la separación no mayor que smax (m; 0: sin límite). Devuelve { nx, ny, su, sv (separaciones en
+   m, a lo largo y a lo ancho), sep (cumple smax), ang (grados), pos: [{ x, y }] } o null. */
+function lcMatriz(pts, N, f = 1, smax = 0) {
+  if (!(N >= 1)) return null;
+  const G = lcMarco(pts);
+  if (!G) return null;
+  const { ang, c, s, loc, u0, v0, W, H } = G;
   /* Matrices de nx × ny con al menos N puntos dentro. La elegida: la de menos luminarias con la separación (y la
      mitad hacia la pared) no mayor que smax, y entre ellas la más pareja en los dos sentidos. Si ninguna cumple la
      separación (smax muy chico), la de menos luminarias sin ese límite */
@@ -196,7 +206,7 @@ function lcFilas(L) {
                 : x.M.pos.length > x.N
                   ? `${x.M.pos.length - x.N} más por la matriz y la separación`
                   : "";
-    return `<div class="lc-fila${x.bloq ? " lc-bloq" : ""}"><input type="checkbox" data-lc-si="${a.id}"${x.si ? " checked" : ""}${x.bloq || !x.M ? " disabled" : ""} aria-label="Colocar en ${esc(a.nom)}"><span class="il-nom"><b>${esc(a.nom || a.tipo || "Ambiente")}</b><small>${esc(a.tipo)}</small></span><span class="am-n">${m(a.Em)}</span><span class="am-n">${m(a.m2, 2)}</span><select data-lc-lt="${a.id}" aria-label="Tipo de luminaria para ${esc(a.nom)}">${x.lt ? "" : '<option value="">— elija —</option>'}${op}</select><span class="am-n"><b>${x.N || "—"}</b></span><span class="am-n lc-mat">${x.M ? `${x.M.nx} × ${x.M.ny}` : "—"}<em>${x.M ? `${x.M.pos.length} luminaria${x.M.pos.length === 1 ? "" : "s"}` : ""}</em></span><span class="am-n" title="Máxima: ${m(x.smax, 2)} m = ${m(x.rs, 2)} × altura útil ${m(x.a.h, 2)} m${x.t && x.t.sep > 0 ? ` (del tipo ${esc(x.lt)})` : " (Parámetros › Iluminación)"}">${x.M ? `${m(x.M.su, 2)} × ${m(x.M.sv, 2)}` : "—"}<em>${x.M ? `a la pared ${m(x.M.su / 2, 2)} y ${m(x.M.sv / 2, 2)}` : ""}</em></span><span class="am-n il-res">${x.M ? m(x.EmR) : "—"}</span><span class="lc-nota">${nota}</span></div>`;
+    return `<div class="lc-fila${x.bloq ? " lc-bloq" : ""}"><input type="checkbox" data-lc-si="${a.id}"${x.si ? " checked" : ""}${x.bloq || !x.M ? " disabled" : ""} aria-label="Colocar en ${esc(a.nom)}"><span class="il-nom"><b>${esc(a.nom || a.tipo || "Ambiente")}</b><small>${esc(a.tipo)}</small></span><span class="am-n">${m(a.Em)}</span><span class="am-n">${m(a.m2, 2)}</span><select data-lc-lt="${a.id}" aria-label="Tipo de luminaria para ${esc(a.nom)}">${x.lt ? "" : '<option value="">— elija —</option>'}${op}</select><span class="am-n"><b>${x.N || "—"}</b></span><span class="am-n lc-mat">${x.M ? `${x.M.nx} × ${x.M.ny}` : "—"}<em>${x.M ? `${x.M.pos.length} luminaria${x.M.pos.length === 1 ? "" : "s"}` : ""}</em></span><span class="am-n" title="Máxima: ${m(x.smax, 2)} m = ${m(x.rs, 2)} × altura útil ${m(x.a.h, 2)} m${x.t && x.t.sep > 0 ? ` (del tipo ${esc(x.lt)})` : " (Parámetros › Iluminación)"}">${x.M ? `${m(x.M.su, 2)} × ${m(x.M.sv, 2)}` : "—"}<em>${x.M ? `a la pared ${m(x.M.su / 2, 2)} y ${m(x.M.sv / 2, 2)}` : ""}</em></span><span class="am-n il-res">${x.M ? m(x.EmR) : "—"}</span><span class="lc-nota">${nota}<button type="button" class="vw-btn" data-lc-adj="${a.id}" title="Elegir la forma, la separación y los tipos de luminaria de este ambiente, con vista previa">Ajustar…</button></span></div>`;
   };
   $("lcLista").innerHTML = L.length
     ? `<div class="lc-fila il-cab"><span></span><span>Ambiente</span><span class="am-n">Pedida (lx)</span><span class="am-n">Área (m²)</span><span>Luminaria</span><span class="am-n" title="Luminarias necesarias: N = Em·A / (Φ·FU·FM)">N</span><span class="am-n" title="Luminarias a lo largo × a lo ancho del ambiente">Matriz</span><span class="am-n" title="Separación entre luminarias a lo largo × a lo ancho del ambiente; a la pared, la mitad">Separación (m)</span><span class="am-n" title="Iluminancia media con la matriz">Em (lx)</span><span></span></div>` +

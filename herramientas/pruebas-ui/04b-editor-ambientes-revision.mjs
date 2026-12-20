@@ -499,6 +499,154 @@ export default ({
     );
   });
 
+  prueba("Ajustar distribución: matriz, distancia a la pared, central + perimetral, aplicar y deshacer", async ok => {
+    await ejemplo("uni");
+    await abrirPlano();
+    await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
+    // Una oficina de 6 × 4 m con una luminaria que ya tiene su circuito
+    const R = await J(`(() => {
+      const X = ${OX}, Y = ${OY}, u = 1 / EPL.f, D = dsD();
+      D.lums = [{ id: "L1", n: "Panel LED", w: 40, lm: 4000 }, { id: "L2", n: "Dicroico", w: 7, lm: 500 }];
+      const ar = dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 6 * u, Y, X + 6 * u, Y + 4 * u, X, Y + 4 * u], ar: { tp: "tech", n: "Oficina ajuste", amb: "ofi2" } });
+      const lu = dsAgregar({ t: "sim", k: "luz", x: X + 3 * u, y: Y + 2 * u, r: 0, capa: "E-ALUMBRADO", lt: "L1", cir: "C-1", tab: "T9", enc: "a" });
+      edCambio();
+      return { id: ar.id, lu: lu.id, I: JSON.stringify(ar.id), LU: JSON.stringify(lu.id), u, X, Y };
+    })()`);
+    const res = () => ev("$('adRes').textContent"),
+      vista = () =>
+        J(
+          "AD.vista.L.map(p => [Math.round((p.x - " +
+            R.X +
+            ") / " +
+            R.u +
+            " * 100) / 100, Math.round((p.y - " +
+            R.Y +
+            ") / " +
+            R.u +
+            " * 100) / 100, p.lt, p.k])"
+        ),
+      nLum = `ilCalc().areas.find(a => a.id === ${R.I})`;
+    // Clic derecho: en el ambiente o en sus luminarias
+    ok(
+      (await J(`adAmbDe([dsD().els.find(e => e.id === ${R.I})])`)) === R.id &&
+        (await J(`adAmbDe([dsD().els.find(e => e.id === ${R.LU})])`)) === R.id,
+      "el clic derecho la ofrece en el ambiente y en sus luminarias"
+    );
+    await ev(`adAbrir(${R.I}); 1`);
+    ok(
+      !(await J("$('adDlg').hidden")) &&
+        (await J("AD.o.f")) === "mat" &&
+        (await J("[AD.o.nx, AD.o.ny].join('x')")) === "3x2",
+      "se abre con la distribución automática: matriz 3 × 2"
+    );
+    ok(
+      (await J("getComputedStyle($('adDlg')).pointerEvents")) === "none" &&
+        (await J("getComputedStyle($('adDlg')).backgroundColor")) === "rgba(0, 0, 0, 0)",
+      "sin fondo oscuro: el plano se ve y se puede acercar detrás"
+    );
+    let v = await vista();
+    ok(
+      v.length === 6 &&
+        v.map(p => p[0] + "," + p[1]).join(" ") === "1,1 3,1 5,1 1,3 3,3 5,3" &&
+        /cumple/.test(await res()),
+      `vista previa en el plano: 6 luminarias centradas, y cumple (${await res()})`
+    );
+    ok((await J("AD.vista.quitar")).includes(R.lu), "marca la luminaria que se reemplaza");
+    // Menos columnas: el resultado se actualiza al instante
+    await poner("#adC [data-ad-v=nx]", "2");
+    v = await vista();
+    ok(v.length === 4 && /bajo lo pedido/.test(await res()), `2 × 2: 4 luminarias, bajo lo pedido (${await res()})`);
+    // Distancia a la pared escrita: la separación sale de ella
+    await poner("#adC [data-ad-v=nx]", "3");
+    await poner("#adC [data-ad-v=pu]", "0.5");
+    v = await vista();
+    ok(
+      v
+        .filter(p => p[1] === 1)
+        .map(p => p[0])
+        .join(",") === "0.5,3,5.5" && /2[.,]50 m a lo largo/.test(await res()),
+      `a 0.5 m de la pared: columnas en 0.5, 3 y 5.5 m, cada 2.5 m (${await res()})`
+    );
+    await poner("#adC [data-ad-v=pu]", "5");
+    ok(/mayor que la mitad/.test(await res()), "avisa si la distancia a la pared pasa la mitad del ambiente");
+    await poner("#adC [data-ad-v=pu]", "");
+    // Central + perimetral: una al centro y cuatro dicroicos en las esquinas, a 0.6 m de las paredes
+    await clic('#adC [data-ad-f="cp"]');
+    v = await vista();
+    ok(
+      v.length === 5 &&
+        v
+          .filter(p => p[2] === "L1")
+          .map(p => p[0] + "," + p[1])
+          .join() === "3,2" &&
+        v
+          .filter(p => p[2] === "L2")
+          .map(p => p[0] + "," + p[1])
+          .join(" ") === "0.6,0.6 5.4,0.6 5.4,3.4 0.6,3.4" &&
+        v.filter(p => p[2] === "L2").every(p => p[3] === "luzEmp"),
+      `central + 4 dicroicos empotrados en las esquinas (${JSON.stringify(v)})`
+    );
+    await poner("#adC [data-ad-v=n2]", "8");
+    v = await vista();
+    ok(
+      v.filter(p => p[2] === "L2").length === 8 && /1 × L1.*8 × L2/.test(await res()),
+      `8 perimetrales: esquinas y pares en los lados (${await res()})`
+    );
+    // Aplicar: reemplaza, conserva circuito y letra, guarda la distribución
+    await clic('#adDlg [data-ad="aplicar"]');
+    const a = await J(nLum),
+      nuevas = await J(
+        `dsD().els.filter(e => ${JSON.stringify(a.ids)}.includes(e.id)).map(e => [e.lt, e.cir, e.tab, e.enc].join("|"))`
+      );
+    ok(
+      (await J("$('adDlg').hidden")) && a.n === 9 && !a.ids.includes(R.lu),
+      `al aplicar: 9 luminarias y la anterior se quitó (${a.n})`
+    );
+    ok(
+      nuevas.every(x => /^L[12]\|C-1\|T9\|a$/.test(x)),
+      "las nuevas conservan el circuito, el tablero y la letra de encendido"
+    );
+    ok(
+      (await J(`dsD().els.find(e => e.id === ${R.I}).ar.dist.f`)) === "cp" &&
+        (await J(`dsD().els.find(e => e.id === ${R.I}).ar.dist.n2`)) === 8,
+      "la distribución queda guardada en el ambiente"
+    );
+    await ev(`adAbrir(${R.I}); 1`);
+    ok((await J("AD.o.f")) === "cp" && (await J("AD.o.n2")) === 8, "al volver a abrir, la misma distribución");
+    await clic('#adDlg [data-ad="cerrar"]');
+    // Validación al abrir el proyecto: solo datos válidos
+    ok(
+      (await J("JSON.stringify(valDist({ f: 'cp', nx: 99, pu: -1, d2: 0.6, k: 'luz', lt2: 'x' }))")) ===
+        '{"f":"cp","k":"luz","d2":0.6}',
+      "al abrir un proyecto se quitan los valores no válidos de la distribución"
+    );
+    // Ctrl+Z deshace todo de una vez
+    await ev("edHist(-1); 1");
+    ok((await J(nLum)).n === 1 && (await J(nLum)).ids.includes(R.lu), "deshacer vuelve a la luminaria que tenía");
+    // Desde el cálculo de iluminación y desde «Colocar luminarias»: al cerrar, se vuelve a esa ventana
+    await ev("ilAbrir(); 1");
+    await clic(`#amPaneCal [data-il-adj="${R.id}"]`);
+    ok(
+      !(await J("$('adDlg').hidden")) && (await J("$('ambDlg').hidden")),
+      "«Ajustar» del cálculo de iluminación la abre"
+    );
+    await clic('#adDlg [data-ad="cerrar"]');
+    ok(!(await J("$('ambDlg').hidden")) && (await J("AM_TAB")) === "cal", "al cerrarla se vuelve al cálculo");
+    await ev("ambCerrar(); lcAbrir(); $('lcModo').value = 'todos'; LC.render(); 1");
+    await clic(`#lcDlg [data-lc-adj="${R.id}"]`);
+    ok(!(await J("$('adDlg').hidden")) && (await J("$('lcDlg').hidden")), "«Ajustar…» de Colocar luminarias la abre");
+    await ev("$('adDlg').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1");
+    ok(
+      (await J("$('adDlg').hidden")) && !(await J("$('lcDlg').hidden")),
+      "con Esc se cierra y vuelve a Colocar luminarias"
+    );
+    await ev("$('lcModo').value = 'sin'; LC.cerrar(false); 1");
+    await clic('[data-ed="cancelar"]');
+    await ev(
+      "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
+    );
+  });
+
   prueba("Colocar tomacorrientes: reglas del CNE 150-702, puertas, vista previa y deshacer", async ok => {
     await ejemplo("uni");
     await abrirPlano();

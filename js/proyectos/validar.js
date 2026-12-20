@@ -197,6 +197,28 @@ function planoValido(v) {
       : {})
   };
 }
+/* Distribución de las luminarias de un ambiente (ventana Ajustar distribución): forma, columnas y filas, cantidad en
+   fila, distancias a la pared (m), luminaria central, tipo y símbolo de las perimetrales, cuántas y a qué distancia.
+   Solo los datos válidos; el símbolo se comprueba al abrir la ventana */
+function valDist(d) {
+  const ent = (x, a, b) => Number.isInteger(x) && x >= a && x <= b,
+    num = x => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 50,
+    sim = x => typeof x === "string" && /^[A-Za-z]{1,12}$/.test(x);
+  return {
+    f: d.f,
+    ...(ent(d.nx, 1, 40) ? { nx: d.nx } : {}),
+    ...(ent(d.ny, 1, 40) ? { ny: d.ny } : {}),
+    ...(num(d.pu) ? { pu: d.pu } : {}),
+    ...(num(d.pv) ? { pv: d.pv } : {}),
+    ...(ent(d.n, 1, 40) ? { n: d.n } : {}),
+    ...(typeof d.c === "boolean" ? { c: d.c } : {}),
+    ...(sim(d.k) ? { k: d.k } : {}),
+    ...(typeof d.lt2 === "string" && /^L[0-9]{1,3}$/.test(d.lt2) ? { lt2: d.lt2 } : {}),
+    ...(sim(d.k2) ? { k2: d.k2 } : {}),
+    ...(ent(d.n2, 2, 40) ? { n2: d.n2 } : {}),
+    ...(num(d.d2) ? { d2: d.d2 } : {})
+  };
+}
 /* Diseño eléctrico dibujado sobre el plano (js/editor/diseno-*.js): capas, capa actual, elementos y escala de impresión,
    solo con datos válidos. Los elementos sin datos completos se descartan; los de una capa que no existe la crean. */
 function disValido(v) {
@@ -361,7 +383,11 @@ function disValido(v) {
                   // Edificio: tipo de departamento del área
                   ...(Number.isInteger(e.ar.dep) && e.ar.dep >= 0 && e.ar.dep < 100 ? { dep: e.ar.dep } : {}),
                   // Tipo de luminaria elegido para el cálculo de iluminación del ambiente
-                  ...(typeof e.ar.lt === "string" && /^L[0-9]{1,3}$/.test(e.ar.lt) ? { lt: e.ar.lt } : {})
+                  ...(typeof e.ar.lt === "string" && /^L[0-9]{1,3}$/.test(e.ar.lt) ? { lt: e.ar.lt } : {}),
+                  // Distribución de sus luminarias (js/editor/ambientes/distribucion-ventana.js)
+                  ...(e.ar.dist && typeof e.ar.dist === "object" && ["mat", "fila", "cen", "cp"].includes(e.ar.dist.f)
+                    ? { dist: valDist(e.ar.dist) }
+                    : {})
                 }
               }
             : {}),

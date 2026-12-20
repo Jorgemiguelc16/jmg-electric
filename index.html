@@ -7839,6 +7839,37 @@
         >
       </div>
     </div>
+    <!-- Ajustar distribución de luminarias de un ambiente: forma, separaciones y tipos, con vista previa en el plano y
+     el resultado del cálculo de iluminación al instante (js/editor/ambientes/distribucion-ventana.js) -->
+    <div class="welcome vw-ov ad-ov" id="adDlg" hidden>
+      <div class="vw ad-box" role="dialog" aria-modal="false" aria-labelledby="adT">
+        <div class="vw-bar"
+          ><svg class="vw-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M2 2.5h12v11H2z" />
+            <circle cx="8" cy="8" r="1.6" />
+            <circle cx="4.5" cy="5" r="0.9" />
+            <circle cx="11.5" cy="5" r="0.9" />
+            <circle cx="4.5" cy="11" r="0.9" />
+            <circle cx="11.5" cy="11" r="0.9" /></svg
+          ><span id="adT">Ajustar distribución</span
+          ><button type="button" data-ad="max" title="Maximizar o restaurar" aria-label="Maximizar o restaurar"
+            ><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1">
+              <rect x="1.5" y="1.5" width="9" height="9" /></svg></button
+          ><button type="button" class="vw-x" data-ad="cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button></div
+        >
+        <div class="ad-cuerpo" id="adC"></div>
+        <div class="vw-pie"
+          ><button
+            class="vw-btn"
+            type="button"
+            data-ad="auto"
+            title="Vuelve a la distribución automática del cálculo (la de «Colocar luminarias»)"
+            >Automática</button
+          ><span class="vw-nota"></span><button class="vw-btn" type="button" data-ad="cerrar">Cancelar</button
+          ><button class="vw-btn def" type="button" data-ad="aplicar">Aplicar</button></div
+        >
+      </div>
+    </div>
     <!-- Colocar tomacorrientes: en cada ambiente de vivienda, los que pide el CNE-Utilización (Regla 150-702), pegados
      al muro, con vista previa en el plano (js/editor/ambientes/tomacorrientes-auto.js) -->
     <div class="welcome vw-ov" id="ctDlg" hidden>
@@ -8352,6 +8383,7 @@
     ><script src="js/editor/ambientes/iluminacion-calculo.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/colocar-ventana.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/luminarias-auto.js?v=3.4.0-b3"></script
+    ><script src="js/editor/ambientes/distribucion-ventana.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/tomacorrientes-auto.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/interruptores-auto.js?v=3.4.0-b3"></script
     ><script src="js/editor/ambientes/circuitos-auto.js?v=3.4.0-b3"></script

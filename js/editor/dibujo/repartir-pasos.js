@@ -187,6 +187,8 @@ function dpSobre(g, q, d) {
   dpSobreRep(g, q, d);
   // Vista previa de Colocar luminarias (js/editor/ambientes/luminarias-auto.js)
   if (typeof lcSobre === "function") lcSobre(g, d);
+  // y de Ajustar distribución (js/editor/ambientes/distribucion-ventana.js)
+  if (typeof adSobre === "function") adSobre(g, d);
   // y de Colocar tomacorrientes (js/editor/ambientes/tomacorrientes-auto.js)
   if (typeof ctSobre === "function") ctSobre(g, d);
   if (typeof itSobre === "function") itSobre(g, d);
