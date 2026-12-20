@@ -74,7 +74,7 @@ const PL_NOMH = {
   planta: "Encuadrar planta",
   pbase: "Alinear pisos",
   abert: "Puertas y ventanas",
-  muro3: "Muro del 3D"
+  muro3: "Muros y columnas del 3D"
 };
 
 /* ---------- Archivo: base de datos del navegador y huella ---------- */

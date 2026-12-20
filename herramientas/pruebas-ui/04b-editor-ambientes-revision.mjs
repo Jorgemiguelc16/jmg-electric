@@ -2674,7 +2674,7 @@ export default ({
         "la ventana tiene la sección de muros"
       );
       await clic('#abDlg [data-ab="m3mas"]');
-      ok(await J("PLH.h === 'muro3' && $('abDlg').hidden"), "Agregar muro: la herramienta");
+      ok(await J("PLH.h === 'muro3' && $('abDlg').hidden"), "Dibujar muro: la herramienta");
       const { X, Y, u } = await J("window.__m3");
       await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 11 * ${u}, ${Y} + 7 * ${u}); 1`);
       await clicPlano(X + 6 * u, Y + 3.07 * u, 0);
@@ -2688,7 +2688,7 @@ export default ({
         `el muro agregado con dos clics está en el 3D (${JSON.stringify(w)})`
       );
       await ev(
-        `(() => { M3.t = "-"; m3Punto([${X} + 4 * ${u}, ${Y} + 0.07 * ${u}], [${X} + 5 * ${u}, ${Y} + 0.07 * ${u}]); return 1; })()`
+        `(() => { M3.t = "-"; PLH.pts = [[${X} + 4 * ${u}, ${Y} + 0.07 * ${u}], [${X} + 5 * ${u}, ${Y} + 0.07 * ${u}]]; m3Punto(2); M3.t = "+"; M3.ver = true; return 1; })()`
       );
       const q = await J(
         `(() => { const { X, Y, u, b } = window.__m3, R = m3Muros(b), at = (x, y) => R.wall[Math.floor(R.H - (Y + y * u - R.Y0) / R.cel) * R.W + Math.floor((X + x * u - R.X0) / R.cel)]; return { quitado: at(4.5, 0.07), sigue: at(6, 0.07) }; })()`
@@ -2714,12 +2714,156 @@ export default ({
       await clic('#abLista [data-m3f="borrar"]');
       ok(await J("EPL.m3.length === 1 && EPL.m3[0].t === '-'"), "Borrar la corrección elegida");
       await clic('#abDlg [data-ab="cerrar"]');
+      await ev("M3.ver = false; P3.muros = 'dib'; 1");
       // La puerta del plano abre hacia el lado de su arco
       ok(
         await J("abLado([0, 0], [1, 0], [0.5, 0.8]) === 1 && abLado([0, 0], [1, 0], [0.5, -0.8]) === -1"),
         "el lado de apertura sale del arco de la puerta"
       );
       await ev("PL_MOD.trazos.splice(-3); EPL.m3 = []; delete window.__m3; 1");
+    }
+  );
+
+  prueba(
+    "Muros y columnas dibujados: columna del plano con un clic o por esquinas, muros encadenados ajustados al plano, mampara de vidrio, muro bajo y 3D",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true, muros: 'dib' }); Object.assign(M3, { k: 'muro', e: 0.15, aj: true, ver: false }); 1"
+      );
+      // Casa de 10 × 6 m con muro de 15 cm y una columna de 0.30 × 0.30 m afuera (líneas en MUROS)
+      const { X, Y, u } = await J(`(() => {
+        const X = ${OX} + 200 / EPL.f, Y = ${OY}, u = 1 / EPL.f, e = 0.15 * u;
+        const rect = (x0, y0, x1, y1) => ({ k: "l", ent: "LWPOLYLINE", capa: "MUROS", c: true, p: [x0, y0, x1, y0, x1, y1, x0, y1] });
+        PL_MOD.trazos.push(rect(X, Y, X + 10 * u, Y + 6 * u), rect(X + e, Y + e, X + 10 * u - e, Y + 6 * u - e), rect(X + 12 * u, Y, X + 12.3 * u, Y + 0.3 * u));
+        EPL.plantas = [];
+        EPL.m3 = [];
+        dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X + e, Y + e, X + 10 * u - e, Y + e, X + 10 * u - e, Y + 6 * u - e, X + e, Y + 6 * u - e], ar: { tp: "tech", n: "Sala m3d", amb: "sala" } });
+        edCambio();
+        window.__m3d = { X, Y, u };
+        return window.__m3d;
+      })()`);
+      await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 16 * ${u}, ${Y} + 7 * ${u}); 1`);
+      await clic('#editor [data-pl="abert"]');
+      ok(
+        await J(
+          "/Muros y columnas del 3D/.test($('abLista').textContent) && $('abLista').querySelector('[data-ab=murosDe]').value === 'dib'"
+        ),
+        "la ventana empieza por los muros y columnas, dibujados"
+      );
+      // Columna: un clic dentro de la del plano la toma entera
+      await clic('#abDlg [data-ab="m3col"]');
+      ok(await J("PLH.h === 'muro3' && M3.t === 'c'"), "Columna: la herramienta");
+      await clicPlano(X + 12.15 * u, Y + 0.15 * u, 0);
+      const c1 = await J(
+        "(() => { const o = EPL.m3[0], f = EPL.f; return o && { t: o.t, w: +((o.x1 - o.x0) * f).toFixed(3), h: +((o.y1 - o.y0) * f).toFixed(3) }; })()"
+      );
+      ok(
+        c1 && c1.t === "c" && c1.w === 0.3 && c1.h === 0.3,
+        `columna tomada del plano: 0.30 × 0.30 m (${JSON.stringify(c1)})`
+      );
+      // Donde no hay columna dibujada: dos esquinas
+      await clicPlano(X + 14 * u, Y + 2 * u, 0);
+      await clicPlano(X + 14.4 * u, Y + 2.25 * u, 0);
+      const c2 = await J(
+        "(() => { const o = EPL.m3[1], f = EPL.f; return o && { t: o.t, w: +((o.x1 - o.x0) * f).toFixed(3), h: +((o.y1 - o.y0) * f).toFixed(3) }; })()"
+      );
+      ok(
+        c2 && c2.t === "c" && c2.w === 0.4 && c2.h === 0.25,
+        `columna por dos esquinas: 0.40 × 0.25 m (${JSON.stringify(c2)})`
+      );
+      await ev("plHerr(null); 1");
+      // Muro ajustado: clics cerca de una cara; el eje y el espesor salen de las dos líneas del plano
+      await ev("abAbrir(); 1");
+      await clic('#abDlg [data-ab="m3mas"]');
+      await clicPlano(X + 2 * u, Y + 0.03 * u, 0);
+      await clicPlano(X + 8 * u, Y + 0.03 * u, 0);
+      await ev("plHerr(null); 1");
+      const m1 = await J(
+        `(() => { const o = EPL.m3[2], f = EPL.f; return o && { t: o.t, k: o.k, e: o.e, y0: +((o.y0 - ${Y}) * f).toFixed(3), y1: +((o.y1 - ${Y}) * f).toFixed(3) }; })()`
+      );
+      ok(
+        m1 && m1.t === "+" && m1.k === "muro" && m1.e === 0.15 && m1.y0 === 0.075 && m1.y1 === 0.075,
+        `muro ajustado al plano: eje al medio y 0.15 m de espesor (${JSON.stringify(m1)})`
+      );
+      // Mampara de vidrio: dos tramos seguidos, desde la cara del muro
+      await ev("abAbrir(); 1");
+      await ev(
+        "(() => { const s = document.querySelector('#abLista [data-ab=m3k]'); s.value = 'vidrio'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(await J("M3.k === 'vidrio' && M3.e === 0.05"), "tipo mampara de vidrio: su espesor");
+      await clic('#abDlg [data-ab="m3mas"]');
+      await clicPlano(X + 5 * u, Y + 0.15 * u, 0);
+      await clicPlano(X + 5 * u, Y + 3 * u, 0);
+      await clicPlano(X + 7 * u, Y + 3 * u, 0);
+      await ev("plHerr(null); 1");
+      const v = await J("EPL.m3.filter(o => o.k === 'vidrio').map(o => o.e)");
+      ok(v.length === 2 && v.every(e => e === 0.05), `dos tramos de vidrio seguidos (${JSON.stringify(v)})`);
+      // Rejilla: la unión con el muro cerrada; el vidrio y el muro, cada uno lo suyo
+      const R = await J(`(() => {
+        const { X, Y, u } = window.__m3d, R = m3Dibujados({ x0: X - u, y0: Y - u, x1: X + 11 * u, y1: Y + 7 * u }),
+          k = (x, y) => Math.floor(R.H - (Y + y * u - R.Y0) / R.cel) * R.W + Math.floor((X + x * u - R.X0) / R.cel);
+        return { muro: R.wall[k(3, 0.075)], vid: R.vid[k(5, 1.5)], union: R.wall[k(5, 0.17)], fuera: R.wall[k(3, 2)] };
+      })()`);
+      ok(
+        R.muro === 1 && R.vid === 1 && R.union === 1 && R.fuera === 0,
+        `rejilla de lo dibujado (${JSON.stringify(R)})`
+      );
+      // En el 3D: muros dibujados, el vidrio transparente
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(400);
+      const g = await J(`(() => {
+        const { X, Y, u } = window.__m3d, f = EPL.f, x = (X - T3.G.plz[-1].bx) * f, y = (Y - T3.G.plz[-1].by) * f;
+        const en = (px, py) => P3_G.muros.find(m => { const xs = m.P.map(p => p[0]), ys = m.P.map(p => p[1]); return px >= Math.min(...xs) && px <= Math.max(...xs) && py >= Math.min(...ys) && py <= Math.max(...ys); });
+        const a = en(x + 3, y + 0.075), b = en(x + 5, y + 1.5);
+        return { de: P3_G.murosPlano, muro: !!a && !a.v, z: a && +(a.z0 - a.z1).toFixed(2), vidrio: !!b && b.v === 1, nota: /dibujados/.test(P3_G.notas) };
+      })()`);
+      ok(
+        g.de === "dib" && g.muro && g.z > 2 && g.vidrio && g.nota,
+        `3D: muros dibujados y mampara de vidrio (${JSON.stringify(g)})`
+      );
+      await ev("p3Modo(false); 1");
+      // Ficha del muro: muro bajo (1 m)
+      await ev("M3.ver = true; plSobreDibujar(); 1");
+      await clicPlano(X + 3 * u, Y + 0.075 * u, 0);
+      await esperar(100);
+      ok(
+        await J("!$('abDlg').hidden && AB.sel === EPL.m3[2].id && !!$('abLista').querySelector('[data-m3f=k]')"),
+        "clic en el muro: su ficha"
+      );
+      await ev(
+        "(() => { const s = document.querySelector('#abLista [data-m3f=k]'); s.value = 'bajo'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(await J("EPL.m3[2].k === 'bajo' && m3Alto(EPL.m3[2]) === 1"), "muro bajo: 1 m de alto");
+      await ev(
+        "(() => { const i = document.querySelector('#abLista [data-m3f=h]'); i.value = '1.2'; i.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(await J("EPL.m3[2].h === 1.2"), "el alto se cambia desde la ficha");
+      await ev("abCerrar(); p3Modo(true); 1");
+      await esperar(400);
+      const b3 = await J(`(() => {
+        const { X, Y, u } = window.__m3d, f = EPL.f, x = (X - T3.G.plz[-1].bx) * f, y = (Y - T3.G.plz[-1].by) * f;
+        const a = P3_G.muros.find(m => { const xs = m.P.map(p => p[0]), ys = m.P.map(p => p[1]); return x + 3 >= Math.min(...xs) && x + 3 <= Math.max(...xs) && y + 0.075 >= Math.min(...ys) && y + 0.075 <= Math.max(...ys); });
+        return a && +(a.z0 - a.z1).toFixed(2);
+      })()`);
+      ok(b3 === 1.2, `3D: el muro bajo a 1.20 m (${b3})`);
+      ok(
+        await J(
+          "(() => { const v = planoValido(JSON.parse(JSON.stringify(EPL))).m3; return v.length === 5 && v[0].t === 'c' && v[0].e === undefined && v[2].k === 'bajo' && v[2].h === 1.2 && v[3].k === 'vidrio'; })()"
+        ),
+        "muros y columnas se guardan con el plano (validados)"
+      );
+      // Sin muros dibujados: los contornos de las áreas, con el aviso
+      await ev("window.__m3s = EPL.m3; EPL.m3 = []; p3Render(true); 1");
+      await esperar(300);
+      ok(
+        await J("!P3_G.murosPlano && /dibuje las columnas y los muros/.test(P3_G.notas)"),
+        "sin muros dibujados: los de las áreas, con el aviso"
+      );
+      await ev(
+        "p3Modo(false); abCerrar(); M3.ver = false; Object.assign(M3, { k: 'muro', e: 0.15 }); PL_MOD.trazos.splice(-3); EPL.m3 = []; delete window.__m3d; delete window.__m3s; 1"
+      );
     }
   );
 };

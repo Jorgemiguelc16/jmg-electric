@@ -347,14 +347,16 @@ function plSobreDibujar() {
   // Medición o encuadre en curso, con el punto actual del cursor
   const pts = PLH.pts.slice(),
     q = plPuntoActual();
-  if ((PLH.h === "planta" || PLH.h === "zventana" || PLH.h === "lamzona") && pts.length === 1 && q) {
+  // La columna del 3D por dos esquinas (js/editor/ambientes/muros-dibujo.js), como un encuadre
+  const caja = PLH.h === "planta" || PLH.h === "zventana" || PLH.h === "lamzona" || (PLH.h === "muro3" && M3.t === "c");
+  if (caja && pts.length === 1 && q) {
     const [a, b] = plAPant(pts[0][0], pts[0][1]),
       [c, e] = plAPant(q[0], q[1]);
     g.fillStyle = PL_OSCURO ? "rgba(143,193,240,.12)" : "rgba(20,48,79,.08)";
     g.fillRect(a, b, c - a, e - b);
     g.strokeStyle = azul;
     g.strokeRect(a, b, c - a, e - b);
-  } else if (pts.length && !["planta", "zventana", "lamzona", "rep", "rmur"].includes(PLH.h)) {
+  } else if (pts.length && !caja && !["rep", "rmur"].includes(PLH.h)) {
     const todo = PLH.med ? pts : q ? [...pts, q] : pts;
     g.strokeStyle = acento;
     g.lineWidth = 2 * d;

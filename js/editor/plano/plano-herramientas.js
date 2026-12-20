@@ -183,7 +183,7 @@ function plPunto(p) {
       toast("Planta encuadrada: haga clic en su nombre, en el panel Plantas, para verla");
     });
   } else if (h === "abert" && n === 2) return abPunto(...PLH.pts);
-  else if (h === "muro3" && n === 2) return m3Punto(...PLH.pts);
+  else if (h === "muro3") return m3Punto(n);
   else plOrden();
   plSobreDibujar();
 }

@@ -310,11 +310,11 @@ function abRender() {
       .join("");
   $("abLista").innerHTML =
     m3Ficha() +
+    m3Html() +
     (o
       ? `<p class="pl-nota"><b>Elegida:</b> ${esc(abMed(o.t).n)} de ${fmt(abAncho(o), 2)} m</p>${abFichaHtml(o, "abf")}`
       : "") +
-    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>` +
-    m3Html();
+    `<h4 class="ab-h">Puertas y ventanas</h4><p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`;
 }
 // Cambio de una abertura desde su ficha (ventana o vista 3D): tipo, ancho (desde el centro), alto, alféizar
 function abCambiar(id, campo, valor) {
@@ -358,8 +358,8 @@ $("abDlg").addEventListener("click", e => {
   if (b.dataset.m3f) return m3Cambiar(AB.sel, b.dataset.m3f);
   const a = b.dataset.ab;
   // Muros del 3D (js/editor/ambientes/muros-3d.js)
-  if (a === "m3mas" || a === "m3menos") return m3Dibujar(a === "m3mas" ? "+" : "-");
-  if (a === "m3todas" && confirm(`¿Deshacer las ${m3Lista().length} correcciones de muros? (se puede deshacer)`)) {
+  if (a === "m3mas" || a === "m3menos" || a === "m3col") return m3Dibujar({ m3mas: "+", m3menos: "-", m3col: "c" }[a]);
+  if (a === "m3todas" && confirm(`¿Borrar los ${m3Lista().length} muros y columnas del 3D? (se puede deshacer)`)) {
     EPL.m3 = [];
     AB.sel = null;
     edCambio();
@@ -390,13 +390,10 @@ $("abDlg").addEventListener("change", e => {
   if (t.dataset.m3f) return m3Cambiar(AB.sel, t.dataset.m3f, t.value);
   if (t.dataset.ab === "murosDe") {
     P3.muros = t.value;
+    abRender();
     return typeof p3Cambio === "function" && p3Cambio();
   }
-  if (t.dataset.ab === "m3e") {
-    const v = parseFloat(t.value.replace(",", "."));
-    if (v >= 0.05 && v <= 2) M3.e = Math.round(v * 1000) / 1000;
-    return;
-  }
+  if (/^m3/.test(t.dataset.ab || "")) return m3Opcion(t.dataset.ab, t);
   if (t.dataset.abc) {
     const [k, c] = t.dataset.abc.split("|"),
       v = c === "h" && !t.value.trim() ? 0 : parseFloat(t.value.replace(",", "."));

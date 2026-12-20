@@ -1,13 +1,16 @@
-/* MUROS DEL PLANO EN LA VISTA 3D
-   Los muros del 3D salen del plano de arquitectura, no de las áreas (que son para el piso y la iluminación y se
+/* MUROS DEL 3D: DIBUJADOS A MANO O SACADOS DEL PLANO
+   Lo normal (P3.muros "dib"): el proyectista dibuja las columnas y los muros (js/editor/ambientes/muros-dibujo.js),
+   con su espesor, su alto y su tipo (muro, muro bajo, mampara de vidrio); sin muros dibujados, el 3D usa los
+   contornos de las áreas. Con «Automáticos del plano» (P3.muros "plano"), los muros del 3D salen del plano de
+   arquitectura, no de las áreas (que son para el piso y la iluminación y se
    cierran aunque en la obra no haya muro). Las líneas de las capas de muros (las mismas que cierran los ambientes,
    dpCapasMuro) se dibujan en una rejilla fina (2 cm): los espacios cerrados y angostos entre dos líneas (el muro,
    las columnas) son sólidos; los ambientes y el exterior, anchos, quedan vacíos. Así el muro tiene su espesor, sus
    esquinas y sus uniones como en el dibujo, y donde no hay muro (pasillo abierto a la sala) no hay pared.
    - Puertas y ventanas marcadas (js/editor/ambientes/aberturas.js) abren su vano a su altura: dintel arriba y
      antepecho abajo; las puertas del plano sin marcar dejan su dintel a 2.10 m.
-   - Correcciones a mano (EPL.m3): muros agregados y tramos quitados, con dos clics (herramienta «Muro»).
-   Sin muros en el plano (o con «Muros: de las áreas»), el 3D usa los contornos de las áreas (planta-3d.js). */
+   - Lo dibujado a mano (EPL.m3) se suma a los automáticos; un tramo quitado («−») los borra.
+   Las dos formas dan la misma rejilla ({ X0, Y0, cel, W, H, wall, alto, vid }) que m3AlModelo lleva al modelo. */
 const M3_CEL = 0.02,
   // Mitad del espesor máximo de un muro (m): un espacio cerrado más ancho es un ambiente
   M3_MEDIO = 0.3,
@@ -145,7 +148,7 @@ function m3Rejilla(b) {
   let nm = 0;
   for (let i = 0; i < N; i++) nm += w2[i];
   if (nm < 50) return null;
-  return { X0, Y0, cel, W, H, wall: w2 };
+  return { X0, Y0, cel, W, H, wall: w2, alto: new Float32Array(N), vid: new Uint8Array(N) };
 }
 // Si (x, y) está dentro del polígono P
 function dentroP(P, x, y) {
@@ -184,19 +187,8 @@ function m3Muros(b) {
   const k = JSON.stringify([PL_SHA, b, [...(dpCapasMuro() || [])], EPL.capX || [], PL_BORR.size, m3Lista(), EPL.f]);
   if (M3_CACHE.k === k && M3_CACHE.m === PL_MOD) return M3_CACHE.r;
   const R = m3Rejilla(b);
-  if (R) {
-    const f = EPL.f || 1;
-    // Correcciones a mano: muros agregados (+) y tramos quitados (−)
-    m3Lista().forEach(o => {
-      const L = Math.hypot(o.x1 - o.x0, o.y1 - o.y0);
-      if (!(L > 0)) return;
-      const d = [(o.x1 - o.x0) / L, (o.y1 - o.y0) / L],
-        n = [-d[1], d[0]],
-        e = (o.e || (o.t === "-" ? 0.6 : 0.15)) / f / 2,
-        ext = o.t === "+" ? e : 0;
-      m3Banda(R, [o.x0, o.y0], d, n, -ext, L + ext, -e, e, c => (R.wall[c] = o.t === "+" ? 1 : 0));
-    });
-  }
+  // Lo dibujado a mano: columnas y muros agregados (+) y tramos quitados (−)
+  if (R) m3Pintar(R, m3Lista());
   M3_CACHE = { k, m: PL_MOD, r: R };
   return R;
 }
@@ -230,9 +222,21 @@ function m3AlModelo(G, R, V, M, z, h, ambQ) {
     { X0, Y0, cel, W, H } = R,
     wall = R.wall.slice(),
     prof = new Int32Array(W * H).fill(-1),
-    huecos = [[]],
-    claves = new Map([["", 0]]);
-  for (let k = 0; k < wall.length; k++) if (wall[k]) prof[k] = 0;
+    // Perfil de cada celda: sus huecos (desde, hasta) y si es vidrio
+    perf = [],
+    claves = new Map(),
+    clave = (hs, v) => {
+      const key = v + "|" + hs.map(q => q.join(":")).join("|");
+      if (!claves.has(key)) {
+        claves.set(key, perf.length);
+        perf.push({ h: hs, v });
+      }
+      return claves.get(key);
+    };
+  // Un muro bajo es un muro con un hueco desde su alto hasta arriba
+  for (let k = 0; k < wall.length; k++)
+    if (wall[k])
+      prof[k] = clave(R.alto && R.alto[k] > 0 && R.alto[k] < h ? [[R.alto[k], 99]] : [], R.vid ? R.vid[k] : 0);
   V.forEach(v => {
     const L = Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]);
     if (!(L * f > 0.15)) return;
@@ -243,14 +247,11 @@ function m3AlModelo(G, R, V, M, z, h, ambQ) {
     if (v.z0 >= h - 0.02) return;
     // El vano: las celdas del muro (o del hueco del plano) con esa altura abierta
     m3Banda(R, v.a, d, n, 0, L, s0 - cel, s1 + cel, c => {
-      const ant = prof[c] < 0 ? [] : huecos[prof[c]],
-        nue = [...ant, [v.z0, z1]].sort((x, y) => x[0] - y[0]),
-        key = nue.map(q => q.join(":")).join("|");
-      if (!claves.has(key)) {
-        claves.set(key, huecos.length);
-        huecos.push(nue);
-      }
-      prof[c] = claves.get(key);
+      const ant = prof[c] < 0 ? { h: [], v: 0 } : perf[prof[c]];
+      prof[c] = clave(
+        [...ant.h, [v.z0, z1]].sort((x, y) => x[0] - y[0]),
+        ant.v
+      );
       wall[c] = 1;
     });
     if (v.id) {
@@ -329,8 +330,9 @@ function m3AlModelo(G, R, V, M, z, h, ambQ) {
         return -1;
       })();
     let zz = 0;
-    [...huecos[p], [h, h]].forEach(([h0, h1]) => {
-      if (h0 > zz + (zz ? 0.02 : 0.01)) G.muros.push({ P, z0: z + Math.min(h0, h), z1: z + zz, c, ai });
+    [...perf[p].h, [h, h]].forEach(([h0, h1]) => {
+      if (h0 > zz + (zz ? 0.02 : 0.01))
+        G.muros.push({ P, z0: z + Math.min(h0, h), z1: z + zz, c, ai, ...(perf[p].v ? { v: 1 } : {}) });
       zz = Math.max(zz, h1);
     });
   });
@@ -372,113 +374,4 @@ function m3Normales(G) {
       l = Math.hypot(dx, dy) || 1;
     m.n = [dx / l, dy / l];
   });
-}
-/* ---------- Correcciones a mano: agregar un muro o quitar un tramo (dos clics, con su espesor) ---------- */
-const M3 = { t: "+", e: 0.15 };
-function m3Dibujar(t) {
-  if (!PL_MOD || !EPL) return toast("Abra el plano de arquitectura para corregir los muros del 3D");
-  M3.t = t;
-  if (typeof P3_ON !== "undefined" && P3_ON) p3Modo(false);
-  abCerrar();
-  plHerr("muro3");
-}
-function m3Orden(n) {
-  const q = M3.t === "+" ? "el muro que falta" : "el tramo de muro que sobra";
-  return n
-    ? `Designe el otro extremo de ${q} · o escriba su largo`
-    : `Designe un extremo de ${q} (${fmt(M3.t === "+" ? M3.e : 0.6, 2)} m de espesor), por su eje`;
-}
-function m3Punto(a, b) {
-  PLH.pts = [];
-  if (Math.hypot(b[0] - a[0], b[1] - a[1]) * (EPL.f || 1) < 0.1) {
-    toast("El tramo debe medir al menos 0.10 m");
-    return plOrden();
-  }
-  if (!Array.isArray(EPL.m3)) EPL.m3 = [];
-  EPL.m3.push({
-    id: "m3" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    t: M3.t,
-    x0: a[0],
-    y0: a[1],
-    x1: b[0],
-    y1: b[1],
-    e: M3.t === "+" ? M3.e : 0.6
-  });
-  edCambio();
-  plOrden();
-  plSobreDibujar();
-  toast(M3.t === "+" ? "Muro agregado al 3D (el plano no cambia)" : "Tramo quitado del 3D (el plano no cambia)");
-}
-// Marca en el plano: el muro agregado relleno suave; el tramo quitado, con trazos rojos
-function m3Dib(g, d) {
-  const L = m3Lista();
-  if (!L.length) return;
-  const f = EPL.f || 1;
-  g.save();
-  L.forEach(o => {
-    const l = Math.hypot(o.x1 - o.x0, o.y1 - o.y0);
-    if (!(l > 0)) return;
-    const n = [-(o.y1 - o.y0) / l, (o.x1 - o.x0) / l],
-      e = (o.e || 0.15) / f / 2,
-      P = [
-        [o.x0 + n[0] * e, o.y0 + n[1] * e],
-        [o.x1 + n[0] * e, o.y1 + n[1] * e],
-        [o.x1 - n[0] * e, o.y1 - n[1] * e],
-        [o.x0 - n[0] * e, o.y0 - n[1] * e]
-      ].map(p => plAPant(p[0], p[1])),
-      sel = AB.sel === o.id;
-    g.beginPath();
-    P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.closePath();
-    if (o.t === "+") {
-      g.fillStyle = PL_OSCURO ? "rgba(110,205,200,.28)" : "rgba(24,128,124,.22)";
-      g.fill();
-    }
-    g.strokeStyle = o.t === "+" ? (PL_OSCURO ? "#6ecdc8" : "#18807c") : "#c62828";
-    g.lineWidth = (sel ? 2.4 : 1.4) * d;
-    g.setLineDash(o.t === "+" ? [] : [6 * d, 4 * d]);
-    g.stroke();
-  });
-  g.restore();
-}
-// Corrección bajo el punto p (dibujo): dentro de su banda o a menos de r de su eje
-function m3Hit(p, r) {
-  const f = EPL.f || 1;
-  return (
-    m3Lista().find(o => {
-      const dx = o.x1 - o.x0,
-        dy = o.y1 - o.y0,
-        l2 = dx * dx + dy * dy || 1,
-        t = Math.max(0, Math.min(1, ((p[0] - o.x0) * dx + (p[1] - o.y0) * dy) / l2));
-      return Math.hypot(p[0] - o.x0 - dx * t, p[1] - o.y0 - dy * t) < Math.max(r, (o.e || 0.15) / f / 2);
-    }) || null
-  );
-}
-// En la ventana «Puertas y ventanas»: los muros del 3D y sus correcciones
-function m3Ficha() {
-  const o = AB.sel && m3Lista().find(q => q.id === AB.sel);
-  return o
-    ? `<p class="pl-nota"><b>Elegido:</b> ${o.t === "+" ? "muro agregado" : "tramo de muro quitado"} de ${fmt(Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * (EPL.f || 1), 2)} m</p><div class="ab-ficha"><label>Espesor (m) <input type="number" step="0.05" min="0.05" data-m3f="e" value="${fmt(o.e || 0.15, 2).replace(",", ".")}"></label><button type="button" class="btn sm sec" data-m3f="borrar">Borrar</button></div>`
-    : "";
-}
-function m3Html() {
-  const L = m3Lista(),
-    op = (v, n) => `<option value="${v}"${P3.muros === v ? " selected" : ""}>${n}</option>`;
-  return `<h4 class="ab-h">Muros del 3D</h4><p class="pl-nota">Salen de las líneas de muros del plano de arquitectura, con su espesor; las áreas son solo para el piso y la iluminación. Si el plano tiene un muro mal dibujado, agréguelo o quite el tramo que sobra (solo en el 3D: el plano no cambia).</p><div class="ab-acc"><label class="chk">Muros <select data-ab="murosDe">${op("plano", "Del plano de arquitectura")}${op("areas", "De las áreas")}</select></label><label class="chk">Espesor (m) <input type="number" step="0.05" min="0.05" data-ab="m3e" value="${fmt(M3.e, 2).replace(",", ".")}"></label><button type="button" class="btn sm sec" data-ab="m3mas">Agregar muro</button><button type="button" class="btn sm sec" data-ab="m3menos">Quitar un tramo</button><button type="button" class="btn sm sec" data-ab="m3todas"${L.length ? "" : " disabled"}>Deshacer las correcciones${L.length ? ` (${L.length})` : ""}</button></div>`;
-}
-// Cambio de una corrección desde su ficha
-function m3Cambiar(id, campo, valor) {
-  const o = m3Lista().find(q => q.id === id);
-  if (!o) return;
-  if (campo === "borrar") {
-    EPL.m3 = m3Lista().filter(q => q !== o);
-    AB.sel = null;
-  } else {
-    const v = parseFloat(String(valor).replace(",", "."));
-    if (!(v >= 0.05 && v <= 2)) return toast("Escriba un espesor entre 0.05 y 2 m");
-    o.e = Math.round(v * 1000) / 1000;
-  }
-  edCambio();
-  abRender();
-  plSobreDibujar();
 }

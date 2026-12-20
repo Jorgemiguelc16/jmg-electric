@@ -24,8 +24,9 @@ const P3 = {
   luz: "dia",
   // Columna de referencia (los puntos base) a la vista
   col: true,
-  // Muros: del plano de arquitectura (js/editor/ambientes/muros-3d.js) o de los contornos de las áreas
-  muros: "plano"
+  /* Muros: dibujados a mano (js/editor/ambientes/muros-dibujo.js), automáticos del plano de arquitectura
+     (js/editor/ambientes/muros-3d.js) o de los contornos de las áreas; sin muros dibujados, de las áreas */
+  muros: "dib"
 };
 // Tipos de paredes: [clave, nombre, alto (null: hasta el techo), con muro sólido]
 const P3_PAREDES = [
@@ -382,11 +383,16 @@ function p3Modelo() {
               ? { x0: Math.min(...xs) - m, y0: Math.min(...ys) - m, x1: Math.max(...xs) + m, y1: Math.max(...ys) + m }
               : null;
           })(),
+        cj = caja && { x0: caja.x0, y0: caja.y0, x1: caja.x1, y1: caja.y1 },
         RM =
-          solido && P3.muros !== "areas" && caja && typeof PL_MOD !== "undefined" && PL_MOD
-            ? m3Muros({ x0: caja.x0, y0: caja.y0, x1: caja.x1, y1: caja.y1 })
+          solido && cj && typeof PL_MOD !== "undefined" && PL_MOD && EPL
+            ? P3.muros === "plano"
+              ? m3Muros(cj)
+              : P3.muros === "dib"
+                ? m3Dibujados(cj)
+                : null
             : null;
-      if (RM) G.murosPlano = true;
+      if (RM) G.murosPlano = P3.muros;
       (pisoA.length ? pisoA : cuartos).forEach(a => G.losas.push({ P: P(a), z: q.z, e }));
       cuartos.forEach(a => {
         const pts = P(a),
@@ -504,7 +510,7 @@ function p3Modelo() {
   // Noche o mapa de iluminancia: la luz en el piso de cada ambiente
   p3Luz(G);
   p3LuzRotulos(G);
-  G.notas = `${G.sinFlujo ? `${G.sinFlujo} luminaria${G.sinFlujo > 1 ? "s" : ""} sin tipo ni potencia: no se sabe cuánta luz ${G.sinFlujo > 1 ? "dan" : "da"} (Pasos del diseño › Iluminación › Tipos de luminaria). ` : ""}${P3.luz !== "dia" ? "Iluminancia: la media de cada ambiente es la del cálculo de iluminación (método de los lúmenes, EM.010); su reparto en el piso es una estimación punto por punto, con luminarias de reparto lambertiano (criterio de la simulación). " : ""}${G.ref && P3.col ? "La línea naranja es la columna de referencia (el punto base de cada planta). " : ""}${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}${solido ? (G.murosPlano ? "Muros del plano de arquitectura. " : "Muros de los contornos de las áreas (el plano no tiene muros reconocibles o se eligió «de las áreas»). ") : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
+  G.notas = `${G.sinFlujo ? `${G.sinFlujo} luminaria${G.sinFlujo > 1 ? "s" : ""} sin tipo ni potencia: no se sabe cuánta luz ${G.sinFlujo > 1 ? "dan" : "da"} (Pasos del diseño › Iluminación › Tipos de luminaria). ` : ""}${P3.luz !== "dia" ? "Iluminancia: la media de cada ambiente es la del cálculo de iluminación (método de los lúmenes, EM.010); su reparto en el piso es una estimación punto por punto, con luminarias de reparto lambertiano (criterio de la simulación). " : ""}${G.ref && P3.col ? "La línea naranja es la columna de referencia (el punto base de cada planta). " : ""}${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}${solido ? (G.murosPlano === "dib" ? "Muros y columnas dibujados. " : G.murosPlano ? "Muros automáticos del plano de arquitectura. " : `Muros de los contornos de las áreas${P3.muros === "dib" ? " (dibuje las columnas y los muros en «Muros y puertas» para que salgan exactos)" : P3.muros === "plano" ? " (el plano no tiene muros reconocibles)" : ""}. `) : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
   return G;
 }
 // Con «Abiertas hacia la vista», si la pared de normal n (hacia afuera) se quita con la cámara de ahora
@@ -603,8 +609,35 @@ function p3Escena(G) {
   G.firma = G.muros.map(m => (abre(m.n) ? 1 : 0)).join("");
   // De noche, cada pared con la luz media de su ambiente
   const noche = P3.luz === "noche";
-  G.muros.forEach(({ P, z0, z1, n, ai }) => {
-    if (!abre(n)) op.losa(P, z0, z1, noche ? p3LuzPared(G, ai, PARED) : PARED, noche ? T3_MAT.ambiente : T3_MAT.pared);
+  G.muros.forEach(({ P, z0, z1, n, ai, v }) => {
+    if (abre(n)) return;
+    if (!v) return op.losa(P, z0, z1, noche ? p3LuzPared(G, ai, PARED) : PARED, noche ? T3_MAT.ambiente : T3_MAT.pared);
+    // Mampara de vidrio: sus caras transparentes y el borde de arriba
+    vidrio(
+      m => {
+        P.forEach((a, i) => {
+          const b = P[(i + 1) % P.length];
+          m.cara(
+            [
+              [...a, z1],
+              [...b, z1],
+              [...b, z0],
+              [...a, z0]
+            ],
+            VIDRIO,
+            T3_MAT.vidrio
+          );
+        });
+        m.cara(
+          P.map(p => [...p, z0]),
+          VIDRIO,
+          T3_MAT.vidrio
+        );
+      },
+      [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2, (z0 + z1) / 2],
+      0.3
+    );
+    P.forEach((a, i) => arista([...a, z0], [...P[(i + 1) % P.length], z0]));
   });
   // Puertas, ventanas y portones en sus vanos (no en las paredes quitadas hacia la vista)
   abPintar(op, vidrio, G, abre);

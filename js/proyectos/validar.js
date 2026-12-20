@@ -219,12 +219,13 @@ function planoValido(v) {
           )
         }
       : {}),
-    // Muros del 3D corregidos a mano: agregados (+) y tramos quitados (−), con su espesor
+    // Muros y columnas del 3D dibujados a mano: muros (+, con su tipo, espesor y alto), columnas (c) y tramos
+    // quitados de los muros automáticos (−)
     ...(Array.isArray(v.m3) && v.m3.length
       ? {
           m3: v.m3
-            .filter(o => o && (o.t === "+" || o.t === "-") && ["x0", "y0", "x1", "y1"].every(k => n(o[k])))
-            .slice(0, 2000)
+            .filter(o => o && ["+", "-", "c"].includes(o.t) && ["x0", "y0", "x1", "y1"].every(k => n(o[k])))
+            .slice(0, 4000)
             .map(o => ({
               id: txt(o.id, 40) || "m3" + Math.random().toString(36).slice(2, 10),
               t: o.t,
@@ -232,7 +233,9 @@ function planoValido(v) {
               y0: o.y0,
               x1: o.x1,
               y1: o.y1,
-              e: n(o.e) && o.e > 0 && o.e <= 2 ? o.e : o.t === "+" ? 0.15 : 0.6
+              ...(o.t === "c" ? {} : { e: n(o.e) && o.e > 0 && o.e <= 2 ? o.e : o.t === "+" ? 0.15 : 0.6 }),
+              ...(o.t === "+" && ["muro", "bajo", "vidrio"].includes(o.k) ? { k: o.k } : {}),
+              ...(o.t === "+" && n(o.h) && o.h > 0 && o.h <= 20 ? { h: o.h } : {})
             }))
         }
       : {}),
