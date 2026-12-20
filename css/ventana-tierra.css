@@ -330,6 +330,10 @@
   stroke: none;
   font-weight: 700;
 }
+.pt-3l .ra {
+  font-weight: 600;
+  font-size: 11.5px;
+}
 .pt-3l .no {
   fill: #46525f;
 }
@@ -357,13 +361,16 @@
   stroke: #14304f;
 }
 /* Ventana Vista 3D de tableros y medidores: la lista a la izquierda */
-.pt-cuerpo.e3-cuerpo {
+.pt-cuerpo.e3-cuerpo,
+.pt-cuerpo.p3-cuerpo {
   grid-template-columns: 210px minmax(0, 1fr);
 }
-#e3Lista {
+#e3Lista,
+#p3Lista {
   padding: 8px;
 }
-#e3Lista button {
+#e3Lista button,
+#p3Lista button {
   display: block;
   width: 100%;
   padding: 6px 9px;
@@ -374,22 +381,27 @@
   text-align: left;
   cursor: pointer;
 }
-#e3Lista button:hover {
+#e3Lista button:hover,
+#p3Lista button:hover {
   background: var(--dl-hover);
 }
-#e3Lista .on {
+#e3Lista .on,
+#p3Lista .on {
   border-color: var(--dl-acc);
   background: var(--dl-cell);
 }
-#e3Lista button:focus-visible {
+#e3Lista button:focus-visible,
+#p3Lista button:focus-visible {
   outline: 2px solid var(--dl-acc);
   outline-offset: -2px;
 }
-#e3Lista b {
+#e3Lista b,
+#p3Lista b {
   display: block;
   font: 600 12px/1.35 var(--f-body);
 }
-#e3Lista small {
+#e3Lista small,
+#p3Lista small {
   display: block;
   font: 11px/1.35 var(--f-body);
   color: var(--dl-ink2);
@@ -404,6 +416,21 @@
 .e3-cab h3 {
   margin: 0;
   font: 600 14px/1.3 var(--f-body);
+}
+.p3-chk {
+  display: inline-flex;
+  flex-direction: row;
+  gap: 6px;
+  align-items: center;
+  font: 12px var(--f-body);
+  color: var(--dl-ink);
+  white-space: nowrap;
+}
+.p3-chk input {
+  flex: none;
+  width: auto;
+  height: auto;
+  margin: 0;
 }
 .e3-cab .pt-vs {
   margin: 0;

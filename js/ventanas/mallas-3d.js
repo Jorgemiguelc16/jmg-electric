@@ -61,6 +61,33 @@ function t3Malla() {
           )
         );
     },
+    // Cara plana de cuatro esquinas que se ve de los dos lados (paredes de la vista de la planta)
+    cara(q, col, k = 0) {
+      const n = t3uni(t3cruz(t3res(q[2], q[0]), t3res(q[3], q[1])));
+      [n, n.map(x => -x)].forEach(m => {
+        tri(q[0], q[1], q[2], m, col, k);
+        tri(q[0], q[2], q[3], m, col, k);
+      });
+    },
+    // Losa de un polígono cualquiera [[x, y]…] entre z0 (arriba) y z1 (abajo): tapas triangulizadas y bordes
+    losa(P, z0, z1, col, k = 0) {
+      t3Triangulos(P).forEach(([a, b, c]) =>
+        [
+          [z0, [0, 0, 1]],
+          [z1, [0, 0, -1]]
+        ].forEach(([z, n]) => tri([...P[a], z], [...P[b], z], [...P[c], z], n, col, k))
+      );
+      P.forEach((a, i) => {
+        const b = P[(i + 1) % P.length],
+          d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (d < 1e-6) return;
+        // Normal hacia afuera: a la derecha del borde si el polígono va contra el reloj
+        const s = t3AreaSig(P) > 0 ? 1 : -1,
+          n = [((b[1] - a[1]) / d) * s, (-(b[0] - a[0]) / d) * s, 0];
+        tri([...a, z0], [...b, z0], [...b, z1], n, col, k);
+        tri([...a, z0], [...b, z1], [...a, z1], n, col, k);
+      });
+    },
     // Seis caras planas de ocho esquinas: las cuatro de atrás y las cuatro de adelante, en el mismo orden
     cuna(q, col, k = 0) {
       const cen = [0, 1, 2].map(i => q.reduce((t, p) => t + p[i], 0) / 8);
@@ -199,4 +226,42 @@ function t3Obra() {
     },
     fin: (extra = {}) => ({ op: op.v, pa: pa.v, tr, ar, ...extra })
   };
+}
+// Área con signo de un polígono [[x, y]…] (positiva si va contra el reloj)
+const t3AreaSig = P =>
+  P.reduce((s, a, i) => s + a[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * a[1], 0) / 2;
+/* Triángulos de un polígono simple, cóncavo o no (recorte de orejas): [[i, j, k]…]. Si no puede (polígono que se
+   cruza), en abanico */
+function t3Triangulos(P) {
+  const n = P.length,
+    s = t3AreaSig(P) > 0 ? 1 : -1,
+    I = [...Array(n).keys()],
+    T = [],
+    cr = (a, b, c) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * s,
+    dentro = (p, a, b, c) => cr(a, b, p) > 1e-12 && cr(b, c, p) > 1e-12 && cr(c, a, p) > 1e-12;
+  let vueltas = 0;
+  while (I.length > 3 && vueltas < n * n) {
+    vueltas++;
+    let hecho = false;
+    for (let m = 0; m < I.length; m++) {
+      const [ia, ib, ic] = [I[(m + I.length - 1) % I.length], I[m], I[(m + 1) % I.length]],
+        [a, b, c] = [P[ia], P[ib], P[ic]],
+        g = cr(a, b, c);
+      // Punto alineado: se quita sin triángulo
+      if (Math.abs(g) < 1e-12) {
+        I.splice(m, 1);
+        hecho = true;
+        break;
+      }
+      if (g < 0 || I.some(j => j !== ia && j !== ib && j !== ic && dentro(P[j], a, b, c))) continue;
+      T.push([ia, ib, ic]);
+      I.splice(m, 1);
+      hecho = true;
+      break;
+    }
+    if (!hecho) break;
+  }
+  if (I.length === 3) T.push([...I]);
+  else for (let m = 1; m + 1 < I.length; m++) T.push([I[0], I[m], I[m + 1]]);
+  return T;
 }

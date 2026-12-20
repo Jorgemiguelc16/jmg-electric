@@ -382,6 +382,13 @@ function t3Rotulos(K, w, h) {
       txt(x, y + 4, String(m.n), "nu");
       txt(x + 15, y + 4, m.nom, "no", "start");
     });
+    // Nombres de los ambientes (vista de la planta), sobre su piso
+    (T3.G.rotulos || []).forEach(r => {
+      const [x, y] = A(r.p);
+      if (x < 0 || y < 0 || x > w || y > h) return;
+      txt(x, y, r.t, "ra");
+      if (r.s) txt(x, y + 13, r.s, "no");
+    });
     if (sale) {
       const [sx, sy] = A(sale);
       txt(sx + 4, sy - 9, "Al tablero", "no", "end");

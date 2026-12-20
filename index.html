@@ -5627,6 +5627,26 @@
               ><div class="gl">Zoom</div></div
             ><div class="rgrp"
               ><div class="gi"
+                ><button
+                  type="button"
+                  class="rb"
+                  data-p3-abrir
+                  title="El edificio en 3D con las áreas marcadas: cada planta a la altura de su piso, las losas y las paredes de los ambientes, con sus nombres"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#14304f"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 3 21 7.5v9L12 21l-9-4.5v-9z" />
+                    <path d="M3 7.5 12 12l9-4.5M12 12v9" stroke="#c77d2e" /></svg
+                  ><span>Planta<br />en 3D</span></button
+                ></div
+              ><div class="gl">3D</div></div
+            ><div class="rgrp"
+              ><div class="gi"
                 ><div class="col"
                   ><label
                     class="chk"
@@ -6587,6 +6607,28 @@
         <div class="vw-pie"
           ><span class="vw-nota">El mismo dibujo, en líneas, está en las láminas de tableros y medidores.</span
           ><button class="vw-btn def" type="button" data-e3a="x">Cerrar</button></div
+        >
+      </div>
+    </div>
+    <!-- Planta en 3D (js/editor/ambientes/planta-3d.js) -->
+    <div class="welcome vw-ov" id="p3Dlg" hidden>
+      <div class="vw" role="dialog" aria-modal="true" aria-labelledby="p3T">
+        <div class="vw-bar"
+          ><svg class="vw-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7zM2 4.7l6 3.2 6-3.2M8 7.9v6.6" /></svg
+          ><span id="p3T">Planta en 3D</span
+          ><button type="button" data-p3a="max" title="Maximizar o restaurar" aria-label="Maximizar o restaurar"
+            ><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1">
+              <rect x="1.5" y="1.5" width="9" height="9" /></svg></button
+          ><button type="button" class="vw-x" data-p3a="x" title="Cerrar (Esc)" aria-label="Cerrar">×</button></div
+        >
+        <div class="pt-cuerpo p3-cuerpo"
+          ><div class="pt-izq" id="p3Lista" role="listbox" aria-label="Pisos"></div
+          ><div class="pt-vista" id="p3Vista"></div
+        ></div>
+        <div class="vw-pie"
+          ><span class="vw-nota">Con las áreas marcadas en el editor. Solo muestra: no cambia el diseño.</span
+          ><button class="vw-btn def" type="button" data-p3a="x">Cerrar</button></div
         >
       </div>
     </div>
@@ -8434,6 +8476,7 @@
     ><script src="js/editor/ambientes/conmutaciones.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/circuitos-auto.js?v=3.5.0"></script
     ><script src="js/editor/ambientes/tuberias-auto.js?v=3.5.0"></script
+    ><script src="js/editor/ambientes/planta-3d.js?v=3.5.0"></script
     ><script src="js/editor/revision/pasos-diseno.js?v=3.5.0"></script>
     <script src="js/editor/plano/capas.js?v=3.5.0"></script>
     <script src="js/interfaz/centro.js?v=3.5.0"></script>
