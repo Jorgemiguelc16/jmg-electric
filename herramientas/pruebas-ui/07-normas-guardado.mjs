@@ -728,11 +728,13 @@ export default ({
           document.querySelector('[data-e3="' + k + '"]').click();
           const b = document.querySelector('[data-e3p="' + p + '"]');
           if (!b) { if (k !== "bm") mal.push(id + ": sin puerta"); if (p !== "abierta") return; } else b.click();
+          // Los números de la malla, antes de dibujarla (al pasar a la tarjeta gráfica se sueltan)
+          const nan = !T3.E.op.d || T3.E.op.d.some(Number.isNaN);
           const a = px(), e = T3.gl.getError(), G = T3.G, c = px();
           t3Girar(40, 10);
           if (a[0] < 0.05 || e) mal.push(id + ": vacío " + a + " " + e);
           if (px()[1] === a[1]) mal.push(id + ": no gira");
-          if (/NaN|undefined|null/.test($("e3Vista").innerHTML) || T3.E.op.d.some(Number.isNaN)) mal.push(id + ": datos vacíos");
+          if (/NaN|undefined|null/.test($("e3Vista").innerHTML) || nan) mal.push(id + ": datos vacíos");
           // Nada se sale del gabinete ni del muro
           const l = G.lim, f = 0.03;
           if (G.piezas.some(q => q.x0 > q.x1 || q.y0 > q.y1 || q.z1 > q.z0 || q.x0 < l.x0 - f || q.x1 > l.x1 + f || q.y0 < l.y0 - f || q.y1 > l.y1 + f || q.z1 < l.z - f || q.z0 > l.zt + f)) mal.push(id + ": pieza afuera");

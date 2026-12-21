@@ -60,10 +60,15 @@ export default ({
       (await ev("HIST.length")) === hist0 && (await ev("!PLANO.ocultas.includes('EJES')")),
       "el deshacer del proyecto no se toca y el proyecto sigue al editor"
     );
+    // La pantalla de ingreso puede volver cuando Firebase responde sin sesión (en las pruebas no hay cuenta)
+    await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
     await clic('#editor [data-pl="planta"]');
     await clicPlano(OX - 0.5, OY - 0.5, 0);
     await clicPlano(OX + 10.5, OY + 8.5, 0);
-    ok((await ev("$('plCmdV').value")) === "1er piso", "nombre propuesto para la planta");
+    const propuesto = await ev(
+      "[$('plCmdV').value, PLH.h, $('plCmdIn').hidden, PLH.pts && PLH.pts.length].join(' | ')"
+    );
+    ok(/^1er piso \|/.test(propuesto), `nombre propuesto para la planta (${propuesto})`);
     await clic("#plCmdOk");
     ok(await ev("EPL.plantas.length === 1 && EPL.plantas[0].n === '1er piso'"), "planta encuadrada");
     await esperar(800);

@@ -104,6 +104,8 @@ function t3Acercar(f) {
   t3Pintar();
 }
 function t3Vista(v) {
+  // Sin modelo (la vista 3D se cerró y soltó su memoria) no hay nada que mirar
+  if (!T3.G) return;
   const { x0, x1, y0, y1 } = T3.G.lim;
   T3.vista = v;
   // La planta se mira desde más arriba, para ver dentro de los ambientes
@@ -126,6 +128,7 @@ function t3Ejes() {
 }
 // Punto al que se mira: el centro de lo que se ve desde la vista elegida; al girar a mano se conserva
 function t3Centrar() {
+  if (!T3.G) return;
   const { s, u } = t3Ejes(),
     l = T3.G.lim,
     c = [(l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, (l.z + (l.zt || 0)) / 2],
@@ -243,14 +246,19 @@ function t3Dibujar(tanda = 0) {
       tanda && [((tanda * 0.754878) % 1) - 0.5, ((tanda * 0.56984) % 1) - 0.5].map((x, i) => (2 * x) / [w, h][i] / dpr)
     ),
     U = (g, n) => gl.getUniformLocation(g, n),
+    // Una malla pasa a la tarjeta gráfica la primera vez; después solo queda cuántos números tiene (n): la lista de
+    // números en JavaScript ocupaba cientos de MB en un edificio grande y no se usaba más
     datos = v => {
       if (!v.b) {
         v.b = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, v.b);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v.d), gl.STATIC_DRAW);
+        v.n = v.d.length;
+        v.d = null;
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, v.b);
     },
+    cuantos = v => (v.d ? v.d.length : v.n),
     campo = (g, nom, n, paso, desde) => {
       const q = gl.getAttribLocation(g, nom);
       gl.enableVertexAttribArray(q);
@@ -263,7 +271,7 @@ function t3Dibujar(tanda = 0) {
       campo(pg, "c", 3, 40, 24);
       campo(pg, "k", 1, 40, 36);
       gl.uniform1f(U(pg, "alfa"), alfa);
-      gl.drawArrays(gl.TRIANGLES, 0, v.d.length / 10);
+      gl.drawArrays(gl.TRIANGLES, 0, cuantos(v) / 10);
     };
   // Centro y radio de lo que da sombra; los mapas de sombras se hacen una vez por modelo
   const l = T3.G.lim,
@@ -283,7 +291,7 @@ function t3Dibujar(tanda = 0) {
         sueltos();
         campo(g, "p", 3, 40, 0);
       },
-      E.op.d.length / 10
+      cuantos(E.op) / 10
     );
     E.som = tanda;
     sueltos();
@@ -356,7 +364,7 @@ function t3Dibujar(tanda = 0) {
   sueltos();
   datos(E.ar);
   campo(pl, "p", 3, 12, 0);
-  gl.drawArrays(gl.LINES, 0, E.ar.d.length / 3);
+  gl.drawArrays(gl.LINES, 0, cuantos(E.ar) / 3);
   if (!tanda) t3Rotulos(K, w, h);
 }
 // Cotas y números del cuadro de materiales, encima del lienzo
@@ -546,6 +554,17 @@ const t3Html = (casillas = [["cotas", "Cotas y números"]]) => {
     c = ([k, n]) => `<label><input type="checkbox" data-t3c="${k}"${T3[k] ? " checked" : ""}>${n}</label>`;
   return `<div class="pt-3d"><div class="pt-3l"></div><div class="pt-3b" role="toolbar" aria-label="Vista 3D">${b("iso", "Isométrica")}${b("fre", "Frente")}${b("lat", "Lado")}${b("sup", "Arriba")}<i></i>${b("men", "−", "Alejar")}${b("mas", "+", "Acercar")}<i></i>${casillas.map(c).join("")}</div></div>`;
 };
+// Suelta las mallas de la tarjeta gráfica y el modelo de la vista (al montar otro o al cerrar la vista 3D)
+function t3Soltar() {
+  if (T3.E && T3.gl) {
+    [T3.E.op, T3.E.bl, T3.E.pa, T3.E.ar, T3.E.tx, ...T3.E.tr.map(q => q.v)].forEach(
+      v => v && v.b && T3.gl.deleteBuffer(v.b)
+    );
+    if (T3.E.tx) T3.gl.deleteTexture(T3.E.tx.img);
+  }
+  T3.E = null;
+  T3.G = null;
+}
 /* Pone el lienzo en c (.pt-3l) con el modelo G y su escena E, que se arma con escena(G); rehacer(): la vuelve a montar
    si el equipo suelta el lienzo */
 function t3Montar(c, G, escena, nombre, rehacer) {
@@ -555,13 +574,7 @@ function t3Montar(c, G, escena, nombre, rehacer) {
       '<p class="pt-d">Este navegador no puede mostrar la vista 3D. Active la aceleración por hardware en su configuración; las láminas muestran el mismo dibujo en líneas.</p>';
     return;
   }
-  // Se sueltan las mallas anteriores
-  if (T3.E) {
-    [T3.E.op, T3.E.bl, T3.E.pa, T3.E.ar, T3.E.tx, ...T3.E.tr.map(q => q.v)].forEach(
-      v => v && v.b && T3.gl.deleteBuffer(v.b)
-    );
-    if (T3.E.tx) T3.gl.deleteTexture(T3.E.tx.img);
-  }
+  t3Soltar();
   const E = escena(G),
     d = v => (v ? { d: v } : null);
   T3.G = G;

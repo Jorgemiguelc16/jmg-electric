@@ -333,6 +333,19 @@ const dsTono = (hex, f) => {
 const DS_TONOS = [0, -0.32, 0.3, -0.5, 0.48];
 // Con qué se colorea el diseño: lo elegido para el proyecto (js/editor/dibujo/colores.js) o la preferencia de la computadora
 const dsModoCol = () => (dsD() && dsD().color) || DSU.color;
+/* Orden de cada tablero en el diseño (id → posición), armado una vez por tarea: dsColCir se pide por cada tubería y
+   cada salida, y antes recorría todo el diseño cada vez. Se vacía al terminar la tarea (o si cambia el diseño) */
+let DS_TABIDX = null;
+function dsTabIdx() {
+  const D = dsD();
+  if (!DS_TABIDX || DS_TABIDX.D !== D) {
+    const m = new Map();
+    if (D) D.els.filter(e => e.k === "tab").forEach((e, i) => !m.has(e.id) && m.set(e.id, i));
+    if (!DS_TABIDX) queueMicrotask(() => (DS_TABIDX = null));
+    DS_TABIDX = { D, m };
+  }
+  return DS_TABIDX.m;
+}
 function dsColCir(cir, tab) {
   // El elegido en «Colores de circuitos»
   const el = ((dsD() && dsD().colCir) || {})[`${tab}|${cir}`];
@@ -340,11 +353,7 @@ function dsColCir(cir, tab) {
   const m = /(\d+)/.exec(cir || "");
   let i = m ? +m[1] - 1 : 0;
   if (!m) for (const ch of String(cir)) i += ch.charCodeAt(0);
-  const tbs = dsD() ? dsD().els.filter(e => e.k === "tab") : [],
-    it = Math.max(
-      0,
-      tbs.findIndex(e => e.id === tab)
-    ),
+  const it = Math.max(0, dsTabIdx().get(tab) ?? -1),
     v = (Math.floor(Math.max(0, i) / DS_PALC.length) + it) % DS_TONOS.length;
   return dsTono(DS_PALC[((i % DS_PALC.length) + DS_PALC.length) % DS_PALC.length], DS_TONOS[v]);
 }

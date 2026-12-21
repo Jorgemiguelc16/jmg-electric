@@ -51,8 +51,11 @@ function p3Modo(on) {
     P3_FOCO = "";
     p3Render();
   } else {
-    // Suelta el lienzo común, que pasa a la próxima vista 3D que se abra, con su manejo de siempre
+    // Suelta el lienzo común, que pasa a la próxima vista 3D que se abra, con su manejo de siempre, y la memoria del
+    // modelo y sus mallas (al volver al 3D se arman de nuevo desde el diseño)
     p3GirarSola(false);
+    if (T3.cv && $("p3Vista").contains(T3.cv)) t3Soltar();
+    P3_G = null;
     $("p3Vista").innerHTML = "";
     P3_FICHA = null;
     T3.herr = "girar";
@@ -63,6 +66,7 @@ function p3Modo(on) {
 }
 // Ambientes de todos los pisos, para «Enfocar»: [[id, nombre, piso]…]
 function p3Ambientes() {
+  if (!P3_G) return [];
   const A = apAreas(),
     r = [],
     varios = P3_G.pisos.length > 1;
@@ -125,6 +129,7 @@ function p3Enfocar(id) {
   T3.zoom = 1;
   T3.pan = [0, 0];
   const am = id && p3Ambientes().find(a => a[0] === id);
+  if (!P3_G) return;
   if (am && P3.sel !== am[2] && P3_G.pisos.findIndex(q => q.k === am[2]) < P3_G.pisos.length - 1) {
     P3.sel = am[2];
     p3Render(true);
