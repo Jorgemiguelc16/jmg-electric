@@ -48,6 +48,7 @@ function m3Pintar(R, L) {
         R.wall[c] = 1;
         R.alto[c] = 0;
         R.vid[c] = 0;
+        if (R.col) R.col[c] = 1;
       });
     }
     const l = Math.hypot(o.x1 - o.x0, o.y1 - o.y0);
@@ -69,6 +70,7 @@ function m3Pintar(R, L) {
       R.wall[c] = 1;
       R.alto[c] = a;
       R.vid[c] = v;
+      if (R.col) R.col[c] = 0;
     });
   });
 }
@@ -88,7 +90,9 @@ function m3Vacia(b) {
     H,
     wall: new Uint8Array(N),
     alto: new Float32Array(N),
-    vid: new Uint8Array(N)
+    vid: new Uint8Array(N),
+    // Las columnas: no cuentan para el espesor del muro junto a una puerta
+    col: new Uint8Array(N)
   };
 }
 // Rejilla de los muros y columnas dibujados en la caja b; null si no hay ninguno

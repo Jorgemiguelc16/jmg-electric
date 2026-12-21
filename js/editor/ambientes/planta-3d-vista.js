@@ -291,7 +291,11 @@ function p3Ficha() {
       (el.k === "tab"
         ? fila("Tablero", el.nom || "TG")
         : fila("Circuito", el.cir ? `${tabN(el.tab)} · ${el.cir}` : "Sin circuito")) +
-      (s ? fila("Altura de montaje", `${fmt(s.h, 2)} m${Number.isFinite(el.h) ? " (la suya)" : " (Parámetros)"}`) : "");
+      (s
+        ? fila("Altura de montaje", `${fmt(s.h, 2)} m${Number.isFinite(el.h) ? " (la suya)" : " (Parámetros)"}`)
+        : "") +
+      // Su caja octogonal (js/editor/ambientes/planta-3d.js)
+      (s && s.tipo === "luz" ? fila("Caja", `${p3Octogonal(el.k).t} (criterio)`) : "");
   }
   if (ip >= 0) filas += fila("Planta", EPL.plantas[ip].n || "");
   const k = el.tab && cirs.length ? `${el.tab}|${cirs[0]}` : "";

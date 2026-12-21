@@ -2859,6 +2859,27 @@ export default ({
         ),
         "muros y columnas se guardan con el plano (validados)"
       );
+      // Puerta junto a una columna: el dintel toma el espesor del muro, no el de la columna; sin muro, sin dintel
+      const pc = await J(`(() => {
+        const f = EPL.f, u = 1 / f, b = { x0: 0, y0: 0, x1: 4 * u, y1: 2 * u };
+        const col = { t: "c", x0: 1.7 * u, y0: 0.85 * u, x1: 2 * u, y1: 1.15 * u };
+        const muro = { t: "+", k: "muro", x0: 0, y0: u, x1: 0.8 * u, y1: u, e: 0.15 };
+        const R1 = m3Vacia(b); m3Pintar(R1, [col]);
+        const R2 = m3Vacia(b); m3Pintar(R2, [col, muro]);
+        const a = [0.8 * u, u], d = [1, 0], n = [0, 1], L = 0.9 * u;
+        const e2 = m3Espesor(R2, a, d, n, L);
+        return { solo: m3Espesor(R1, a, d, n, L), muro: e2 && +((e2[1] - e2[0]) * f).toFixed(2) };
+      })()`);
+      ok(
+        pc.solo === null && pc.muro > 0.14 && pc.muro < 0.2,
+        `puerta junto a una columna, sin cajón (${JSON.stringify(pc)})`
+      );
+      ok(
+        await J(
+          "p3Octogonal('luz').h === 0.04 && p3Octogonal('luzEmp').h === 0.055 && p3Octogonal('fluorHE').h === 0.055"
+        ),
+        "caja octogonal normal y honda (empotradas)"
+      );
       // Sin muros dibujados: los contornos de las áreas, con el aviso
       await ev("window.__m3s = EPL.m3; EPL.m3 = []; p3Render(true); 1");
       await esperar(300);

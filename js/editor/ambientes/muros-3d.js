@@ -192,10 +192,12 @@ function m3Muros(b) {
   M3_CACHE = { k, m: PL_MOD, r: R };
   return R;
 }
-// Espesor del muro a los lados del vano (s0…s1 desde la línea a-b, en el dibujo), mirando junto a sus extremos
+/* Espesor del muro a los lados del vano (s0…s1 desde la línea a-b, en el dibujo), mirando junto a sus extremos: el
+   lado más delgado (una columna junto a la puerta no ensancha el vano) y sin contar las columnas dibujadas. null si
+   a ningún lado hay muro: la puerta queda sin dintel */
 function m3Espesor(R, a, d, n, L) {
   const f = EPL.f || 1,
-    { X0, Y0, cel, W, H, wall } = R,
+    { X0, Y0, cel, W, H, wall, col } = R,
     S = [];
   [-0.06 / f, L + 0.06 / f].forEach(u => {
     let mejor = null;
@@ -204,7 +206,7 @@ function m3Espesor(R, a, d, n, L) {
         y = a[1] + d[1] * u + n[1] * s,
         i = Math.floor((x - X0) / cel),
         r = Math.floor(H - (y - Y0) / cel);
-      if (i < 0 || r < 0 || i >= W || r >= H || !wall[r * W + i]) continue;
+      if (i < 0 || r < 0 || i >= W || r >= H || !wall[r * W + i] || (col && col[r * W + i])) continue;
       if (!mejor || s > mejor[1] + 1.5 * cel) {
         // Un tramo nuevo: el que está más cerca de la línea
         if (!mejor || Math.abs(s) < Math.min(Math.abs(mejor[0]), Math.abs(mejor[1]))) mejor = [s, s];
@@ -212,8 +214,9 @@ function m3Espesor(R, a, d, n, L) {
     }
     if (mejor) S.push(mejor);
   });
-  if (!S.length) return [-0.075 / f, 0.075 / f];
-  return [Math.min(...S.map(x => x[0])) - cel / 2, Math.max(...S.map(x => x[1])) + cel / 2];
+  if (!S.length) return null;
+  const m = S.sort((x, y) => x[1] - x[0] - (y[1] - y[0]))[0];
+  return [m[0] - cel / 2, m[1] + cel / 2];
 }
 /* Muros de una planta al modelo: rectángulos de la rejilla (juntados por filas) con los vanos de las puertas y
    ventanas (V: {id, t, a, b en el dibujo, z0, z1}), en metros (M). Registra cada abertura para dibujarla (abVan) */
@@ -242,11 +245,14 @@ function m3AlModelo(G, R, V, M, z, h, ambQ) {
     if (!(L * f > 0.15)) return;
     const d = [(v.b[0] - v.a[0]) / L, (v.b[1] - v.a[1]) / L],
       n = [-d[1], d[0]],
-      [s0, s1] = m3Espesor(R, v.a, d, n, L),
+      esp = m3Espesor(R, v.a, d, n, L),
+      // Sin muro a los lados: la puerta o ventana sola, con un marco delgado y sin dintel
+      [s0, s1] = esp || [-0.06 / f, 0.06 / f],
       z1 = Math.min(v.z1, h);
-    if (v.z0 >= h - 0.02) return;
+    if (v.z0 >= h - 0.02 || (!esp && !v.id)) return;
     // El vano: las celdas del muro (o del hueco del plano) con esa altura abierta
     m3Banda(R, v.a, d, n, 0, L, s0 - cel, s1 + cel, c => {
+      if (!esp || (R.col && R.col[c])) return;
       const ant = prof[c] < 0 ? { h: [], v: 0 } : perf[prof[c]];
       prof[c] = clave(
         [...ant.h, [v.z0, z1]].sort((x, y) => x[0] - y[0]),

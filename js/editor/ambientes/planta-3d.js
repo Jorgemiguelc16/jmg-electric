@@ -532,6 +532,11 @@ function p3Placa(op, m, z, w, hh, prof, col, k, sale = 0) {
     ];
   op.losa(P, z + hh / 2, z - hh / 2, col, k);
 }
+/* Caja octogonal de una salida de alumbrado (criterio de la vista 3D): honda (100 × 55 mm) en las salidas
+   empotradas (09-93-53, 54, 56 y 58: dicroicos, paneles y fluorescentes empotrados), normal (100 × 40 mm) en las
+   demás, la misma del metrado */
+const P3_OCTO = { n: { t: "octogonal 100 × 40 mm", h: 0.04 }, p: { t: "octogonal honda 100 × 55 mm", h: 0.055 } };
+const p3Octogonal = k => P3_OCTO[/Emp|HE$/.test(k || "") ? "p" : "n"];
 /* Escena: losas, pisos, paredes, salidas, tuberías y montantes. Con un circuito resaltado (P3.res), lo suyo brilla
    en su color y las demás tuberías quedan en gris */
 function p3Escena(G) {
@@ -642,10 +647,16 @@ function p3Escena(G) {
   // Puertas, ventanas y portones en sus vanos (no en las paredes quitadas hacia la vista)
   abPintar(op, vidrio, G, abre);
   // Salidas
-  G.sims.forEach(({ p: [x, y, z], hr, techo, tipo, muro, col, cir }) => {
+  const OCTO = C("#a7b1ba");
+  G.sims.forEach(({ k, p: [x, y, z], hr, techo, tipo, muro, col, cir }) => {
     const res = R && cir === R,
       c = res ? resC : C(col);
     if (techo) {
+      // Caja octogonal de la salida (100 mm), sobre el techo: la tubería llega a ella y la luminaria cuelga debajo
+      if (tipo === "luz") {
+        const o = p3Octogonal(k);
+        op.cil([x, y, z], [x, y, z + o.h], 0.054, 0.054, OCTO, T3_MAT.galvanizado, 8);
+      }
       const r = tipo === "luz" ? 0.15 : 0.07,
         luz = tipo === "luz",
         // De noche, toda la luminaria encendida (se ve también desde arriba)
