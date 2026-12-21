@@ -29,7 +29,19 @@ function dsGiroTotal(el) {
   }
   return (tot * 180) / Math.PI;
 }
+/* Revisión del diseño. Tras cada cambio la piden el panel de pasos, el resumen y el guardado (tres o más veces con el
+   mismo diseño): se recuerda la última y se devuelve mientras no cambie nada de lo que lee (el diseño y el plano del
+   editor, los datos del proyecto, el último cálculo y el plano DXF); si algo cambia, se rehace. Mismo resultado */
+let DS_VERIF = null;
 function dsVerificar() {
+  const k = [edSnap(), JSON.stringify(PROY), MODE],
+    o = DS_VERIF;
+  if (o && o.last === LAST && o.mod === PL_MOD && o.k.every((v, i) => v === k[i])) return o.out.slice();
+  const out = dsVerificar0();
+  DS_VERIF = { k, last: LAST, mod: PL_MOD, out };
+  return out.slice();
+}
+function dsVerificar0() {
   const D = dsD(),
     out = [];
   if (!D) return out;

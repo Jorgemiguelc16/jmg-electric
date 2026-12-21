@@ -373,8 +373,11 @@ function edHist(dir) {
   dsAsegurar();
   DS_N = 0;
   edGuardarLuego();
+  // La selección: solo lo que sigue en el diseño (los ids en un conjunto: con miles elegidos, no se recorre el diseño
+  // por cada uno)
+  const hay = new Set(dsD() ? dsD().els.map(el => el.id) : []);
   [...DS_SEL].forEach(id => {
-    if (!dsD() || !dsD().els.some(el => el.id === id)) DS_SEL.delete(id);
+    if (!hay.has(id)) DS_SEL.delete(id);
   });
   plHerr(null);
   PLH.obj = -1;

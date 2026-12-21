@@ -19,13 +19,43 @@ const apCentro = e => {
   for (let i = 0; i < e.pts.length; i += 2) (x += e.pts[i] / n), (y += e.pts[i + 1] / n);
   return [x, y];
 };
+/* Geometría de un área (superficie s, centro c, rectángulo que la encierra r y planta pl), calculada una sola vez por
+   tarea: las revisiones comparan cada área con todas las demás y, sin esto, repetían la superficie y la planta en cada
+   par. El caché se vacía al terminar la tarea (microtarea), antes de que el usuario pueda mover nada, así que nunca
+   queda una geometría vieja */
+let AP_GEO = null;
+function apGeo(e) {
+  if (!AP_GEO) {
+    AP_GEO = new Map();
+    queueMicrotask(() => (AP_GEO = null));
+  }
+  let g = AP_GEO.get(e);
+  if (!g || g.p !== e.pts || g.n !== e.pts.length) {
+    const p = e.pts,
+      r = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; i + 1 < p.length; i += 2) {
+      if (p[i] < r[0]) r[0] = p[i];
+      if (p[i + 1] < r[1]) r[1] = p[i + 1];
+      if (p[i] > r[2]) r[2] = p[i];
+      if (p[i + 1] > r[3]) r[3] = p[i + 1];
+    }
+    g = { p, n: p.length, s: plAreaPol(p), c: apCentro(e), r, pl: dpPlantaEl(e) };
+    AP_GEO.set(e, g);
+  }
+  return g;
+}
+// ¿(x, y) dentro del área e? Primero su rectángulo (fuera de él nunca está dentro: mismo resultado, más rápido)
+function apContiene(e, x, y) {
+  const r = apGeo(e).r;
+  return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3] && plDentro(x, y, e.pts);
+}
 // a dentro de b: su centro en b, b mayor y de la misma planta y del mismo departamento (edificio)
-const apDentro = (a, b) =>
-  a !== b &&
-  (a.ar.dep ?? -1) === (b.ar.dep ?? -1) &&
-  plAreaPol(a.pts) < plAreaPol(b.pts) &&
-  plDentro(...apCentro(a), b.pts) &&
-  dpPlantaEl(a) === dpPlantaEl(b);
+function apDentro(a, b) {
+  if (a === b || (a.ar.dep ?? -1) !== (b.ar.dep ?? -1)) return false;
+  const ga = apGeo(a),
+    gb = apGeo(b);
+  return ga.s < gb.s && apContiene(b, ga.c[0], ga.c[1]) && ga.pl === gb.pl;
+}
 // Área del piso: la marcada como tal, el contorno exterior o un área sin tipo de ambiente que encierra a otras
 function apEsPiso(e, A) {
   if (!e || !e.ar) return false;

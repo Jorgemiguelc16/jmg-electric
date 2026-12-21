@@ -169,11 +169,25 @@ function dsTomasAlReves() {
   const D = dsD();
   if (!D || !EPL) return [];
   const tol = 0.02 / (EPL.f || 1),
-    areas = D.els.filter(e => e.ar && dsVis(e)).map(e => dsCurva(e)),
+    // Cada área con su rectángulo (agrandado en la tolerancia): solo se miden las que pueden estar cerca
+    areas = D.els
+      .filter(e => e.ar && dsVis(e))
+      .map(e => {
+        const p = dsCurva(e),
+          r = [Infinity, Infinity, -Infinity, -Infinity];
+        for (let j = 0; j + 1 < p.length; j += 2) {
+          r[0] = Math.min(r[0], p[j] - tol);
+          r[1] = Math.min(r[1], p[j + 1] - tol);
+          r[2] = Math.max(r[2], p[j] + tol);
+          r[3] = Math.max(r[3], p[j + 1] + tol);
+        }
+        return { p, r };
+      }),
     dist = ([x, y]) => {
       let m = Infinity;
       plSegmentos(x, y, tol * 3, true, true).forEach(s => (m = Math.min(m, plDistPS(x, y, ...s))));
-      areas.forEach(p => {
+      areas.forEach(({ p, r }) => {
+        if (x < r[0] || x > r[2] || y < r[1] || y > r[3]) return;
         for (let j = 0; j + 1 < p.length; j += 2)
           m = Math.min(m, plDistPS(x, y, p[j], p[j + 1], p[(j + 2) % p.length], p[(j + 3) % p.length]));
       });

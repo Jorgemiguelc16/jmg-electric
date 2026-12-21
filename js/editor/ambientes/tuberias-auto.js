@@ -61,15 +61,21 @@ const tuMontante = e => e.t === "sim" && plMontanteDe(e).length > 0;
 function tuCircuitos() {
   const D = dsD();
   if (!D) return [];
-  const out = [];
+  // Las salidas agrupadas por tablero y circuito en una sola pasada (en el orden del dibujo)
+  const out = [],
+    por = new Map();
+  D.els.forEach(e => {
+    if (e.t !== "sim" || e.k === "tab" || !e.tab || !e.cir || tuMontante(e) || !dsConecta(e)) return;
+    const k = e.tab + "|" + e.cir;
+    if (!por.has(k)) por.set(k, []);
+    por.get(k).push(e);
+  });
   D.els
     .filter(e => e.t === "sim" && e.k === "tab" && e.nc && !e.gen)
     .forEach(tb => {
       for (let i = 0; i < tb.nc; i++) {
         const cir = "C-" + (i + 1),
-          sims = D.els.filter(
-            e => e.t === "sim" && e.k !== "tab" && e.tab === tb.id && e.cir === cir && !tuMontante(e) && dsConecta(e)
-          );
+          sims = por.get(tb.id + "|" + cir) || [];
         if (sims.some(s => dsClase(s))) out.push({ tb, i, cir, sims });
       }
     });

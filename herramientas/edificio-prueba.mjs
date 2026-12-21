@@ -151,7 +151,16 @@ const med = async (nom, js, n = 3) => {
 await med("Un cambio cualquiera (edCambio)", "edCambio()");
 await med("  · copia para deshacer (edSnap)", "edSnap()");
 await med("  · panel de pasos (edPasosEstado)", "edPasosEstado()");
-await med("  · revisión (dsVerificar)", "dsVerificar()");
+await med(
+  "  · revisión, la primera vez (dsVerificar0)",
+  "typeof dsVerificar0 === 'function' ? dsVerificar0() : dsVerificar()"
+);
+await med("  · revisión repetida, sin cambios (dsVerificar)", "dsVerificar()");
+await med(
+  "Tras un cambio: lo que espera el usuario",
+  "edCambio(); edVivo(); edGuardarYa(); typeof dsResumen === 'function' && dsResumen(true)",
+  2
+);
 await med("Deshacer y rehacer", "edHist(-1); edHist(1)", 2);
 await med("Dibujar el plano entero", "plPintar()");
 await ev(
