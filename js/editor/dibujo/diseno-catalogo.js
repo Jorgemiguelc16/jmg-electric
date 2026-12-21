@@ -38,8 +38,9 @@ const DS_SIS = {
 /* Símbolos que se pueden colocar (toda la sección 093 de la Norma DGE «Instalaciones en edificaciones» y los tableros
    de la sección 091): nombre y código de la norma, sistema (capa), grupo de la biblioteca, altura de montaje por
    defecto (dato de Parámetros › Alturas; null si va en el techo o no corresponde), potencia por defecto (dato del
-   proyecto) y cómo se apoya en el muro al encajarlo (m: «izq», su lado izquierdo toca el muro, como las líneas de
-   llegada del tomacorriente o la barra del braquete; «abajo», el lado largo del tablero; «arriba», la llegada de los
+   proyecto) y cómo se apoya en el muro al encajarlo (m: «izq», su lado izquierdo toca el muro, como la barra del
+   braquete o el interruptor; «der», el derecho: el círculo del tomacorriente toca el muro y sus líneas de llegada
+   miran al ambiente, como se dibuja en los planos, con la letra del tipo del lado del ambiente; «abajo», el lado largo del tablero; «arriba», la llegada de los
    tomacorrientes en forma general). let: la letra o el número del tipo (abajo a la derecha, 09-93-13) se puede
    mover. Las letras A y F de las salidas de aire acondicionado y de fuerza son de las que la norma deja definir en
    la leyenda del plano. Los equipos modernos (cámaras, alarmas, redes, automatización, cargador de vehículo eléctrico)
@@ -93,7 +94,7 @@ const DS_CAT = Object.fromEntries(
       "hTomaEm",
       null,
       null,
-      "izq",
+      "der",
       true
     ],
     /* Alumbrado exterior y de gradas (criterio de la plataforma, sobre los símbolos de la norma donde se puede): el
@@ -125,16 +126,16 @@ const DS_CAT = Object.fromEntries(
     ["jal", "Interruptor unipolar con jalador", "09-93-38", "alu", 1, "hInt"],
     ["intW", "Interruptor inteligente (Wi-Fi)", "09-93-30 · letra W", "alu", 1, "hInt", null, null, "izq", true],
     ["sPres", "Sensor de presencia en techo (alumbrado)", "07-74-02 · SP", "alu", 1, null],
-    ["toma", "Tomacorriente monofásico puesto a tierra", "09-93-17", "tom", 2, "hToma", "tg_p", "VA", "izq", true],
-    ["toma1", "Tomacorriente monofásico", "09-93-13", "tom", 2, "hToma", "tg_p", "VA", "izq"],
-    ["tomaUSB", "Tomacorriente con puertos USB", "09-93-13 · USB", "tom", 2, "hToma", "tg_p", "VA", "izq", true],
-    ["toma3", "Tomacorriente trifásico", "09-93-15", "tom", 2, "hToma", null, "VA", "izq"],
-    ["tomaPA", "Tomacorriente monofásico a prueba de agua", "09-93-19", "tom", 2, "hToma", "tg_p", "VA", "izq", true],
+    ["toma", "Tomacorriente monofásico puesto a tierra", "09-93-17", "tom", 2, "hToma", "tg_p", "VA", "der", true],
+    ["toma1", "Tomacorriente monofásico", "09-93-13", "tom", 2, "hToma", "tg_p", "VA", "der"],
+    ["tomaUSB", "Tomacorriente con puertos USB", "09-93-13 · USB", "tom", 2, "hToma", "tg_p", "VA", "der", true],
+    ["toma3", "Tomacorriente trifásico", "09-93-15", "tom", 2, "hToma", null, "VA", "der"],
+    ["tomaPA", "Tomacorriente monofásico a prueba de agua", "09-93-19", "tom", 2, "hToma", "tg_p", "VA", "der", true],
     ["tomaPiso", "Tomacorriente monofásico en el piso", "09-93-14", "tom", 2, null, "tg_p", "VA"],
     ["toma3Piso", "Tomacorriente trifásico en el piso", "09-93-16", "tom", 2, null, null, "VA"],
-    ["coc", "Salida trifásica para cocina", "09-93-18", "fza", 2, "hFza", null, "W", "izq", true],
-    ["aire", "Salida para aire acondicionado", "09-93-13 · letra A", "fza", 2, "hAire", null, "W", "izq", true],
-    ["fza", "Salida de fuerza", "09-93-13 · letra F", "fza", 2, "hFza", null, "W", "izq", true],
+    ["coc", "Salida trifásica para cocina", "09-93-18", "fza", 2, "hFza", null, "W", "der", true],
+    ["aire", "Salida para aire acondicionado", "09-93-13 · letra A", "fza", 2, "hAire", null, "W", "der", true],
+    ["fza", "Salida de fuerza", "09-93-13 · letra F", "fza", 2, "hFza", null, "W", "der", true],
     ["tomaG", "Tomacorriente (potencia), símbolo general", "09-93-12", "tom", 2, "hToma", "tg_p", "VA", "arriba"],
     ["tomaMult", "Tomacorriente múltiple", "09-93-20", "tom", 2, "hToma", "tg_p", "VA", "arriba", true],
     ["tomaTres", "Tomacorriente con tres tomas", "09-93-21", "tom", 2, "hToma", "tg_p", "VA", "arriba"],

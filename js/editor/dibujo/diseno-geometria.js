@@ -92,6 +92,16 @@ const dsBBs = k => {
 // La letra o el número del tipo (no la S de los interruptores, que es el símbolo) se puede correr con dt, en
 // unidades del símbolo; los textos se dibujan siempre legibles, aunque el símbolo esté girado
 const dsEsLetra = (k, p) => DS_CAT[k] && DS_CAT[k].let && p.t === "t" && p.tx !== "S";
+/* Corrimiento de la letra del tipo en los símbolos que se apoyan por la derecha (m «der», el tomacorriente con el
+   círculo en el muro): la letra pasa al otro lado del círculo, la del ambiente, para no quedar dentro del muro */
+function dsLetraDx(k, p) {
+  if (!DS_CAT[k] || DS_CAT[k].m !== "der") return 0;
+  const c = dsPrims(k).find(q => q.t === "c"),
+    xc = c ? c.a[0] : 0,
+    w = p.a[2] * 0.6 * p.tx.length,
+    cx = p.a[0] + (p.an === "middle" ? 0 : p.an === "end" ? -w / 2 : w / 2);
+  return 2 * (xc - cx);
+}
 function dsDibSim(g, k, X, Y, rot, u, col, fondo, lw = plDpr(), dt) {
   const cr = dsSimb(k);
   if (cr && cr.gr) lw *= cr.gr;
@@ -139,7 +149,11 @@ function dsDibSim(g, k, X, Y, rot, u, col, fondo, lw = plDpr(), dt) {
         mov = dt && dsEsLetra(k, p) ? dt : [0, 0],
         w = a[2] * 0.6 * txt.length,
         // Centro aproximado del texto: se gira sobre él para dejarlo derecho
-        cx = a[0] + mov[0] + (p.an === "middle" ? 0 : p.an === "end" ? -w / 2 : w / 2),
+        cx =
+          a[0] +
+          mov[0] +
+          (p.an === "middle" ? 0 : p.an === "end" ? -w / 2 : w / 2) +
+          (dsEsLetra(k, p) ? dsLetraDx(k, p) : 0),
         cy = a[1] + mov[1] - a[2] * 0.35;
       g.save();
       g.translate(cx, cy);

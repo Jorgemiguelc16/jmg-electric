@@ -155,8 +155,8 @@ export default ({
       els.length === 2 && els[0][0] === "luz" && Math.abs(els[0][1] - OX - 1.5) < 0.03 && els[0][3] === "E-ALUMBRADO",
       `luminaria (DGE 09-93-51) en la capa E-ALUMBRADO (${JSON.stringify(els[0])})`
     );
-    // Encajado en el muro: sus líneas de llegada tocan el muro (x = 0) y queda mirando hacia la sala
-    const ext = await ev("-DS_BB.toma[0] * dsU()");
+    // Encajado en el muro: su círculo toca el muro (x = 0) y las líneas de llegada miran hacia la sala
+    const ext = await ev("DS_BB.toma[2] * dsU()");
     ok(
       els[1] &&
         Math.abs(els[1][1] - OX - ext) < 1e-6 &&
@@ -164,7 +164,7 @@ export default ({
         els[1][3] === "E-TOMACORRIENTES",
       `tomacorriente encajado en el muro (${JSON.stringify(els[1] && [els[1][1] - OX, els[1][2] - OY])})`
     );
-    ok((await ev("EPL.dis.els[1].r")) === 0, "girado según el muro");
+    ok((await ev("EPL.dis.els[1].r")) === 180, "girado según el muro: las líneas hacia la sala");
     ok(/Salida de alumbrado en techo/.test(await ev("$('dsResumen').textContent")), "el resumen cuenta lo colocado");
     // Mover la luminaria arrastrándola, girarla con R, deshacer y borrarla con Supr
     await arrastrarPlano([OX + 1.5, OY + 6], [OX + 2.5, OY + 6.5]);

@@ -256,7 +256,7 @@ function adPos(A, o) {
 /* Luminarias del ambiente que la distribución reemplaza: las de su clase. Las formas de pared (en las paredes, en
    las gradas) reemplazan las que van en la pared; las demás, las de techo: así una escalera puede tener sus luces
    de techo y sus luces de escalón, y una sala sus luminarias y sus apliques */
-const adDePared = k => !!(DS_CAT[k] && DS_CAT[k].m === "izq");
+const adDePared = k => !!(DS_CAT[k] && (DS_CAT[k].m === "izq" || DS_CAT[k].m === "der"));
 function adQuita(A, o) {
   const pared = o.f === "par" || o.f === "grad",
     D = dsD();

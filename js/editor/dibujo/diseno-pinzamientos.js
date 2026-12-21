@@ -6,7 +6,7 @@ function dsPosLetra(el) {
   const p = dsPrims(el.k).find(q => dsEsLetra(el.k, q));
   if (!p) return null;
   const dt = el.dt || [0, 0];
-  return dsAMundo(el, p.a[0] + dt[0], p.a[1] + dt[1] - p.a[2] * 0.35);
+  return dsAMundo(el, p.a[0] + dsLetraDx(el.k, p) + dt[0], p.a[1] + dt[1] - p.a[2] * 0.35);
 }
 // Pinzamiento de giro: por encima del símbolo (o al final del texto), a la vista
 function dsPosGiro(el) {
@@ -108,7 +108,7 @@ function dsAgarreMover1(ag, q) {
       wy = (q[1] - el.y) / u,
       a = wx * Math.cos(r) + wy * Math.sin(r),
       b = wx * Math.sin(r) - wy * Math.cos(r);
-    el.dt = [+(a - p.a[0]).toFixed(2), +(b - (p.a[1] - p.a[2] * 0.35)).toFixed(2)];
+    el.dt = [+(a - p.a[0] - dsLetraDx(el.k, p)).toFixed(2), +(b - (p.a[1] - p.a[2] * 0.35)).toFixed(2)];
   } else if (ag.t === "v") {
     el.pts[2 * ag.i] = q[0];
     el.pts[2 * ag.i + 1] = q[1];
@@ -149,9 +149,16 @@ function dsApoyar(k, p, nx, ny) {
   dsPrims(k);
   const b = DS_BB[k],
     u = dsUk(k),
-    // Lado del símbolo que mira al muro: izquierdo, de abajo o de arriba (unidades del símbolo, y hacia abajo)
-    th = c.m === "izq" ? Math.atan2(-ny, -nx) : c.m === "arriba" ? Math.atan2(-nx, ny) : Math.atan2(nx, -ny),
-    ext = c.m === "izq" ? -b[0] : c.m === "arriba" ? -b[1] : b[3],
+    // Lado del símbolo que mira al muro: izquierdo, derecho, de abajo o de arriba (unidades del símbolo, y hacia abajo)
+    th =
+      c.m === "izq"
+        ? Math.atan2(-ny, -nx)
+        : c.m === "der"
+          ? Math.atan2(ny, nx)
+          : c.m === "arriba"
+            ? Math.atan2(-nx, ny)
+            : Math.atan2(nx, -ny),
+    ext = c.m === "izq" ? -b[0] : c.m === "der" ? b[2] : c.m === "arriba" ? -b[1] : b[3],
     r = Math.round((((((th * 180) / Math.PI) % 360) + 360) % 360) * 100) / 100;
   return { x: p[0] - nx * ext * u, y: p[1] - ny * ext * u, r };
 }
