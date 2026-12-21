@@ -83,6 +83,41 @@ export default ({
     }
   );
 
+  prueba(
+    "Plano que falta en el navegador: se trae solo de la nube de la cuenta; si la nube no lo tiene, lo dice",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      ok(!!(await ev("EPL && EPL.sha && PL_MOD && 1")), "plano abierto en el editor");
+      // La «nube» de la prueba: una copia del plano; el navegador lo pierde
+      const borrar = `plDb().then(db => new Promise(r => { const t = db.transaction("planos", "readwrite"); t.objectStore("planos").delete(EPL.sha); t.oncomplete = () => r(1); }))`;
+      await ev(`plLeerArchivo(EPL.sha).then(a => { window.__pl = a; return ${borrar}; })`);
+      await ev(
+        `(() => { window.__bajar = nubeBajarPlano; window.__uid = NUBE.uid; NUBE.uid = "prueba"; NUBE.sinPlano.clear(); window.nubeBajarPlano = sha => plGuardarArchivo(sha, window.__pl); PL_MOD = null; PL_SHA = null; return plCargarGuardado().then(() => 1); })()`
+      );
+      ok(await ev("!!PL_MOD && $('plVacio').hidden"), "el editor lo trae de la nube y lo abre");
+      // En la sincronización: el plano de un proyecto que ya estaba aquí sin su plano
+      await ev(borrar);
+      await ev(`(() => { PL_MOD = null; return nubePlanosFaltantes().then(() => 1); })()`);
+      await esperar(500);
+      ok(await ev("!!PL_MOD && $('plVacio').hidden"), "la sincronización trae los planos que faltan");
+      // La nube no lo tiene: lo dice y no lo vuelve a pedir
+      await ev(borrar);
+      await ev(
+        `(() => { window.__pedidos = 0; window.nubeBajarPlano = async () => { window.__pedidos++; }; PL_MOD = null; PL_SHA = null; return plCargarGuardado().then(() => nubePlanosFaltantes()).then(() => 1); })()`
+      );
+      ok(
+        await ev(
+          "!PL_MOD && !$('plVacio').hidden && /Tampoco está en la nube/.test($('plVacioS').textContent) && __pedidos === 1"
+        ),
+        "si la nube no lo tiene, el aviso lo dice y no se pide otra vez"
+      );
+      await ev(
+        `(() => { window.nubeBajarPlano = __bajar; NUBE.uid = __uid; NUBE.sinPlano.clear(); return plGuardarArchivo(EPL.sha, __pl).then(() => 1); })()`
+      );
+    }
+  );
+
   prueba("Respaldo: descargar todos los proyectos con sus planos y restaurarlos", async ok => {
     await ejemplo("uni");
     await ev(

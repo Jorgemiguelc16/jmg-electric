@@ -59,10 +59,19 @@ function plMostrar() {
     $("plVacioT").innerHTML = hay
       ? `El plano <b>${esc(EPL.nombre)}</b> no está guardado en este navegador`
       : "Abra el plano de arquitectura en DXF o PDF";
-    /* El archivo DXF queda solo en el navegador donde se abrió, y por dirección: el sitio oficial, el de pruebas y la
-       copia local (localhost) guardan cada uno sus propios planos; los proyectos llegan de la nube, pero el plano no */
+    /* El plano DXF se guarda en el navegador (por dirección: el sitio oficial, el de pruebas y la copia local tienen
+       cada uno el suyo) y, con la cuenta, también en la nube, de donde se trae solo (js/cuenta/nube.js) */
+    const nube = typeof NUBE !== "undefined" && NUBE.uid,
+      dir = location.host + location.pathname.replace(/[^/]*$/, ""),
+      local = /^(localhost|127\.)/.test(location.hostname);
     $("plVacioS").innerHTML = hay
-      ? `<b>El diseño está a salvo</b> (${(EPL.dis && EPL.dis.els.length) || 0} elementos): solo falta el archivo de arquitectura. Ábralo de nuevo y todo vuelve a su lugar, con la escala, las capas ocultas y las plantas del proyecto.<br />El plano queda guardado solo en el navegador y en la dirección donde se abrió. Esta es <b>${esc(location.host + location.pathname.replace(/[^/]*$/, ""))}</b>${/^(localhost|127\.)/.test(location.hostname) ? " (copia local de desarrollo)" : ""}: si trabajó en otra (el sitio oficial, el de pruebas, otro perfil del navegador u otra computadora), allí sigue el plano.`
+      ? `<b>El diseño está a salvo</b> (${(EPL.dis && EPL.dis.els.length) || 0} elementos): solo falta el archivo de arquitectura. Ábralo de nuevo y todo vuelve a su lugar, con la escala, las capas ocultas y las plantas del proyecto.<br />${
+          !nube
+            ? "Ingrese con su cuenta: si el plano está en su nube, se trae solo."
+            : NUBE.sinPlano.has(EPL.sha)
+              ? "Tampoco está en la nube de su cuenta (se guardó sin conexión o en otra cuenta)."
+              : "Se está buscando en la nube de su cuenta…"
+        } Esta dirección es <b>${esc(dir)}</b>${local ? " (copia local de desarrollo)" : ""}; el plano también sigue en el navegador donde se abrió.`
       : "Exportado desde AutoCAD o cualquier programa de dibujo. Si tiene los dos, prefiera el DXF: es más exacto. También puede arrastrar el archivo aquí.";
   }
   document.querySelectorAll("#editor [data-pl-req]").forEach(b => (b.disabled = !(m && hay)));

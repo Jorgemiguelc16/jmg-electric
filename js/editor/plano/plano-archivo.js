@@ -232,7 +232,12 @@ async function plCargarGuardado() {
   plMostrar();
   plCargando(true);
   try {
-    const o = await plLeerArchivo(sha);
+    let o = await plLeerArchivo(sha);
+    // No está en este navegador: con la cuenta conectada, se trae de la nube (js/cuenta/nube.js)
+    if (!o && typeof nubeTraerPlano === "function" && NUBE.uid) {
+      plCargando(true, "Trayendo el plano de la nube…");
+      if (await nubeTraerPlano(sha, false)) o = await plLeerArchivo(sha);
+    }
     if (o && o.buf && EPL && EPL.sha === sha) {
       await new Promise(r => setTimeout(r, 30));
       PL_MOD = modeloDxf(o.buf);

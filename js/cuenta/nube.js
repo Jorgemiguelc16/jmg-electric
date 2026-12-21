@@ -31,6 +31,8 @@ const NUBE = {
   remoto: {},
   subidos: {},
   planos: new Set(),
+  // Planos que se buscaron en la nube y no estaban (no se piden otra vez en esta sesión)
+  sinPlano: new Set(),
   avisoDxf: false
 };
 const nubeCol = () => firebase.firestore().collection(NUBE_CARPETA).doc(NUBE.uid);
@@ -79,7 +81,7 @@ function nubeIniciar(u) {
 function nubeDetener() {
   if (NUBE.des) NUBE.des();
   clearTimeout(NUBE.T);
-  Object.assign(NUBE, { uid: null, des: null, T: null, listo: false, ult: null, remoto: {} });
+  Object.assign(NUBE, { uid: null, des: null, T: null, listo: false, ult: null, remoto: {}, sinPlano: new Set() });
   nubeEstado("");
 }
 function nubeError(e) {
@@ -129,6 +131,7 @@ async function nubeTrabajar() {
         NUBE.listo = true;
       }
       if (NUBE.listo) await nubeSubirCambios();
+      if (NUBE.listo) await nubePlanosFaltantes();
     } while (NUBE.otra || NUBE.ult);
     if (NUBE.listo) nubeEstado("al día", "g");
   } catch (e) {
@@ -333,6 +336,57 @@ async function nubeBajarPlano(sha) {
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   await plGuardarArchivo(sha, { nombre: nombre || "plano.dxf", buf: buf.buffer, fecha: new Date().toISOString() });
   NUBE.planos.add(sha);
+}
+/* Planos que faltan en este navegador: los de los proyectos de la biblioteca y el de la copia del editor. Antes solo
+   se traían al bajar el proyecto entero; si el proyecto ya estaba aquí (o la bajada del plano falló una vez), el
+   plano no volvía nunca. Ahora se buscan en cada sincronización; los que la nube no tiene no se piden otra vez */
+async function nubePlanosFaltantes() {
+  if (typeof plLeerArchivo !== "function") return;
+  const shas = new Set(
+    Object.values(libLoad())
+      .map(o => o && ((o.PLANO && o.PLANO.sha) || o.psha))
+      .filter(Boolean)
+  );
+  if (typeof EPL !== "undefined" && EPL && EPL.sha) shas.add(EPL.sha);
+  for (const sha of shas) {
+    if (NUBE.sinPlano.has(sha)) continue;
+    try {
+      if (await plLeerArchivo(sha)) continue;
+    } catch (e) {
+      continue;
+    }
+    await nubeTraerPlano(sha);
+  }
+}
+/* Trae de la nube un plano que falta aquí (devuelve si ya está en el navegador); si el editor lo estaba esperando, lo
+   abre (salvo con abrir en false, cuando lo pide el mismo editor). Sin cuenta conectada, no hace nada */
+async function nubeTraerPlano(sha, abrir = true) {
+  if (!NUBE.uid || !sha || typeof plLeerArchivo !== "function") return false;
+  try {
+    await nubeBajarPlano(sha);
+    const ok = !!(await plLeerArchivo(sha));
+    if (ok) {
+      nubeEstado("al día", "g");
+      if (
+        abrir &&
+        typeof EPL !== "undefined" &&
+        EPL &&
+        EPL.sha === sha &&
+        !PL_MOD &&
+        typeof plCargarGuardado === "function"
+      )
+        plCargarGuardado();
+    } else {
+      // La nube respondió y no lo tiene: no se pide otra vez, y el editor que lo espera deja de decir «se está buscando»
+      NUBE.sinPlano.add(sha);
+      if (typeof EPL !== "undefined" && EPL && EPL.sha === sha && typeof plMostrar === "function") plMostrar();
+    }
+    return ok;
+  } catch (e) {
+    // Sin conexión u otro error: se reintentará en la próxima sincronización
+    console.warn("Nube, plano:", e);
+    return false;
+  }
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && NUBE.uid) nubeTrabajar();
