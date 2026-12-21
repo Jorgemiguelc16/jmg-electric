@@ -558,8 +558,8 @@ function p3Placa(op, m, z, w, hh, prof, col, k, sale = 0, lado = 0) {
 /* Caja octogonal de una salida de alumbrado (criterio de la vista 3D): honda (100 × 55 mm) en las salidas
    empotradas (09-93-53, 54, 56 y 58: dicroicos, paneles y fluorescentes empotrados), normal (100 × 40 mm) en las
    demás, la misma del metrado */
-const P3_OCTO = { n: { t: "octogonal 100 × 40 mm", h: 0.04 }, p: { t: "octogonal honda 100 × 55 mm", h: 0.055 } };
-const p3Octogonal = k => P3_OCTO[/Emp|HE$/.test(k || "") ? "p" : "n"];
+// Caja octogonal de la salida (criterio de Parámetros › Materiales, metOcto en cuadro-metrado.js)
+const p3Octogonal = k => metOcto(k) || MET_OCTO.n;
 /* Escena: losas, pisos, paredes, salidas, tuberías y montantes. Con un circuito resaltado (P3.res), lo suyo brilla
    en su color y las demás tuberías quedan en gris */
 function p3Escena(G) {

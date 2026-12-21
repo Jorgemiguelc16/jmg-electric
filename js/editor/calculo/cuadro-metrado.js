@@ -265,6 +265,16 @@ function metCerrar() {
   $("metDlg").hidden = true;
   vwFondo();
 }
+/* Caja octogonal de cada salida de alumbrado en el techo (criterio del proyectista, Parámetros › Materiales, matOcto):
+   honda (100 × 55 mm) en las empotradas (dicroicos, fluorescentes empotrados), donde entran los empalmes y el
+   transformador o driver; de 100 × 40 mm en las demás. null si el artefacto no lleva caja octogonal en el techo */
+const MET_OCTO = { n: { t: "octogonal 100 × 40 mm", h: 0.04 }, p: { t: "octogonal honda 100 × 55 mm", h: 0.055 } };
+function metOcto(k) {
+  const c = DS_CAT[k];
+  if (!c || c.h != null || plArt(k)[0] !== "al" || k === "farol") return null;
+  const v = ($("matOcto") && $("matOcto").value) || "emp";
+  return MET_OCTO[v === "todas" || (v === "emp" && /Emp|HE$/.test(k)) ? "p" : "n"];
+}
 // Datos del metrado: secciones con filas [descripción, unidad, cantidad]
 function metDatos() {
   const D = dsD(),
@@ -300,13 +310,24 @@ function metDatos() {
     ]
   ]);
   // Artefactos y cajas
-  const art = new Map();
+  const art = new Map(),
+    oct = new Map();
   els.forEach(e => {
     if (e.t !== "sim" || !DS_CAT[e.k]) return;
-    const k = `${DS_CAT[e.k].n} (${DS_CAT[e.k].c})`;
+    const k = `${DS_CAT[e.k].n} (${DS_CAT[e.k].c})`,
+      o = metOcto(e.k);
     art.set(k, (art.get(k) || 0) + 1);
+    if (o) oct.set(o.t, (oct.get(o.t) || 0) + 1);
   });
-  sec.push(["Artefactos, tableros y cajas", [...art].sort().map(([k, v]) => [k, "und", v])]);
+  sec.push([
+    "Artefactos, tableros y cajas",
+    [
+      ...[...art].sort().map(([k, v]) => [k, "und", v]),
+      ...[MET_OCTO.n, MET_OCTO.p]
+        .filter(o => oct.has(o.t))
+        .map(o => [`Caja ${o.t} (salidas de alumbrado en el techo)`, "und", oct.get(o.t)])
+    ]
+  ]);
   // Curvas: tramos curvos y quiebres de más de 30°
   let cur = 0;
   tubs.forEach(t => {

@@ -37,6 +37,7 @@ const KEYS = [
   "pDesp",
   "matCajaSal",
   "matCajaPaso",
+  "matOcto",
   "matTubo",
   "matTab",
   "matToma",

@@ -2892,6 +2892,17 @@ export default ({
         ),
         "caja octogonal normal y honda (empotradas)"
       );
+      ok(
+        await J(`(() => {
+          const s = $("matOcto"), r = [];
+          s.value = "todas"; r.push(p3Octogonal("luz").h === 0.055);
+          s.value = "no"; r.push(p3Octogonal("luzEmp").h === 0.04);
+          s.value = "emp";
+          r.push(metOcto("braq") === null && metOcto("toma") === null && metOcto("farol") === null);
+          return r.every(Boolean);
+        })()`),
+        "la caja octogonal sigue el criterio de Parámetros › Materiales; braquetes y tomacorrientes no llevan"
+      );
       // Sin muros dibujados: los contornos de las áreas, con el aviso
       await ev("window.__m3s = EPL.m3; EPL.m3 = []; p3Render(true); 1");
       await esperar(300);

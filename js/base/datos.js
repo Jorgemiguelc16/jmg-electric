@@ -397,6 +397,8 @@ const HLP = {
   kArr: "Criterio del proyectista (6 veces la nominal por defecto, arranque directo). Corriente de arranque de los motores: se verifica que no alcance el disparo magnético del interruptor (curva D: 10 veces su corriente nominal) y se informa la caída de tensión durante el arranque.",
   matCajaSal:
     "Criterio del proyectista (fierro galvanizado por defecto). Material de las cajas de salida de alumbrado, tomacorrientes, interruptores y fuerza. Aparece en el metrado, el cuadro de materiales y las especificaciones técnicas; no cambia el cálculo.",
+  matOcto:
+    "Criterio del proyectista (honda en las empotradas por defecto). Caja octogonal de cada salida de alumbrado en el techo: honda (100 × 55 mm) donde la luminaria va empotrada (dicroicos, fluorescentes empotrados), para que entren los empalmes y el transformador o driver; de 100 × 40 mm en las demás. Aparece en el metrado del diseño y en la vista 3D; no cambia el cálculo.",
   matCajaPaso:
     "Criterio del proyectista (fierro galvanizado por defecto). Material de las cajas de paso. Aparece en el metrado, el cuadro de materiales y las especificaciones técnicas; no cambia el cálculo.",
   matTubo:
