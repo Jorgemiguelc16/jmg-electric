@@ -110,9 +110,35 @@ function m3Dibujados(b) {
   if (M3_DIB.has(k)) return M3_DIB.get(k);
   const R = m3Vacia(b);
   m3Pintar(R, L);
+  // Los muros dibujados: de ellos sale el espesor de cada puerta o ventana (m3EspDib)
+  R.L = L;
   if (M3_DIB.size > 8) M3_DIB.clear();
   M3_DIB.set(k, R);
   return R;
+}
+/* Espesor de una puerta o ventana (de a, a lo largo d, de largo L, en el dibujo) en los muros dibujados: el muro
+   paralelo en el que está o que llega a sus extremos (los de al lado del vano). [s0, s1] desde la línea a-b, hacia n;
+   null si no está en ningún muro (va sin dintel) */
+function m3EspDib(L, a, d, n, largo) {
+  const f = EPL.f || 1;
+  let mejor = null;
+  L.forEach(o => {
+    if (o.t !== "+") return;
+    const l = Math.hypot(o.x1 - o.x0, o.y1 - o.y0);
+    if (!(l > 0)) return;
+    const w = [(o.x1 - o.x0) / l, (o.y1 - o.y0) / l];
+    if (Math.abs(w[0] * d[1] - w[1] * d[0]) > 0.1) return;
+    const e = (o.e || 0.15) / f / 2,
+      // Eje del muro respecto de la línea de la abertura, y su tramo a lo largo de ella
+      s = (o.x0 - a[0]) * n[0] + (o.y0 - a[1]) * n[1],
+      u0 = (o.x0 - a[0]) * d[0] + (o.y0 - a[1]) * d[1],
+      u1 = (o.x1 - a[0]) * d[0] + (o.y1 - a[1]) * d[1],
+      junto = 0.3 / f;
+    if (Math.abs(s) > e + 0.1 / f) return;
+    if (Math.max(u0, u1) < -junto || Math.min(u0, u1) > largo + junto) return;
+    if (!mejor || Math.abs(s) < Math.abs(mejor[2])) mejor = [s - e, s + e, s];
+  });
+  return mejor && [mejor[0], mejor[1]];
 }
 // Tramos de las líneas visibles del plano cerca de la caja [x0, y0, x1, y1] (dibujo); con es, solo esas capas
 function m3Tramos(c, es, fn) {

@@ -2087,7 +2087,7 @@ export default ({
       await poner("#p3Rib [data-p3s=pared]", "vidrio");
       ok((await J("T3.G.muros.length")) === 0, "paredes transparentes: sin muros sólidos");
       await poner("#p3Rib [data-p3s=pared]", "solida");
-      await esperar(250);
+      await esperar(600);
       // Después de rehacer la vista, una sola capa de nombres, encima del dibujo y con los nombres
       ok(
         await J(
@@ -2868,10 +2868,14 @@ export default ({
         const R2 = m3Vacia(b); m3Pintar(R2, [col, muro]);
         const a = [0.8 * u, u], d = [1, 0], n = [0, 1], L = 0.9 * u;
         const e2 = m3Espesor(R2, a, d, n, L);
-        return { solo: m3Espesor(R1, a, d, n, L), muro: e2 && +((e2[1] - e2[0]) * f).toFixed(2) };
+        // Esquina: un muro que cruza junto al extremo de la puerta no es su espesor; el muro dibujado en el que está, sí
+        const cruza = { t: "+", k: "muro", x0: 1.8 * u, y0: 0, x1: 1.8 * u, y1: 2 * u, e: 0.15 };
+        const R3 = m3Vacia(b); m3Pintar(R3, [cruza]);
+        const e4 = m3EspDib([muro, cruza], a, d, n, L);
+        return { solo: m3Espesor(R1, a, d, n, L), muro: e2 && +((e2[1] - e2[0]) * f).toFixed(2), cruza: m3Espesor(R3, a, d, n, L), dib: e4 && +((e4[1] - e4[0]) * f).toFixed(2) };
       })()`);
       ok(
-        pc.solo === null && pc.muro > 0.14 && pc.muro < 0.2,
+        pc.solo === null && pc.muro > 0.14 && pc.muro < 0.2 && pc.cruza === null && pc.dib === 0.15,
         `puerta junto a una columna, sin cajón (${JSON.stringify(pc)})`
       );
       ok(

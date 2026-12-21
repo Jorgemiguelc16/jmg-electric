@@ -193,14 +193,16 @@ function m3Muros(b) {
   return R;
 }
 /* Espesor del muro a los lados del vano (s0…s1 desde la línea a-b, en el dibujo), mirando junto a sus extremos: el
-   lado más delgado (una columna junto a la puerta no ensancha el vano) y sin contar las columnas dibujadas. null si
-   a ningún lado hay muro: la puerta queda sin dintel */
+   lado más delgado (una columna junto a la puerta no ensancha el vano), sin contar las columnas dibujadas ni un muro
+   que cruza (el que llega a la esquina de la puerta: su tramo pasa de 0.60 m). null si a ningún lado hay muro: la
+   puerta queda sin dintel */
 function m3Espesor(R, a, d, n, L) {
   const f = EPL.f || 1,
     { X0, Y0, cel, W, H, wall, col } = R,
     S = [];
   [-0.06 / f, L + 0.06 / f].forEach(u => {
-    let mejor = null;
+    let mejor = null,
+      tope = false;
     for (let s = -0.6 / f; s <= 0.6 / f; s += cel) {
       const x = a[0] + d[0] * u + n[0] * s,
         y = a[1] + d[1] * u + n[1] * s,
@@ -212,7 +214,9 @@ function m3Espesor(R, a, d, n, L) {
         if (!mejor || Math.abs(s) < Math.min(Math.abs(mejor[0]), Math.abs(mejor[1]))) mejor = [s, s];
       } else mejor[1] = s;
     }
-    if (mejor) S.push(mejor);
+    // Un tramo que llega al borde de lo mirado es un muro que cruza, no el espesor
+    if (mejor) tope = mejor[0] <= -0.6 / f + cel || mejor[1] >= 0.6 / f - cel || (mejor[1] - mejor[0]) * f > 0.6;
+    if (mejor && !tope) S.push(mejor);
   });
   if (!S.length) return null;
   const m = S.sort((x, y) => x[1] - x[0] - (y[1] - y[0]))[0];
@@ -245,7 +249,8 @@ function m3AlModelo(G, R, V, M, z, h, ambQ) {
     if (!(L * f > 0.15)) return;
     const d = [(v.b[0] - v.a[0]) / L, (v.b[1] - v.a[1]) / L],
       n = [-d[1], d[0]],
-      esp = m3Espesor(R, v.a, d, n, L),
+      // Con muros dibujados, el muro en el que está; si no, lo que hay junto a sus extremos
+      esp = R.L ? m3EspDib(R.L, v.a, d, n, L) : m3Espesor(R, v.a, d, n, L),
       // Sin muro a los lados: la puerta o ventana sola, con un marco delgado y sin dintel
       [s0, s1] = esp || [-0.06 / f, 0.06 / f],
       z1 = Math.min(v.z1, h);
