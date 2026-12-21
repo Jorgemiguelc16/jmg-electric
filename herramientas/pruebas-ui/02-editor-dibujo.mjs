@@ -165,6 +165,28 @@ export default ({
       `tomacorriente encajado en el muro (${JSON.stringify(els[1] && [els[1][1] - OX, els[1][2] - OY])})`
     );
     ok((await ev("EPL.dis.els[1].r")) === 180, "girado según el muro: las líneas hacia la sala");
+    // Uno con la forma anterior (líneas contra el muro): la revisión lo avisa y «Voltear» lo deja como el nuevo
+    ok(await ev("dsTomasAlReves().length === 0"), "el encajado no se toma como volteado");
+    const bien = await J("[EPL.dis.els[1].x, EPL.dis.els[1].y, EPL.dis.els[1].r]");
+    await ev(`(() => {
+      const el = EPL.dis.els[1];
+      DS_CAT.toma.m = "izq";
+      Object.assign(el, dsApoyar("toma", [${OX}, el.y], -1, 0));
+      DS_CAT.toma.m = "der";
+      edCambio();
+      revAbrir();
+    })()`);
+    ok(
+      await ev("dsTomasAlReves().length === 1 && !!document.querySelector('#revLista [data-revv]')"),
+      "la revisión avisa del tomacorriente con las líneas contra el muro, con «Voltear»"
+    );
+    await clic("#revLista [data-revv]");
+    const volt = await J("[EPL.dis.els[1].x, EPL.dis.els[1].y, EPL.dis.els[1].r]");
+    ok(
+      volt.every((v, i) => Math.abs(v - bien[i]) < 1e-6) && (await ev("dsTomasAlReves().length === 0")),
+      `«Voltear» lo deja con el círculo en el muro, en el mismo punto (${JSON.stringify(volt)})`
+    );
+    await ev("revCerrar(); 1");
     ok(/Salida de alumbrado en techo/.test(await ev("$('dsResumen').textContent")), "el resumen cuenta lo colocado");
     // Mover la luminaria arrastrándola, girarla con R, deshacer y borrarla con Supr
     await arrastrarPlano([OX + 1.5, OY + 6], [OX + 2.5, OY + 6.5]);

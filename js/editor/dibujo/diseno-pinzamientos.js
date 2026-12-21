@@ -162,3 +162,45 @@ function dsApoyar(k, p, nx, ny) {
     r = Math.round((((((th * 180) / Math.PI) % 360) + 360) % 360) * 100) / 100;
   return { x: p[0] - nx * ext * u, y: p[1] - ny * ext * u, r };
 }
+/* Tomacorrientes y salidas de fuerza colocados cuando se apoyaban con las líneas de llegada en el muro (antes de que
+   el círculo pasara al muro, m «der»): su lado izquierdo toca una línea del plano o el borde de un área y el derecho
+   no. Se miden en el eje del símbolo (y = 0), donde se apoyaba */
+function dsTomasAlReves() {
+  const D = dsD();
+  if (!D || !EPL) return [];
+  const tol = 0.02 / (EPL.f || 1),
+    areas = D.els.filter(e => e.ar && dsVis(e)).map(e => dsCurva(e)),
+    dist = ([x, y]) => {
+      let m = Infinity;
+      plSegmentos(x, y, tol * 3, true, true).forEach(s => (m = Math.min(m, plDistPS(x, y, ...s))));
+      areas.forEach(p => {
+        for (let j = 0; j + 1 < p.length; j += 2)
+          m = Math.min(m, plDistPS(x, y, p[j], p[j + 1], p[(j + 2) % p.length], p[(j + 3) % p.length]));
+      });
+      return m;
+    };
+  return D.els.filter(el => {
+    if (el.t !== "sim" || !DS_CAT[el.k] || DS_CAT[el.k].m !== "der" || !dsVis(el)) return false;
+    dsPrims(el.k);
+    const b = DS_BB[el.k];
+    return dist(dsAMundo(el, b[0], 0)) <= tol && dist(dsAMundo(el, b[2], 0)) > tol;
+  });
+}
+// Los voltea sobre el mismo punto del muro: el círculo al muro y las líneas hacia el ambiente (las tuberías los siguen)
+function dsVoltearTomas(ids) {
+  const D = dsD(),
+    set = new Set(ids.map(String));
+  let n = 0;
+  (D ? D.els : []).forEach(el => {
+    if (!set.has(String(el.id)) || !DS_CAT[el.k] || DS_CAT[el.k].m !== "der") return;
+    dsPrims(el.k);
+    const b = DS_BB[el.k],
+      L = dsAMundo(el, b[0], 0),
+      R = dsAMundo(el, b[2], 0),
+      d = Math.hypot(L[0] - R[0], L[1] - R[1]) || 1;
+    Object.assign(el, dsApoyar(el.k, L, (L[0] - R[0]) / d, (L[1] - R[1]) / d));
+    n++;
+  });
+  if (n) edCambio();
+  return n;
+}

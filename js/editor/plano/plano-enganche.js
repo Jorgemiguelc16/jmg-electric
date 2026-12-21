@@ -29,8 +29,9 @@ const plDistPS = (x, y, ax, ay, bx, by) => {
 // Elementos del diseño que se están moviendo (no se enganchan a sí mismos)
 const plMoviendo = () => (PLH.arr ? new Set(dsSel().map(el => el.id)) : PLH.agarre ? new Set([PLH.agarre.id]) : null);
 // Tramos rectos visibles a menos de r del punto: de la arquitectura (por su índice) y del diseño; con muros, solo
-// las líneas continuas de la arquitectura (los ejes y las proyecciones van con tipo de línea discontinuo)
-function plSegmentos(x, y, r, muros) {
+// las líneas continuas de la arquitectura (los ejes y las proyecciones van con tipo de línea discontinuo); con
+// soloPlano, sin las del diseño
+function plSegmentos(x, y, r, muros, soloPlano) {
   const out = [],
     I = PL_IDX,
     fuera = plMoviendo();
@@ -58,7 +59,7 @@ function plSegmentos(x, y, r, muros) {
           }
   }
   const D = dsD();
-  if (D)
+  if (D && !soloPlano)
     dsCercanos(x, y, r).forEach(el => {
       if (!dsVis(el) || (fuera && fuera.has(el.id))) return;
       dsLineas(el).forEach(p => {

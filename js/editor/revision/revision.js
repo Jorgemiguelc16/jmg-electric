@@ -183,6 +183,17 @@ function dsVerificar() {
     "Clic en el medio de la tubería para elegir sus conductores."
   );
   dpVerificar(add);
+  // Tomacorrientes con las líneas de llegada contra el muro (colocados antes de que el círculo pasara al muro)
+  const rev = dsTomasAlReves();
+  if (
+    add(
+      "info",
+      s(rev.length, "tomacorriente con las líneas contra el muro", "tomacorrientes con las líneas contra el muro"),
+      rev.map(e => e.id),
+      "Se colocaron con la forma anterior. «Voltear» los deja con el círculo en el muro y las líneas hacia el ambiente, en el mismo punto; las tuberías los siguen."
+    )
+  )
+    out[out.length - 1].voltear = rev.map(e => e.id).join(",");
   // Áreas que se suman dos veces: dentro del área del piso (u otra que se cuenta) y contadas también
   const dob = apDobles();
   if (
@@ -256,7 +267,7 @@ function revRender() {
   $("revLista").innerHTML = REV_L.length
     ? REV_L.map(
         (o, i) =>
-          `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}${o.nocontar ? `<button type="button" class="vw-btn" data-revn="${o.nocontar}" title="Las pone en «No se cuenta»: su superficie ya está en el área que las encierra">No contarlas</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`
+          `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}${o.voltear ? `<button type="button" class="vw-btn" data-revv="${o.voltear}" title="Círculo al muro y líneas de llegada hacia el ambiente">Voltear</button>` : ""}${o.nocontar ? `<button type="button" class="vw-btn" data-revn="${o.nocontar}" title="Las pone en «No se cuenta»: su superficie ya está en el área que las encierra">No contarlas</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`
       ).join("")
     : '<p class="rev-ok">✓ Sin observaciones: el diseño está conectado y completo.</p>';
   $("revLista").insertAdjacentHTML("beforeend", revDuchas());
@@ -279,6 +290,13 @@ $("revDlg").addEventListener("click", e => {
       toast(`Tablero renombrado a ${o.ren.nom}: sus circuitos entran al cálculo`);
     }
     return revRender();
+  }
+  const pv = e.target.closest("[data-revv]");
+  if (pv) {
+    const n = dsVoltearTomas(pv.dataset.revv.split(","));
+    toast(`${n} ${n === 1 ? "tomacorriente volteado" : "tomacorrientes volteados"}: círculo en el muro`);
+    revRender();
+    return plDibujar();
   }
   const pn = e.target.closest("[data-revn]");
   if (pn) {
