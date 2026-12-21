@@ -18,6 +18,8 @@ const P3 = {
   sal: true,
   alt: false,
   tub: true,
+  // Rayos X: los muros transparentes y las tuberías a la vista; sin él, empotradas en el piso, el techo y los muros
+  rx: false,
   pared: "solida",
   res: "",
   // Luz: día, noche (simulación) o mapa de iluminancia (js/editor/ambientes/planta-3d-luz.js)
@@ -205,6 +207,9 @@ function p3Paredes(G, P, z, h, D, V = []) {
 /* Tuberías como las mide el cálculo (js/calculo/calculo-plano.js): por el techo a la altura del techo, por el piso
    a 0 m y por la pared a la altura del artefacto donde empieza; en cada artefacto, el tramo vertical hasta su altura
    de montaje; en una derivación, lo que sube o baja de una tubería a la otra, y los montantes, de un piso a otro.
+   Como en la obra, empotradas: las del piso en el contrapiso, las del techo en la losa y las que suben a un
+   tomacorriente o un interruptor, dentro del muro, detrás de su caja (no en el punto del símbolo, que en el plano
+   va delante del muro). Con Rayos X (P3.rx), las del piso y el techo quedan a la vista, sobre el piso y bajo el techo.
    ubic(el): { q (piso), bx, by } de la planta visible del elemento, o null. Devuelve los metros de la vista */
 function p3Tuberias(G, { f, hT, alt, ubic }) {
   const els = dsD().els,
@@ -212,8 +217,21 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
     tubs = els.filter(t => t.t === "tub" && Array.isArray(t.pts) && t.pts.length >= 4),
     nivel = new Map(),
     tol = 0.01 / f,
-    // Lo que va por el piso, apenas sobre él para que se vea
-    P3D = (x, y, u, z) => [(x - u.bx) * f, (y - u.by) * f, u.q.z + Math.max(z, 0.03)],
+    // Lo del piso, en el contrapiso (o apenas sobre él con Rayos X); lo del techo, en la losa (o bajo ella)
+    zv = z => (z <= 0 ? (P3.rx ? 0.03 : -0.03) : z >= hT - 1e-6 ? (P3.rx ? hT : hT + 0.04) : z),
+    P3D = (x, y, u, z) => [(x - u.bx) * f, (y - u.by) * f, u.q.z + zv(z)],
+    // Artefacto de pared (ni en el techo ni al ras del piso): el punto dentro del muro, detrás de su caja
+    enMuro = (s, u, h) => {
+      if (!s || h === null || h >= hT - 0.01 || h < 0.05) return null;
+      const x = (s.x - u.bx) * f,
+        y = (s.y - u.by) * f,
+        w = p3MuroCerca(
+          x,
+          y,
+          G.amb.filter(a => Math.abs(a.z - u.q.z) < 1e-6)
+        );
+      return w && [w.q[0] - w.n[0] * 0.04, w.q[1] - w.n[1] * 0.04];
+    },
     m = { h: 0, v: 0 };
   tubs.forEach(t => {
     const u = ubic(t);
@@ -230,14 +248,18 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
     nivel.set(t.id, lv);
     for (let j = 0; j + 1 < c.length; j += 2) pts.push(P3D(c[j], c[j + 1], u, lv));
     for (let j = 1; j < pts.length; j++) m.h += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
-    // Los tramos verticales hasta cada artefacto, unidos a la tubería con su codo
-    const camino = [...pts];
+    // Los tramos verticales hasta cada artefacto, unidos a la tubería con su codo; en un artefacto de pared, la
+    // tubería llega al muro y sube (o baja) por dentro de él hasta su caja
+    const camino = [...pts],
+      [w0, w1] = [enMuro(s0, u, h0), enMuro(s1, u, h1)];
+    if (w0) camino[0] = [...w0, camino[0][2]];
+    if (w1) camino[camino.length - 1] = [...w1, camino[camino.length - 1][2]];
     if (h0 !== null) {
-      camino.unshift(P3D(t.pts[0], t.pts[1], u, h0));
+      camino.unshift(w0 ? [...w0, u.q.z + h0] : P3D(t.pts[0], t.pts[1], u, h0));
       m.v += Math.abs(lv - h0);
     }
     if (h1 !== null) {
-      camino.push(P3D(t.pts[t.pts.length - 2], t.pts[t.pts.length - 1], u, h1));
+      camino.push(w1 ? [...w1, u.q.z + h1] : P3D(t.pts[t.pts.length - 2], t.pts[t.pts.length - 1], u, h1));
       m.v += Math.abs(lv - h1);
     }
     G.tubs.push({
@@ -520,10 +542,11 @@ function p3Abiertas() {
     o = [Math.cos(y), Math.sin(y)];
   return n => n[0] * o[0] + n[1] * o[1] > 0.08;
 }
-// Placa o caja de lado a lado (w) y de alto (hh) sobre el muro m, a la altura z, saliendo prof del muro
-function p3Placa(op, m, z, w, hh, prof, col, k, sale = 0) {
+// Placa o caja de lado a lado (w) y de alto (hh) sobre el muro m, a la altura z, saliendo prof del muro (corrida lado
+// a lo largo del muro)
+function p3Placa(op, m, z, w, hh, prof, col, k, sale = 0, lado = 0) {
   const { q, d, n } = m,
-    c = [q[0] + n[0] * sale, q[1] + n[1] * sale],
+    c = [q[0] + n[0] * sale + d[0] * lado, q[1] + n[1] * sale + d[1] * lado],
     P = [
       [c[0] - (d[0] * w) / 2, c[1] - (d[1] * w) / 2],
       [c[0] + (d[0] * w) / 2, c[1] + (d[1] * w) / 2],
@@ -616,6 +639,28 @@ function p3Escena(G) {
   const noche = P3.luz === "noche";
   G.muros.forEach(({ P, z0, z1, n, ai, v }) => {
     if (abre(n)) return;
+    // Rayos X: el muro transparente, para ver las tuberías dentro
+    if (P3.rx && P3.tub) {
+      vidrio(
+        m =>
+          P.forEach((a, i) => {
+            const b = P[(i + 1) % P.length];
+            m.cara(
+              [
+                [...a, z1],
+                [...b, z1],
+                [...b, z0],
+                [...a, z0]
+              ],
+              PARED,
+              T3_MAT.vidrio
+            );
+          }),
+        [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2, (z0 + z1) / 2],
+        0.22
+      );
+      return P.forEach((a, i) => arista([...a, z0], [...P[(i + 1) % P.length], z0]));
+    }
     if (!v) return op.losa(P, z0, z1, noche ? p3LuzPared(G, ai, PARED) : PARED, noche ? T3_MAT.ambiente : T3_MAT.pared);
     // Mampara de vidrio: sus caras transparentes y el borde de arriba
     vidrio(
@@ -689,12 +734,19 @@ function p3Escena(G) {
         p3Placa(op, muro, z - 0.2, 0.012, 0.06, 0.012, OSCURO, T3_MAT.plastico, 0.094);
         return;
       }
-      if (tipo === "toma" || tipo === "int") {
-        p3Placa(op, muro, z, 0.075, 0.12, 0.01, res ? c : BLANCO, T3_MAT.plastico);
-        if (tipo === "toma")
-          [-0.022, 0.022].forEach(dz => p3Placa(op, muro, z + dz, 0.034, 0.024, 0.004, OSCURO, T3_MAT.plastico, 0.009));
-        else p3Placa(op, muro, z, 0.028, 0.05, 0.008, res ? c : C("#e9e9e4"), T3_MAT.plastico, 0.009);
+      // Tomacorriente doble: placa horizontal con las dos tomas lado a lado; interruptor: placa vertical
+      if (tipo === "toma") {
+        p3Placa(op, muro, z, 0.12, 0.075, 0.01, res ? c : BLANCO, T3_MAT.plastico);
+        [-0.028, 0.028].forEach(dl =>
+          p3Placa(op, muro, z + 0.004, 0.026, 0.034, 0.004, OSCURO, T3_MAT.plastico, 0.009, dl)
+        );
         // Un punto del color de su sistema, para distinguirla
+        p3Placa(op, muro, z - 0.028, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
+        return;
+      }
+      if (tipo === "int") {
+        p3Placa(op, muro, z, 0.075, 0.12, 0.01, res ? c : BLANCO, T3_MAT.plastico);
+        p3Placa(op, muro, z, 0.028, 0.05, 0.008, res ? c : C("#e9e9e4"), T3_MAT.plastico, 0.009);
         p3Placa(op, muro, z - 0.048, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
         return;
       }

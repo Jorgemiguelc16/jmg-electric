@@ -142,7 +142,7 @@ function p3Cinta(G, cirs) {
           "Arquitectura"
         ) +
         p3Grupo(
-          `<div class="col">${chk("sal", "Salidas", "Luminarias, interruptores, tomacorrientes, tableros… a su altura de montaje")}${chk("tub", "Tuberías", "Tuberías, bajadas, cajas y montantes, como los mide el cálculo")}${chk("alt", "Alturas", "La altura de montaje de cada salida", !P3.sal)}</div><div class="col">${chk("plano", "Plano en el piso", "El plano de arquitectura en líneas sobre el piso")}${G.ref ? chk("col", "Columna de referencia", "La línea naranja: el punto base de cada planta, el mismo punto del edificio en todos los pisos (Alinear pisos)") : ""}</div>`,
+          `<div class="col">${chk("sal", "Salidas", "Luminarias, interruptores, tomacorrientes, tableros… a su altura de montaje")}${chk("tub", "Tuberías", "Tuberías, bajadas, cajas y montantes, como los mide el cálculo: empotradas en el piso, el techo y los muros, como en la obra")}${chk("rx", "Rayos X", "Muros transparentes y tuberías a la vista, para ver por dónde va cada una hasta su tomacorriente, interruptor o luminaria", !P3.tub)}${chk("alt", "Alturas", "La altura de montaje de cada salida", !P3.sal)}</div><div class="col">${chk("plano", "Plano en el piso", "El plano de arquitectura en líneas sobre el piso")}${G.ref ? chk("col", "Columna de referencia", "La línea naranja: el punto base de cada planta, el mismo punto del edificio en todos los pisos (Alinear pisos)") : ""}</div>`,
           "Elementos"
         ) +
         p3Grupo(

@@ -1975,8 +1975,16 @@ export default ({
         `los metros de la vista (${mt.h.toFixed(2)} + ${mt.v.toFixed(2)}) son los del metrado del cálculo (${mt.calc.toFixed(2)})`
       );
       ok(
-        mt.z.some(z => z.includes(2.9)) && mt.z.some(z => z.includes(0.03)),
-        `una por el techo (2.90 m) y otra por el piso, con sus bajadas (${JSON.stringify(mt.z)})`
+        mt.z.some(z => z.includes(2.94)) && mt.z.some(z => z.includes(-0.03)),
+        `empotradas: una en la losa del techo (2.94 m) y otra en el contrapiso, con sus bajadas (${JSON.stringify(mt.z)})`
+      );
+      // Rayos X: a la vista, bajo el techo (2.90 m) y sobre el piso; los muros transparentes
+      const rx = await J(
+        "(() => { P3.rx = true; p3Render(true); const z = T3.G.tubs.map(q => q.pts.map(p => +p[2].toFixed(3))), h = T3.G.metros.h + T3.G.metros.v; P3.rx = false; p3Render(true); return { z, h }; })()"
+      );
+      ok(
+        rx.z.some(z => z.includes(2.9)) && rx.z.some(z => z.includes(0.03)) && Math.abs(rx.h - mt.calc) < 1e-6,
+        `Rayos X: tuberías a la vista, los mismos metros (${JSON.stringify(rx)})`
       );
       await clic("#p3Rib [data-p3c=tub]");
       ok((await J("T3.G.tubs.length")) === 0, "la casilla «Tuberías» las quita");
