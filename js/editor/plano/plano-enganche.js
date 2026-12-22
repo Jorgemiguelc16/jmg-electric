@@ -196,9 +196,10 @@ function plPuntoActual() {
   if (!PLH.cur) return null;
   let p = PLH.eng ? [PLH.eng[0], PLH.eng[1]] : PLH.cur.slice();
   if (!PLH.eng && DSU.forz && !PLH.libre) p = dsAlaRejilla(p);
-  // La columna del 3D se marca por dos esquinas: sin orto ni rastreo polar (js/editor/ambientes/muros-dibujo.js)
+  // La columna y el muro en diagonal del 3D se marcan por dos esquinas: sin orto ni rastreo polar
+  // (js/editor/ambientes/muros-dibujo.js)
   const u =
-    !(PLH.h === "muro3" && M3.t === "c") &&
+    !(PLH.h === "muro3" && (M3.t === "c" || (M3.t === "+" && M3.f === "auto"))) &&
     (PLH.pts[PLH.pts.length - 1] ||
       (PLH.arr && PLH.arr.base) ||
       (PLH.agarre && !["m", "o", "giro", "letra"].includes(PLH.agarre.t) ? [PLH.agarre.x, PLH.agarre.y] : null));

@@ -2685,6 +2685,8 @@ export default ({
       );
       await clic('#abDlg [data-m3modo="muro"]');
       ok(await J("PLH.h === 'muro3' && $('abDlg').hidden"), "Dibujar muro: la herramienta");
+      // Esta prueba marca el muro por su eje (la forma de antes); el clic dentro del muro va en otra prueba
+      await ev("M3.f = 'eje'; 1");
       const { X, Y, u } = await J("window.__m3");
       await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 11 * ${u}, ${Y} + 7 * ${u}); 1`);
       await clicPlano(X + 6 * u, Y + 3.07 * u, 0);
@@ -2729,7 +2731,7 @@ export default ({
         await J("abLado([0, 0], [1, 0], [0.5, 0.8]) === 1 && abLado([0, 0], [1, 0], [0.5, -0.8]) === -1"),
         "el lado de apertura sale del arco de la puerta"
       );
-      await ev("PL_MOD.trazos.splice(-3); EPL.m3 = []; delete window.__m3; 1");
+      await ev("PL_MOD.trazos.splice(-3); EPL.m3 = []; M3.f = 'auto'; delete window.__m3; 1");
     }
   );
 
@@ -2739,7 +2741,7 @@ export default ({
       await ejemplo("uni");
       await abrirPlano();
       await ev(
-        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true, muros: 'dib' }); Object.assign(M3, { k: 'muro', e: 0.15, aj: true, ver: false }); 1"
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true, muros: 'dib' }); Object.assign(M3, { k: 'muro', e: 0.15, aj: true, ver: false, f: 'eje', cf: 'auto' }); 1"
       );
       // Casa de 10 × 6 m con muro de 15 cm y una columna de 0.30 × 0.30 m afuera (líneas en MUROS)
       const { X, Y, u } = await J(`(() => {
@@ -2911,7 +2913,172 @@ export default ({
         "sin muros dibujados: los de las áreas, con el aviso"
       );
       await ev(
-        "p3Modo(false); abCerrar(); M3.ver = false; Object.assign(M3, { k: 'muro', e: 0.15 }); PL_MOD.trazos.splice(-3); EPL.m3 = []; delete window.__m3d; delete window.__m3s; 1"
+        "p3Modo(false); abCerrar(); M3.ver = false; Object.assign(M3, { k: 'muro', e: 0.15, f: 'auto' }); PL_MOD.trazos.splice(-3); EPL.m3 = []; delete window.__m3d; delete window.__m3s; 1"
+      );
+    }
+  );
+  prueba(
+    "Marcar muros y columnas del 3D: un clic dentro del muro, en diagonal, inclinado, columna circular, pinzamientos y repetir",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', col: true, muros: 'dib' }); Object.assign(M3, { t: '+', k: 'muro', e: 0.15, aj: true, ver: true, f: 'auto', cf: 'auto' }); M3_ULT = false; 1"
+      );
+      // Casa de 10 × 6 m con muro de 15 cm (líneas en MUROS) y una columna circular de 0.40 m dibujada como círculo
+      const { X, Y, u } = await J(`(() => {
+        const X = ${OX} + 200 / EPL.f, Y = ${OY}, u = 1 / EPL.f, e = 0.15 * u;
+        const rect = (x0, y0, x1, y1) => ({ k: "l", ent: "LWPOLYLINE", capa: "MUROS", c: true, p: [x0, y0, x1, y0, x1, y1, x0, y1] });
+        const circ = [];
+        for (let i = 0; i < 36; i++) circ.push(X + 5 * u + 0.2 * u * Math.cos((i * Math.PI) / 18), Y + 3 * u + 0.2 * u * Math.sin((i * Math.PI) / 18));
+        PL_MOD.trazos.push(rect(X, Y, X + 10 * u, Y + 6 * u), rect(X + e, Y + e, X + 10 * u - e, Y + 6 * u - e), { k: "l", ent: "CIRCLE", capa: "COLUMNAS", c: true, p: circ });
+        EPL.plantas = [];
+        EPL.m3 = [];
+        dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X + e, Y + e, X + 10 * u - e, Y + e, X + 10 * u - e, Y + 6 * u - e, X + e, Y + 6 * u - e], ar: { tp: "tech", n: "Sala m3m", amb: "sala" } });
+        edCambio();
+        window.__m3m = { X, Y, u };
+        return window.__m3m;
+      })()`);
+      await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 16 * ${u}, ${Y} + 7 * ${u}); m3Dibujar('+'); 1`);
+      ok(
+        await J("PLH.h === 'muro3' && !!$('edPropC').querySelector('select[data-m3p=f]')"),
+        "Muro: «Cómo marcarlo» en Propiedades"
+      );
+      // Un clic dentro del muro de abajo: lo toma entero, de esquina a esquina, con su espesor
+      await clicPlano(X + 5 * u, Y + 0.07 * u, 0);
+      const m1 = await J(
+        `(() => { const o = EPL.m3[0], f = EPL.f; return o && { t: o.t, ex: o.ex, e: o.e, x0: +((o.x0 - ${X}) * f).toFixed(3), x1: +((o.x1 - ${X}) * f).toFixed(3), y: +((o.y0 - ${Y}) * f).toFixed(3) }; })()`
+      );
+      ok(
+        m1 && m1.t === "+" && m1.ex === 1 && m1.e === 0.15 && m1.x0 === 0 && m1.x1 === 10 && m1.y === 0.075,
+        `un clic dentro del muro: 10 × 0.15 m, exacto (${JSON.stringify(m1)})`
+      );
+      ok(await J("PLH.h === 'muro3' && PLH.pts.length === 0"), "la herramienta sigue para el siguiente muro");
+      await clicPlano(X + 6 * u, Y + 0.08 * u, 0);
+      ok(await J("EPL.m3.length === 1"), "otro clic en el mismo muro no lo duplica");
+      // Diagonal: dos esquinas opuestas (la primera, enganchada a una esquina del plano)
+      const m2 = await J(`(() => {
+        const { X, Y, u } = window.__m3m, f = EPL.f, e = 0.15 * u;
+        PLH.eng = [X, Y, 1]; PLH.pts = [[X, Y]]; m3Punto(1);
+        const espera = PLH.pts.length === 1 && /esquina opuesta/.test($("plCmdT").textContent);
+        PLH.pts.push([X + e, Y + 6 * u]); m3Punto(2); PLH.eng = null;
+        const o = EPL.m3[1];
+        return o && { espera, ex: o.ex, e: o.e, x: +((o.x0 - X) * f).toFixed(3), y0: +((o.y0 - Y) * f).toFixed(3), y1: +((o.y1 - Y) * f).toFixed(3) };
+      })()`);
+      ok(
+        m2 && m2.espera && m2.ex === 1 && m2.e === 0.15 && m2.x === 0.075 && m2.y0 === 0 && m2.y1 === 6,
+        `muro en diagonal: el lado corto es el espesor (${JSON.stringify(m2)})`
+      );
+      ok(await J("m3Diagonal([0, 0], [0.5 / EPL.f, 0.5 / EPL.f]) === null"), "una diagonal cuadrada no es un muro");
+      // Inclinado: dos esquinas de una cara y un punto de la otra
+      const m3 = await J(`(() => {
+        const { X, Y, u } = window.__m3m, f = EPL.f;
+        M3.f = "3p"; PLH.pts = [[X + 2 * u, Y + 2 * u], [X + 5 * u, Y + 5 * u], [X + 2 * u + 0.2 * u, Y + 2 * u - 0.2 * u]]; m3Punto(3); M3.f = "auto";
+        const o = EPL.m3[2];
+        return o && { ex: o.ex, e: o.e, L: +(Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * f).toFixed(3) };
+      })()`);
+      ok(
+        m3 && m3.ex === 1 && m3.e === 0.283 && m3.L === 4.243,
+        `muro inclinado por tres puntos (${JSON.stringify(m3)})`
+      );
+      // Columna circular: un clic dentro del círculo del plano
+      await ev("m3Modo('c'); edProps(); 1");
+      ok(await J("!!$('edPropC').querySelector('select[data-m3p=cf]')"), "Columna: «Cómo marcarla» en Propiedades");
+      await clicPlano(X + 5 * u, Y + 3 * u, 0);
+      const c1 = await J(
+        "(() => { const o = EPL.m3[3], f = EPL.f; return o && { ci: o.ci, d: +((o.x1 - o.x0) * f).toFixed(3), h: +((o.y1 - o.y0) * f).toFixed(3) }; })()"
+      );
+      ok(
+        c1 && c1.ci === 1 && c1.d === 0.4 && c1.h === 0.4,
+        `columna circular tomada del plano: Ø 0.40 m (${JSON.stringify(c1)})`
+      );
+      // Columna circular sin dibujo: centro y borde
+      const c2 = await J(`(() => {
+        const { X, Y, u } = window.__m3m, f = EPL.f;
+        M3.cf = "cir"; PLH.pts = [[X + 3 * u, Y + 2 * u], [X + 3.25 * u, Y + 2 * u]]; m3Punto(2);
+        const o = EPL.m3[4];
+        return o && { ci: o.ci, d: +((o.x1 - o.x0) * f).toFixed(3) };
+      })()`);
+      ok(c2 && c2.ci === 1 && c2.d === 0.5, `columna circular por centro y borde: Ø 0.50 m (${JSON.stringify(c2)})`);
+      // Rejilla: el muro exacto no se prolonga; el círculo queda como columna, sin muro (el 3D pone un cilindro)
+      const R = await J(`(() => {
+        const { X, Y, u } = window.__m3m, R = m3Dibujados({ x0: X - u, y0: Y - u, x1: X + 15 * u, y1: Y + 7 * u }),
+          k = (x, y) => Math.floor(R.H - (Y + y * u - R.Y0) / R.cel) * R.W + Math.floor((X + x * u - R.X0) / R.cel);
+        return { muro: R.wall[k(5, 0.075)], fuera: R.wall[k(10.05, 0.075)], ci: R.ci.length, col: R.col[k(5, 3)], sinMuro: R.wall[k(5, 3)] };
+      })()`);
+      ok(
+        R.muro === 1 && R.fuera === 0 && R.ci === 2 && R.col === 1 && R.sinMuro === 0,
+        `rejilla: muro exacto y columnas circulares (${JSON.stringify(R)})`
+      );
+      ok(
+        await J(
+          "(() => { const v = planoValido(JSON.parse(JSON.stringify(EPL))).m3; return v.length === 5 && v[0].ex === 1 && v[3].ci === 1 && v[4].ci === 1 && v[3].e === undefined; })()"
+        ),
+        "muros exactos y columnas circulares se guardan con el plano (validados)"
+      );
+      // Repetir: al salir de la herramienta, clic derecho → «Repetir: Columna circular»; Intro también
+      await ev("plHerr(null); 1");
+      ok(await J("M3_ULT === true && !PLH.h"), "al salir, queda para repetir");
+      await ev(
+        `(() => { const [x, y] = plAPant(${X} + 12 * ${u}, ${Y} + 3 * ${u}), r = plBase.getBoundingClientRect(); plLienzo.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + (x * r.width) / plBase.width, clientY: r.top + (y * r.height) / plBase.height })); return 1; })()`
+      );
+      ok(
+        await J(
+          "!ED_MENU.hidden && /Repetir: Columna circular/.test(ED_MENU.querySelector('[data-edm=repetir]').textContent)"
+        ),
+        "clic derecho: «Repetir: Columna circular» arriba del menú"
+      );
+      await clic('#edMenu [data-edm="repetir"]');
+      ok(await J("PLH.h === 'muro3' && M3.t === 'c' && M3.cf === 'cir'"), "Repetir abre la herramienta como estaba");
+      // Con un comando escrito antes (Intro también lo repite), gana lo último: los muros
+      await ev("plHerr(null); M3.cf = 'auto'; ED.ultCmd = 'Z'; 1");
+      await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await esperar(60);
+      ok(await J("PLH.h === 'muro3'"), "Intro también repite");
+      await ev("plHerr(null); edEjecutar('Z'); 1");
+      ok(await J("M3_ULT === false && ED.ultCmd === 'Z'"), "un comando escrito después pasa a ser lo que repite Intro");
+      await ev("plHerr('muro3'); plHerr('lin'); plHerr(null); 1");
+      ok(await J("M3_ULT === false"), "otra herramienta después de los muros también");
+      await ev("ED.ultCmd = null; 1");
+      // Pinzamientos: la cara de arriba del muro de abajo sube 10 cm (la de abajo queda fija); el extremo acorta el largo
+      const pz = await J(`(() => {
+        const { X, Y, u } = window.__m3m, f = EPL.f, o = EPL.m3[0];
+        m3Elegir(o.id);
+        const caras = m3Agarres(o).map(g => g.t).join();
+        const g = m3Agarres(o).find(g => g.t === "s+"), [gx, gy] = plAPant(g.p[0], g.p[1]);
+        const ag = m3AgarreEn(gx, gy);
+        if (!ag) return { caras, ag: null };
+        m3AgarreMover(ag, [X + 5 * u, Y + 0.25 * u]);
+        const r1 = { e: o.e, y: +((o.y0 - Y) * f).toFixed(3) };
+        const gb = m3Agarres(o).find(g => g.t === "b"), [bx, by] = plAPant(gb.p[0], gb.p[1]), ab = m3AgarreEn(bx, by);
+        m3AgarreMover(ab, [X + 8 * u, Y + 3 * u]);
+        return { caras, t: ag.t, ...r1, L: +((o.x1 - o.x0) * f).toFixed(3), y1: +((o.y1 - Y) * f).toFixed(3) };
+      })()`);
+      ok(
+        pz.caras === "a,b,s+,s-" && pz.t === "s+" && pz.e === 0.25 && pz.y === 0.125 && pz.L === 8 && pz.y1 === 0.125,
+        `pinzamientos: espesor por la cara y largo por el extremo (${JSON.stringify(pz)})`
+      );
+      const pc = await J(`(() => {
+        const { X, Y, u } = window.__m3m, f = EPL.f, o = EPL.m3[3];
+        m3Elegir(o.id);
+        const g = m3Agarres(o).find(g => g.t === "cr"), [gx, gy] = plAPant(g.p[0], g.p[1]);
+        m3AgarreMover(m3AgarreEn(gx, gy), [X + 5 * u + 0.3 * u, Y + 3 * u]);
+        return { d: +((o.x1 - o.x0) * f).toFixed(3), cx: +(((o.x0 + o.x1) / 2 - X) * f).toFixed(3), ficha: !!$("edPropC").querySelector("[data-m3f=d]") };
+      })()`);
+      ok(
+        pc.d === 0.6 && pc.cx === 5 && pc.ficha,
+        `columna circular: el borde cambia el diámetro (${JSON.stringify(pc)})`
+      );
+      // 3D: las columnas circulares son cilindros
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(400);
+      const g3 = await J("(P3_G.colsC || []).map(c => +c.r.toFixed(3))");
+      ok(
+        g3.length === 2 && g3.includes(0.3) && g3.includes(0.25),
+        `3D: dos columnas cilíndricas (${JSON.stringify(g3)})`
+      );
+      await ev(
+        "p3Modo(false); AB.sel = null; M3.ver = false; Object.assign(M3, { t: '+', f: 'auto', cf: 'auto' }); M3_ULT = false; PL_MOD.trazos.splice(-3); EPL.m3 = []; delete window.__m3m; 1"
       );
     }
   );

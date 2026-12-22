@@ -347,6 +347,11 @@ function m3AlModelo(G, R, V, M, z, h, ambQ) {
       zz = Math.max(zz, h1);
     });
   });
+  // Columnas circulares dibujadas (R.ci, js/editor/ambientes/muros-dibujo.js): un cilindro hasta el techo
+  (R.ci || []).forEach(o => {
+    const { c, r } = m3Circ(o);
+    (G.colsC = G.colsC || []).push({ c: M(c[0], c[1]), r: r * f, z0: z, z1: z + h });
+  });
 }
 // Aberturas de la caja b en el dibujo: las marcadas y, sin marcar, las puertas del plano (solo su dintel a 2.10 m)
 function m3Vanos(dentro) {

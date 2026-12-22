@@ -264,6 +264,8 @@ function edEjecutar(c) {
     return toast(`Comando «${c}» desconocido · pruebe: ${Object.keys(ED_CMD).slice(0, 14).join(", ")}…`);
   }
   ED.ultCmd = c;
+  // Un comando escrito pasa a ser «lo último» que repite Intro (en vez de los muros del 3D)
+  M3_ULT = false;
   const a = x[0];
   if (a === "duplicar") {
     if (!DS_SEL.size) return toast("Elija primero lo que quiere duplicar");

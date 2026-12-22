@@ -689,6 +689,14 @@ function p3Escena(G) {
     );
     P.forEach((a, i) => arista([...a, z0], [...P[(i + 1) % P.length], z0]));
   });
+  // Columnas circulares (js/editor/ambientes/muros-3d.js): cilindros lisos; con Rayos X, transparentes
+  (G.colsC || []).forEach(({ c, r, z0, z1 }) => {
+    const a = [c[0], c[1], z0],
+      b = [c[0], c[1], z1];
+    if (P3.rx && P3.tub)
+      return vidrio(m => m.cil(a, b, r, r, PARED, T3_MAT.vidrio, 40), [c[0], c[1], (z0 + z1) / 2], 0.22);
+    op.cil(a, b, r, r, PARED, T3_MAT.pared, 40);
+  });
   // Puertas, ventanas y portones en sus vanos (no en las paredes quitadas hacia la vista)
   abPintar(op, vidrio, G, abre);
   // Salidas

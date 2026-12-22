@@ -11,9 +11,14 @@ function plHerr(h) {
     dsCinta();
     plDibujar();
   }
+  /* Al salir de los muros del 3D se puede repetir con clic derecho o Intro (js/editor/ambientes/muros-marcar.js);
+     otra herramienta después ya es «lo último» */
+  if (h && h !== "muro3") M3_ULT = false;
+  else if (PLH.h === "muro3" && !h) M3_ULT = true;
   PLH.h = h;
   PLH.pts = [];
   PLH.sel = [];
+  PLH.m3ag = null;
   PLH.med = null;
   PLH.eng = null;
   PLH.arr = PLH.marco = PLH.alin = PLH.agarre = null;
@@ -395,6 +400,12 @@ plLienzo.addEventListener("pointerdown", e => {
   plCapturar(e);
   PLH.abajo = [X, Y];
   if (PLH.h) return;
+  // Pinzamiento del muro o la columna del 3D elegida (js/editor/ambientes/muros-marcar.js)
+  const m3a = m3AgarreEn(X, Y);
+  if (m3a) {
+    PLH.m3ag = m3a;
+    return;
+  }
   // Seleccionar: un pinzamiento de lo seleccionado edita; un elemento del diseño se elige y se prepara para moverlo;
   // si no, marco de selección
   // Con Ctrl o Mayús (sumar a la selección) no se toman los pinzamientos: el clic elige o quita el elemento
@@ -438,6 +449,14 @@ plLienzo.addEventListener("pointermove", e => {
   PLH.cur = p;
   PLH.libre = e.shiftKey;
   const lejos = PLH.abajo && Math.hypot(X - PLH.abajo[0], Y - PLH.abajo[1]) > 4 * plDpr();
+  if (PLH.m3ag) {
+    if (!lejos && !PLH.m3ag.mov) return;
+    PLH.m3ag.mov = true;
+    PLH.eng = plEnganche(p[0], p[1]);
+    const q = PLH.eng ? [PLH.eng[0], PLH.eng[1]] : p;
+    $("plXY").textContent = `X ${plFm(q[0])}   Y ${plFm(q[1])} m`;
+    return m3AgarreMover(PLH.m3ag, q);
+  }
   // Pinzamiento: la curvatura y la línea de cota siguen al cursor; lo demás se engancha
   if (PLH.agarre) {
     if (!lejos && !PLH.agarre.mov) return;
@@ -490,6 +509,15 @@ plLienzo.addEventListener("pointerup", e => {
     lejos = Math.hypot(X - PLH.abajo[0], Y - PLH.abajo[1]) > 6 * plDpr();
   const abajo = PLH.abajo;
   PLH.abajo = null;
+  if (PLH.m3ag) {
+    const ag = PLH.m3ag;
+    PLH.m3ag = null;
+    PLH.eng = null;
+    if (!ag.mov) return plSobreDibujar();
+    edCambio();
+    edProps();
+    return plSobreDibujar();
+  }
   if (PLH.agarre) {
     const ag = PLH.agarre,
       eng = PLH.eng;
@@ -621,6 +649,11 @@ addEventListener("keydown", e => {
   ) {
     e.preventDefault();
     return edComando(e.key);
+  }
+  // Intro repite lo último: los muros del 3D (js/editor/ambientes/muros-marcar.js) o el último comando escrito
+  if (e.key === "Enter" && !PLH.h && M3_ULT && PL_MOD && $("plCmdIn").hidden) {
+    e.preventDefault();
+    return m3Repetir();
   }
   if (e.key === "Enter" && !PLH.h && ED.ultCmd && PL_MOD && $("plCmdIn").hidden) {
     e.preventDefault();

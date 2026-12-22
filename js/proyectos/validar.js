@@ -235,7 +235,10 @@ function planoValido(v) {
               y1: o.y1,
               ...(o.t === "c" ? {} : { e: n(o.e) && o.e > 0 && o.e <= 2 ? o.e : o.t === "+" ? 0.15 : 0.6 }),
               ...(o.t === "+" && ["muro", "bajo", "vidrio"].includes(o.k) ? { k: o.k } : {}),
-              ...(o.t === "+" && n(o.h) && o.h > 0 && o.h <= 20 ? { h: o.h } : {})
+              ...(o.t === "+" && n(o.h) && o.h > 0 && o.h <= 20 ? { h: o.h } : {}),
+              // Muro marcado por sus caras (exacto, sin prolongarse en las uniones) y columna circular
+              ...(o.t === "+" && o.ex === 1 ? { ex: 1 } : {}),
+              ...(o.t === "c" && o.ci === 1 ? { ci: 1 } : {})
             }))
         }
       : {}),

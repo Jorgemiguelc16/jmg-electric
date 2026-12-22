@@ -76,6 +76,11 @@ function edMenuAbrir(e) {
       ),
     sep = () => it.length && !/<hr>$/.test(it[it.length - 1]) && it.push("<hr>"),
     tit = t => it.push(`<div class="ed-mt">${t}</div>`);
+  // Repetir los muros y columnas del 3D, como estaban (js/editor/ambientes/muros-marcar.js)
+  if (!PLH.h && M3_ULT) {
+    b("repetir", `Repetir: ${esc(m3NomRepetir())}`, "Intro");
+    sep();
+  }
   if (PLH.h) {
     b("terminar", "Terminar", "Intro", PLH.pts.length > 1 || PLH.h === "rec");
     b("cancelar", "Cancelar la herramienta", "Esc");
@@ -480,6 +485,10 @@ function edMenuAccion(a) {
     q = ED_MENU.hidden ? null : ED_MENU.getBoundingClientRect();
   // Dónde estaba el menú: la lista que abre una opción (elegir la planta…) sale en el mismo lugar
   ED_MENU.ult = q ? { x: q.left, y: q.top, t: Date.now() } : null;
+  if (a === "repetir") {
+    edMenuCerrar();
+    return m3Repetir();
+  }
   if (a === "asigcir") return edMenuCircuitos(null);
   if (a.startsWith("asigtab:")) return edMenuCircuitos(dsD().els.find(e => e.id === a.slice(8)));
   if (a.startsWith("asig:")) {

@@ -347,8 +347,12 @@ function plSobreDibujar() {
   // Medición o encuadre en curso, con el punto actual del cursor
   const pts = PLH.pts.slice(),
     q = plPuntoActual();
-  // La columna del 3D por dos esquinas (js/editor/ambientes/muros-dibujo.js), como un encuadre
-  const caja = PLH.h === "planta" || PLH.h === "zventana" || PLH.h === "lamzona" || (PLH.h === "muro3" && M3.t === "c");
+  // La columna y el muro en diagonal del 3D por dos esquinas (js/editor/ambientes/muros-dibujo.js), como un encuadre
+  const caja =
+    PLH.h === "planta" ||
+    PLH.h === "zventana" ||
+    PLH.h === "lamzona" ||
+    (PLH.h === "muro3" && ((M3.t === "c" && M3.cf !== "cir") || (M3.t === "+" && M3.f === "auto")));
   if (caja && pts.length === 1 && q) {
     const [a, b] = plAPant(pts[0][0], pts[0][1]),
       [c, e] = plAPant(q[0], q[1]);
