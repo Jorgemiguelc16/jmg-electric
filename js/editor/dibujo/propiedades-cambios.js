@@ -44,6 +44,8 @@ function dsPropCambio(e) {
       if (ambValido(v)) el.ar.amb = v;
       else delete el.ar.amb;
     } else if (k === "artp" && el.ar) el.ar.tp = PL_TAREA[v] ? v : "tech";
+    // Ascensor, escalera o ducto (js/editor/ambientes/zonas.js)
+    else if ((k === "arzona" || k === "arsube" || k === "arch") && el.ar) znCambiar(el, k, v);
     else if (k === "arrol" && el.ar) apPonerRol(el, v);
     else if (k === "ardep" && el.ar) {
       if (v === "") delete el.ar.dep;

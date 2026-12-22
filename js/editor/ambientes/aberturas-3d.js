@@ -112,6 +112,8 @@ function abPintar(op, vidrio, G, oculta = () => false) {
         );
       },
       e = 0.05;
+    // Puerta de ascensor (js/editor/ambientes/zonas-3d.js)
+    if (A.t === "asc") return zn3PuertaAsc(caja, A, z0, z1);
     if (A.t === "p1" || A.t === "p2") {
       marco(e, -0.01, w + 0.01, MARCO, T3_MAT.madera);
       const lib = L - 2 * e;

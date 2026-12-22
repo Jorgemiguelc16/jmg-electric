@@ -143,7 +143,8 @@ function edPasosEstado() {
   /* Ambientes: las áreas marcadas que no son el área del piso (el contorno exterior o un área sin tipo que encierra a
      otras, js/editor/ambientes/area-piso.js), las que no tienen tipo y las que se suman dos veces */
   const todas = apAreas(),
-    areas = todas.filter(e => !apEsPiso(e, todas)),
+    // Sin el ascensor ni el ducto: no son ambientes (js/editor/ambientes/zonas.js)
+    areas = todas.filter(e => !apEsPiso(e, todas) && !znHueco(e)),
     conTipo = areas.filter(e => e.ar.amb),
     sinTipo = areas.filter(e => !e.ar.amb),
     dobles = hayPlano ? apDobles() : [],

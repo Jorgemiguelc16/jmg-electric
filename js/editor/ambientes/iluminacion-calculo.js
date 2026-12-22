@@ -19,7 +19,10 @@ const IL_EST = {
 // Cálculo del diseño que está en el editor, con los criterios del proyecto
 function ilCalc() {
   if (!amHayPlano()) return null;
-  return lumCalc({ f: EPL.f, plantas: EPL.plantas, dis: dsD() }, ctx(estado()), lumPar(PROY));
+  // Sin los ascensores ni los ductos (no son ambientes: js/editor/ambientes/zonas.js)
+  const D = dsD(),
+    dis = D && D.els.some(znHueco) ? { ...D, els: D.els.filter(e => !znHueco(e)) } : D;
+  return lumCalc({ f: EPL.f, plantas: EPL.plantas, dis }, ctx(estado()), lumPar(PROY));
 }
 function ilAbrir() {
   if (!amHayPlano()) return toast("Primero abra el plano de arquitectura");

@@ -467,6 +467,11 @@ function disValido(v) {
                   // Área del piso (js/editor/ambientes/area-piso.js)
                   // (false: el proyectista dijo que es un ambiente, no se vuelve a tomar como área del piso)
                   ...(typeof e.ar.piso === "boolean" ? { piso: e.ar.piso } : {}),
+                  // Zona especial (js/editor/ambientes/zonas.js): ascensor o ducto, hacia dónde sube la escalera o da
+                  // la puerta del ascensor, y la contrahuella de la escalera (criterio del 3D)
+                  ...(e.ar.zona === "asc" || e.ar.zona === "duc" ? { zona: e.ar.zona } : {}),
+                  ...([0, 90, 180, 270].includes(e.ar.sube) ? { sube: e.ar.sube } : {}),
+                  ...(n(e.ar.ch) && e.ar.ch >= 0.12 && e.ar.ch <= 0.22 ? { ch: e.ar.ch } : {}),
                   // Edificio: tipo de departamento del área
                   ...(Number.isInteger(e.ar.dep) && e.ar.dep >= 0 && e.ar.dep < 100 ? { dep: e.ar.dep } : {}),
                   // Tipo de luminaria elegido para el cálculo de iluminación del ambiente

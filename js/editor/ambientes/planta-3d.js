@@ -376,7 +376,9 @@ function p3Modelo() {
     sims = P3.sal ? dsD().els.filter(s => s.t === "sim" && DS_CAT[s.k] && !PL_PASO.has(s.k) && !DP_MON.has(s.k)) : [],
     [, , hP, solido] = p3Pared(),
     puertas = solido ? p3Puertas() : [],
-    lim = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity, zt: -Infinity };
+    lim = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity, zt: -Infinity },
+    // Ascensores, ductos y escaleras (js/editor/ambientes/zonas-3d.js)
+    Z = zn3Zonas(A, pisos, f);
   vis.forEach(q => {
     q.plantas.forEach(({ i, bx, by }) => {
       G.plz[i] = { bx, by };
@@ -398,7 +400,9 @@ function p3Modelo() {
           .map(d => ({ h: M(...d.h), e: d.e.map(p => M(...p)) })),
         V = solido ? abVanos(dentro, M) : [],
         pisoA = mias.filter(a => apEsPiso(a, A)),
-        cuartos = mias.filter(a => !apEsPiso(a, A)),
+        // El ascensor y el ducto no son ambientes: se arman como huecos (zn3Planta)
+        cuartos = mias.filter(a => !apEsPiso(a, A) && !znHueco(a)),
+        ZV = zn3Vanos(Z, pisos.indexOf(q), q.k),
         ambQ = [],
         // Muros del plano: en el encuadre de la planta o, sin plantas, alrededor de las áreas
         caja =
@@ -421,6 +425,8 @@ function p3Modelo() {
                 : null
             : null;
       if (RM) G.murosPlano = P3.muros;
+      // Las puertas del ascensor abren su vano en las paredes de al lado
+      if (solido) V.push(...ZV);
       (pisoA.length ? pisoA : cuartos).forEach(a => G.losas.push({ P: P(a), z: q.z, e }));
       cuartos.forEach(a => {
         const pts = P(a),
@@ -463,7 +469,20 @@ function p3Modelo() {
           p: [c[0] / (6 * s), c[1] / (6 * s), q.z + 0.02]
         });
       });
-      if (RM) m3AlModelo(G, RM, m3Vanos(dentro), M, q.z, hP || hT, ambQ);
+      zn3Planta(G, Z, { j: pisos.indexOf(q), q, top, hEnt, hT, hP, muros: solido && !RM, pisos });
+      if (RM)
+        m3AlModelo(
+          G,
+          RM,
+          [
+            ...m3Vanos(dentro),
+            ...ZV.map(v => ({ ...v, a: [v.a[0] / f + bx, v.a[1] / f + by], b: [v.b[0] / f + bx, v.b[1] / f + by] }))
+          ],
+          M,
+          q.z,
+          hP || hT,
+          ambQ
+        );
       else if (solido) abSueltas(G, V, q.z, hP || hT);
       // El plano de arquitectura en líneas sobre el piso (los trazos que caen en la planta)
       if (P3.plano && typeof PL_MOD !== "undefined" && PL_MOD && Array.isArray(PL_MOD.trazos))
@@ -514,6 +533,7 @@ function p3Modelo() {
     lim.zt = Math.max(lim.zt, q.z + hT);
   });
   G.lim = Number.isFinite(lim.x0) ? lim : { x0: 0, x1: 1, y0: 0, y1: 1, z: 0, zt: 1 };
+  zn3Huecos(G, Z, pisos);
   m3Normales(G);
   // Tuberías y montantes de las plantas que se ven
   const U = new Map();

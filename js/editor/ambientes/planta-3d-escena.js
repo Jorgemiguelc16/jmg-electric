@@ -40,9 +40,15 @@ function p3Escena(G) {
     LUZ = C("#fff4d6"),
     GRIS = C("#b4bac1"),
     resC = R ? C(dsColCir(R.split("|")[1], R.split("|")[0])) : null;
-  G.losas.forEach(({ P, z, e }) => op.losa(P, z - 0.004, z - e, LOSA, T3_MAT.concreto));
-  G.amb.forEach(({ P, z, h, libre, col, mat }) => {
-    op.losa(P, z + 0.012, z, C(col), T3_MAT[mat]);
+  // Con huecos (ascensor, ducto, escalera): en trapecios (js/editor/ambientes/zonas-3d.js)
+  G.losas.forEach(({ P, z, e, H }) =>
+    H
+      ? znLosaHueca(op, P, H, z - 0.004, z - e, LOSA, T3_MAT.concreto)
+      : op.losa(P, z - 0.004, z - e, LOSA, T3_MAT.concreto)
+  );
+  G.amb.forEach(({ P, z, h, libre, col, mat, H, sinPiso }) => {
+    if (!sinPiso && H) znLosaHueca(op, P, H, z + 0.012, z, C(col), T3_MAT[mat]);
+    else if (!sinPiso) op.losa(P, z + 0.012, z, C(col), T3_MAT[mat]);
     const lado = f => P.forEach((a, i) => f(a, P[(i + 1) % P.length]));
     // Solo el contorno: las aristas de las paredes; sin paredes: el borde en el piso
     if (P3.pared === "linea") {
@@ -163,6 +169,8 @@ function p3Escena(G) {
       return vidrio(m => m.cil(a, b, r, r, PARED, T3_MAT.vidrio, 40), [c[0], c[1], (z0 + z1) / 2], 0.22);
     op.cil(a, b, r, r, PARED, T3_MAT.pared, 40);
   });
+  // Peldaños y barandas de las escaleras, fondos y cabinas de los ascensores
+  zn3Pintar(op, arista, G);
   // Puertas, ventanas y portones en sus vanos (no en las paredes quitadas hacia la vista)
   abPintar(op, vidrio, G, abre);
   // Salidas

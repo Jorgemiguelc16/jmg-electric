@@ -146,6 +146,8 @@ function dsDibArea(g, el, col, s) {
   g.closePath();
   g.fill();
   g.restore();
+  // Ascensor, ducto o escalera: su aspa, achurado o flecha (js/editor/ambientes/zonas.js)
+  znDib(g, el, col, s);
   const hp = dsMm(2.5) * s;
   if (hp < 5) return;
   const b = dsBBox(el),

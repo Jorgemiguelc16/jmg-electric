@@ -128,7 +128,7 @@ function dsSobre(g) {
     g.lineWidth = dsGrosor(dsCapa(capa));
     g.setLineDash(h === "tubP" ? [dsMm(3) * PLV.s, dsMm(1.5) * PLV.s] : []);
     g.beginPath();
-    if (h === "rect" || h === "areaR") {
+    if (h === "rect" || h === "areaR" || ZN_HERR[h]) {
       const [a, b] = plAPant(pts[0][0], pts[0][1]),
         [c, e] = plAPant(q[0], q[1]);
       g.rect(a, b, c - a, e - b);
@@ -331,6 +331,7 @@ function dsOrden(h, n) {
   if (h === "rep" || h === "rmur") return dpOrdenRep(h, n);
   if (h === "blq")
     return `<b>Bloque «${esc(PLH.blq ? PLH.blq.n : "")}»</b> · clic para colocarlo (su centro va en el cursor) · puede colocar varios${libre} · <span class="pl-k">Esc</span> terminar`;
+  if (ZN_HERR[h]) return znOrden(h, n);
   if (h === "espejo")
     return `<b>Espejo</b> · ${n ? "Segundo punto de la línea de reflexión" : "Primer punto de la línea de reflexión"}${libre} · <span class="pl-k">Esc</span> salir`;
   if (h.startsWith("col:")) {
@@ -441,6 +442,7 @@ function dsPunto(p) {
   if (dsEsTub(h)) return dsPuntoTub(p);
   if (h === "areaC" || h === "areaE") return dpAreaClic(p, h === "areaE");
   if (h === "areaF") return apMarcar(p);
+  if (ZN_HERR[h]) return znClic(p, h);
   PLH.pts.push(p);
   const n = PLH.pts.length,
     capa = dsCapaPara(h);

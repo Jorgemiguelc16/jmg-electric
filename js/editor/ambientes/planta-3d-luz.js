@@ -123,7 +123,7 @@ function p3LuzPiso(op, G) {
   G.amb.forEach(a => {
     const L = G.luz[a.id],
       z = a.z + 0.014;
-    if (!L) return;
+    if (!L || a.sinPiso) return;
     const base = t3rgb(a.col),
       col = e => (P3.luz === "lux" ? p3LuxCol(e) : base.map((x, j) => Math.min(1, x * p3Brillo(e) * calido[j] * 1.08))),
       { c, x0, y0, nx, ny, E } = L,
@@ -143,7 +143,7 @@ function p3LuzPiso(op, G) {
         if (q.some(([u, w]) => Number.isNaN(E[w * nx + u]))) continue;
         // Solo lo que cae dentro del ambiente (el centro de la celda)
         const m = [x0 + (i + 0.5) * c, y0 + (j + 0.5) * c];
-        if (!plDentro(m[0], m[1], a.P.flat())) continue;
+        if (!plDentro(m[0], m[1], a.P.flat()) || (a.H && a.H.some(h => plDentro(m[0], m[1], h.flat())))) continue;
         const P = q.map(([u, w]) => [pt(u, w), col(E[w * nx + u])]);
         [P[0], P[1], P[2], P[0], P[2], P[3]].forEach(([p, cc]) => put(p, cc));
       }

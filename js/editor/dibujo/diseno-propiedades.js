@@ -381,7 +381,7 @@ function dsProps(c) {
         esPiso ? "Nombre" : "Ambiente",
         `<input type="text" data-dsp="arn" value="${esc(el.ar.n || "")}" maxlength="60" placeholder="${esPiso ? "Área techada · 1er piso" : "Sala, cocina, pasillo…"}">`
       ) +
-      (!esPiso
+      (!esPiso && !znHueco(el)
         ? campo(
             "Tipo de ambiente",
             `<button type="button" class="ds-amb" data-dsa="ambtipo" title="Elegir el tipo de ambiente (Norma EM.010 o propio)">${esc(el.ar.amb && ambTipo(el.ar.amb) ? ambTipo(el.ar.amb).n : "Elegir el tipo…")}<span class="ds-amb-f">▸</span></button>`
@@ -394,6 +394,7 @@ function dsProps(c) {
           )
         : "") +
       `<p class="ds-crit">Para el cálculo: ${esc(PL_TAREA[el.ar.tp] || "")}.</p>` +
+      (!esPiso ? znCampos(el, campo, fila) : "") +
       dsSec("Medidas") +
       fila("Área", `${fmt(dsM2(el), 2)} m²`) +
       fila("Perímetro", `${plFm(dsLargo(el))} m`) +

@@ -323,8 +323,9 @@ function ambRender() {
         e.ar.tp !== "ext" &&
         (AM_PL < 0 || dpPlantaEl(e) === AM_PL) &&
         e.pts.length >= 6 &&
-        // El área del piso no es un ambiente (js/editor/ambientes/area-piso.js)
-        !apEsPiso(e)
+        // El área del piso no es un ambiente (js/editor/ambientes/area-piso.js), ni el ascensor ni el ducto (zonas.js)
+        !apEsPiso(e) &&
+        !znHueco(e)
     );
   $("amPlanta").innerHTML =
     `<option value="-1">${pl.length ? "Todas las plantas" : "Lo visible en pantalla"}</option>` +
