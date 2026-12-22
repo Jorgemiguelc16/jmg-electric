@@ -24,9 +24,10 @@ const M3_DIB = new Map();
 const m3Alto = o => (o.t !== "+" && o.t !== "p" ? 0 : o.h > 0 ? o.h : o.k === "bajo" ? 1 : 0);
 // Donde dos se cruzan gana el muro entero (3), luego el vidrio (2) y el muro bajo más alto (1)
 const m3Rango = (a, v) => (v ? 2 : a > 0 ? 1 : 3);
-// Los muros y columnas se ven en el plano mientras se dibujan, con la ventana abierta o si se pidió verlos siempre
+// Los muros y columnas se ven en el plano mientras se dibujan, con la ventana abierta, con uno elegido (para
+// corregirlo) o si se pidió verlos siempre
 const m3Visible = () =>
-  M3.ver || (typeof PLH !== "undefined" && PLH.h === "muro3") || ($("abDlg") && !$("abDlg").hidden);
+  M3.ver || (typeof PLH !== "undefined" && PLH.h === "muro3") || ($("abDlg") && !$("abDlg").hidden) || !!m3Elegido();
 // Si el punto p (dibujo) cae en el muro o la columna q, con una holgura tol
 // Centro y radio de una columna circular (dibujo)
 const m3Circ = q => ({ c: [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2], r: Math.abs(q.x1 - q.x0) / 2 });
@@ -316,9 +317,9 @@ function m3Orden(n) {
       : `Clic dentro de un muro del plano (lo toma entero) · o designe una esquina del ${nom} para marcarlo en diagonal`;
   if (M3.f === "pts")
     return n >= 3
-      ? `Designe la siguiente esquina · clic en el primer punto o <span class="pl-k">Intro</span> para cerrar el ${nom} · <span class="pl-k">Retroceso</span> quita la última`
+      ? `Designe la siguiente esquina · clic en el primer punto, <span class="pl-k">Intro</span> o <span class="pl-k">Esc</span> cierran y guardan el ${nom} · <span class="pl-k">Ctrl+Z</span> quita la última`
       : n
-        ? `Designe la siguiente esquina del contorno del ${nom} · <span class="pl-k">Retroceso</span> quita la última`
+        ? `Designe la siguiente esquina del contorno del ${nom} · <span class="pl-k">Ctrl+Z</span> quita la última`
         : `Designe una esquina del ${nom}: se marca su contorno punto por punto`;
   if (M3.f === "3p")
     return n === 2
@@ -444,7 +445,8 @@ function m3Punto(n) {
         return m3PoliCerrar();
       }
     }
-    return plOrden();
+    plOrden();
+    return edProps();
   }
   if (M3.t === "+" && M3.f === "3p") {
     if (n < 3) {
@@ -614,7 +616,7 @@ function m3Modo(x) {
   PLH.pts = [];
 }
 const M3_MODOS = [
-  ["c", "Columna", "Un clic dentro de la columna del plano (rectangular o circular), o dos esquinas"],
+  ["c", "Columna", "Rectangular o circular, hasta el techo"],
   ["muro", "Muro", "Hasta el techo"],
   ["bajo", "Muro bajo", "Parapeto o cerco, 1.00 m"],
   ["vidrio", "Vidrio", "Mampara, hasta el techo"]
@@ -638,7 +640,7 @@ function m3Props(c) {
       : M3.f === "auto"
         ? 'Clic dentro de un muro del plano: al pasar el mouse se ilumina el muro que se tomará. Si no lo encuentra, clic en una esquina del muro (se pega a ella) y otro en la esquina opuesta. Clic derecho o <span class="pl-k">Esc</span> para terminar.'
         : M3.f === "pts"
-          ? 'Para muros de cualquier forma (con varias esquinas o curvos): clic en cada esquina del contorno, en orden; para una curva, varios puntos seguidos. Se cierra con un clic en el primer punto o con <span class="pl-k">Intro</span>; <span class="pl-k">Retroceso</span> quita la última esquina.'
+          ? 'Para muros de cualquier forma (con varias esquinas o curvos): clic en cada esquina del contorno, en orden; para una curva, varios puntos seguidos. Se cierra y se guarda con un clic en el primer punto, <span class="pl-k">Intro</span>, <span class="pl-k">Esc</span> o «Terminar». <span class="pl-k">Ctrl+Z</span> o <span class="pl-k">Retroceso</span> quitan el último punto. Después, elegido, sus esquinas se corrigen con los cuadraditos.'
           : M3.f === "3p"
             ? "Para muros inclinados: dos esquinas de una misma cara y un punto de la cara de enfrente, que da el espesor."
             : `Clics seguidos por el medio del muro; ${M3.aj ? "el eje y el espesor salen de las líneas del plano" : "con el espesor escrito"}. <span class="pl-k">Esc</span> corta el muro para empezar otro; otro <span class="pl-k">Esc</span> termina.`;
@@ -675,15 +677,12 @@ function m3Props(c) {
           ? `<label class="ed-pf m3-chk"><input type="checkbox" data-m3p="aj"${M3.aj ? " checked" : ""}><span>Ajustar a las líneas del plano</span></label>`
           : "")) +
     `<p class="pl-nota m3-ayuda">${ayuda}</p>` +
-    `<div class="ed-pb"><button type="button" class="btn sm" data-m3p="fin">Terminar</button><button type="button" class="btn sec sm" data-m3p="ventana">Más opciones…</button></div>`;
+    (!col && M3.f === "pts" && PLH.pts.length
+      ? `<div class="ed-pb"><button type="button" class="btn sm" data-m3p="cerrar"${PLH.pts.length < 3 ? " disabled" : ""} title="Cierra el contorno y guarda el muro (al menos tres esquinas)">Cerrar el muro (${PLH.pts.length})</button><button type="button" class="btn sec sm" data-m3p="quitar" title="Ctrl+Z o Retroceso">Quitar el último punto</button></div>`
+      : "") +
+    `<div class="ed-pb"><button type="button" class="btn sm" data-m3p="fin" title="Sale de la herramienta; un muro punto por punto en curso se cierra y se guarda">Terminar</button><button type="button" class="btn sec sm" data-m3p="ventana">Más opciones…</button></div>`;
 }
-// Pestaña «Muros y columnas» de la ventana: de dónde salen los muros y con qué se dibujan
-function m3Html() {
-  const L = m3Lista(),
-    n = k => L.filter(o => (k === "c" ? o.t === "c" : (o.t === "+" || o.t === "p") && (o.k || "muro") === k)).length,
-    op = (v, t) => `<option value="${v}"${P3.muros === v ? " selected" : ""}>${t}</option>`;
-  return `<p class="pl-nota">Dibuje sobre el plano lo que el 3D levanta: primero las columnas y después los muros. Elija qué dibujar: la ventana se cierra y las opciones quedan en el panel <b>Propiedades</b> mientras dibuja. Puertas y ventanas abren su vano en estos muros.</p><div class="m3-cartas">${M3_MODOS.map(([k, t, d]) => `<button type="button" class="m3-carta" data-m3modo="${k}">${m3Ico(k)}<b>${t}</b><small>${esc(d)}</small><em>${n(k) || ""}</em></button>`).join("")}</div><div class="ab-acc"><label class="chk">Muros del 3D <select data-ab="murosDe">${op("dib", "Dibujados")}${op("plano", "Automáticos del plano (de prueba)")}${op("areas", "De las áreas")}</select></label><label class="chk"><input type="checkbox" data-ab="m3ver"${M3.ver ? " checked" : ""}> Verlos en el plano</label>${P3.muros === "plano" ? '<button type="button" class="btn sm sec" data-ab="m3menos">Quitar un tramo</button>' : ""}<button type="button" class="btn sm sec" data-ab="m3todas"${L.length ? "" : " disabled"}>Borrar todos${L.length ? ` (${L.length})` : ""}</button></div>`;
-}
+// Pestaña «Muros y columnas» de la ventana: m3Html, en js/editor/ambientes/muros-ventana.js
 // Cambio del muro o columna elegida desde su ficha: tipo, espesor, alto o borrar
 function m3Cambiar(id, campo, valor) {
   const o = m3Lista().find(q => q.id === id);
@@ -752,6 +751,8 @@ $("edPropC").addEventListener("click", e => {
   if (b.dataset.m3f) return m3Cambiar(AB.sel, b.dataset.m3f);
   const a = b.dataset.m3p;
   if (a === "fin") return plHerr(null);
+  if (a === "cerrar") return m3PoliCerrar();
+  if (a === "quitar") return m3QuitarPunto();
   if (a === "ventana") {
     plHerr(null);
     return abAbrir(null, "muros");

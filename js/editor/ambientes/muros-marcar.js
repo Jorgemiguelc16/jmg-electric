@@ -223,6 +223,43 @@ function m3PoliCerrar() {
     m3CajaPol({ t: "p", k: M3.k, pg, ...(M3.k === "bajo" ? { h: M3.h } : {}) }),
     `${K.n} de ${P.length} esquinas (${fmt(ar, 2)} m² en planta)`
   );
+  edProps();
+}
+/* Al salir de la herramienta («Terminar», Esc u otra herramienta) con un contorno de tres o más esquinas en curso: se
+   cierra y se guarda (no se pierde lo marcado) y queda elegido, con sus cuadraditos para corregir las esquinas */
+function m3AlSalir() {
+  if (M3.t !== "+" || M3.f !== "pts" || PLH.pts.length < 3) return false;
+  const n = m3Lista().length;
+  m3PoliCerrar();
+  const L = m3Lista();
+  if (L.length > n) AB.sel = L[L.length - 1].id;
+  return true;
+}
+// Quita la última esquina marcada (Retroceso, Ctrl+Z o el botón del panel)
+function m3QuitarPunto() {
+  PLH.pts.pop();
+  plOrden();
+  edProps();
+  plSobreDibujar();
+}
+// Supr con el cursor sobre una esquina del muro por puntos elegido: la quita (quedan al menos tres)
+function m3QuitarEsquina() {
+  const o = m3Elegido();
+  if (!o || o.t !== "p" || !PLH.cur) return false;
+  const [X, Y] = plAPant(PLH.cur[0], PLH.cur[1]),
+    ag = m3AgarreEn(X, Y);
+  if (!ag || ag.t[0] !== "v") return false;
+  if (o.pg.length <= 6) {
+    toast("El muro necesita al menos tres esquinas");
+    return true;
+  }
+  o.pg.splice(2 * +ag.t.slice(1), 2);
+  m3CajaPol(o);
+  edCambio();
+  edProps();
+  plSobreDibujar();
+  toast(`Esquina quitada: el muro queda con ${o.pg.length / 2} esquinas`);
+  return true;
 }
 // Intro o «Terminar» con la herramienta: cierra el contorno; por el eje, corta el muro en curso
 function m3Terminar() {
@@ -557,7 +594,7 @@ function m3Ficha(o) {
       fila("Área en planta", fmt(m3AreaPol(o.pg) * f * f, 2) + " m²") +
       tipo +
       alto(m3Alto(o)) +
-      `<p class="pl-nota">Arrastre los cuadraditos de las esquinas para moverlas; los del medio de cada lado agregan una esquina (para seguir una curva).</p>` +
+      `<p class="pl-nota">Arrastre los cuadraditos de las esquinas para moverlas; los del medio de cada lado agregan una esquina (para seguir una curva). Con el mouse sobre una esquina, <span class="pl-k">Supr</span> la quita.</p>` +
       borrar
     );
   const L = fmt(Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * f, 2),

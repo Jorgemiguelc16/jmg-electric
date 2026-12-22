@@ -2768,6 +2768,24 @@ export default ({
         ),
         "pestaña de muros y columnas: dibujados, cuatro tarjetas"
       );
+      // La ventana se mueve, se agranda y se maximiza como las demás; las formas de marcar pasan a la herramienta
+      const vm = await J(`(() => {
+        const b = document.querySelector("#abDlg .vw"), w0 = b.style.width, f0 = M3.f;
+        document.querySelector('#abDlg [data-ab="max"]').click();
+        const mx = b.classList.contains("max");
+        document.querySelector('#abDlg [data-ab="max"]').click();
+        const r = document.querySelector('#abDlg [data-m3o="f"][value="3p"]');
+        r.checked = true;
+        r.dispatchEvent(new Event("change", { bubbles: true }));
+        const f = M3.f, on = !!document.querySelector('#abDlg .m3-forma.on [value="3p"]');
+        M3.f = f0;
+        abRender();
+        return { w0: !!w0, mx, sale: !b.classList.contains("max"), rs: b.querySelectorAll(".vw-rs").length > 0, f, on, formas: document.querySelectorAll("#abDlg [data-m3o]").length };
+      })()`);
+      ok(
+        vm.w0 && vm.mx && vm.sale && vm.rs && vm.f === "3p" && vm.on && vm.formas === 6,
+        `ventana de muros: se mueve, se agranda y se maximiza; las formas de marcar (${JSON.stringify(vm)})`
+      );
       // Columna: un clic dentro de la del plano la toma entera
       await clic('#abDlg [data-m3modo="c"]');
       ok(
@@ -3124,10 +3142,58 @@ export default ({
         await J("EPL.m3[EPL.m3.length - 1].pg.length === 6 && PLH.h === 'muro3' && !PLH.pts.length"),
         "Intro cierra el contorno y la herramienta sigue"
       );
+      // Ctrl+Z quita el último punto (no deshace el muro anterior); «Terminar» cierra y guarda el muro en curso
+      const nM = await J("EPL.m3.length");
+      await ev(
+        `(() => { const { X, Y, u } = window.__m3m; [[1, 5.5], [2, 5.5]].forEach(([x, y]) => { PLH.pts.push([X + x * u, Y + y * u]); m3Punto(PLH.pts.length); }); return 1; })()`
+      );
+      ok(
+        await J(
+          "!!$('edPropC').querySelector('[data-m3p=quitar]') && $('edPropC').querySelector('[data-m3p=cerrar]').disabled"
+        ),
+        "Propiedades: «Quitar el último punto» y «Cerrar el muro» (con menos de tres, apagado)"
+      );
+      await cdp("Input.dispatchKeyEvent", {
+        type: "keyDown",
+        key: "z",
+        code: "KeyZ",
+        modifiers: 2,
+        windowsVirtualKeyCode: 90
+      });
+      await esperar(40);
+      ok(
+        await J(`PLH.pts.length === 1 && EPL.m3.length === ${nM}`),
+        "Ctrl+Z quita el último punto y no el muro anterior"
+      );
+      await ev(
+        `(() => { const { X, Y, u } = window.__m3m; [[2.2, 5.5], [1.6, 6.5]].forEach(([x, y]) => { PLH.pts.push([X + x * u, Y + y * u]); m3Punto(PLH.pts.length); }); return 1; })()`
+      );
+      await clic('#edPropC [data-m3p="fin"]');
+      const tf = await J(
+        "(() => { const o = EPL.m3[EPL.m3.length - 1]; return { h: PLH.h, n: EPL.m3.length, t: o.t, esq: o.pg.length / 2, sel: AB.sel === o.id, ficha: /por puntos/.test($('edPropC').textContent), ag: m3Agarres(o).length }; })()"
+      );
+      ok(
+        tf.h === null && tf.n === nM + 1 && tf.t === "p" && tf.esq === 3 && tf.sel && tf.ficha && tf.ag === 6,
+        `«Terminar» cierra y guarda el muro, que queda elegido con sus cuadraditos (${JSON.stringify(tf)})`
+      );
+      // La lista de la ventana: «Ver» lo elige en el plano y «Borrar» lo quita
+      await ev("M3.ver = false; abAbrir(null, 'muros'); 1");
+      const li = await J(
+        "(() => { const o = EPL.m3[EPL.m3.length - 1], filas = $('abLista').querySelectorAll('.m3-lista tbody tr').length; $('abLista').querySelector(`[data-m3l=ver][data-id='${o.id}']`).click(); return { filas, n: EPL.m3.length, cerro: $('abDlg').hidden, sel: AB.sel === o.id, ver: M3.ver }; })()"
+      );
+      ok(
+        li.filas === li.n && li.cerro && li.sel && li.ver,
+        `lista de dibujados: una fila por cada uno y «Ver» lo elige en el plano (${JSON.stringify(li)})`
+      );
+      await ev("abAbrir(null, 'muros'); 1");
+      await ev(
+        "$('abLista').querySelector(`[data-m3l=borrar][data-id='${EPL.m3[EPL.m3.length - 1].id}']`).click(); abCerrar(); 1"
+      );
+      ok(await J(`EPL.m3.length === ${nM}`), "«Borrar» de la lista lo quita");
       await ev("plHerr(null); M3.f = 'auto'; 1");
       // Sus cuadraditos: el del medio de un lado agrega una esquina; el contorno se guarda con el plano
       const pg = await J(`(() => {
-        const { X, Y, u } = window.__m3m, f = EPL.f, o = EPL.m3[EPL.m3.length - 2];
+        const { X, Y, u } = window.__m3m, f = EPL.f, o = EPL.m3.find(q => q.t === "p" && q.pg.length === 12);
         m3Elegir(o.id);
         const g = m3Agarres(o).find(g => g.t === "m0"), [gx, gy] = plAPant(g.p[0], g.p[1]), ag = m3AgarreEn(gx, gy);
         m3AgarreMover(ag, [X + 7 * u, Y + 0.8 * u]);
@@ -3137,6 +3203,19 @@ export default ({
       ok(
         pg.t === "v1" && pg.esq === 7 && pg.y0 === 0.8 && pg.ficha && pg.v,
         `muro por puntos: el medio de un lado agrega una esquina; se guarda (${JSON.stringify(pg)})`
+      );
+      // Supr con el mouse sobre una esquina la quita (el muro queda)
+      await ev("(() => { const o = m3Elegido(); PLH.cur = [o.pg[2], o.pg[3]]; return 1; })()");
+      await cdp("Input.dispatchKeyEvent", {
+        type: "keyDown",
+        key: "Delete",
+        code: "Delete",
+        windowsVirtualKeyCode: 46
+      });
+      await esperar(40);
+      ok(
+        await J("!!m3Elegido() && m3Elegido().pg.length === 12"),
+        "Supr sobre una esquina del muro por puntos la quita"
       );
       await ev("AB.sel = null; EPL.m3 = EPL.m3.filter(o => o.t !== 'p'); edCambio(); 1");
       // 3D: las columnas circulares son cilindros

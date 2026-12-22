@@ -241,10 +241,8 @@
 .aps-sin td:last-child {
   color: #b26a00;
 }
-/* Puertas y ventanas (js/editor/ambientes/aberturas.js); la ficha también en la vista 3D */
-.ab-box {
-  width: min(640px, calc(100vw - 32px));
-}
+/* Puertas y ventanas (js/editor/ambientes/aberturas.js); la ficha también en la vista 3D.
+   La ventana se mueve y se agranda como las demás (AB_VW): su tamaño lo pone ventanaMovil */
 .ab-tabla {
   width: 100%;
   border-collapse: collapse;
@@ -349,7 +347,7 @@
 }
 .m3-cartas {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
   margin: 10px 0 4px;
 }
@@ -426,4 +424,99 @@
 }
 .m3-ayuda {
   padding: 6px 10px 0;
+}
+/* Pestaña «Muros y columnas» (js/editor/ambientes/muros-ventana.js): pasos, formas de marcar y lista */
+.m3-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 12px 0 2px;
+  font: 600 12.5px var(--f-body);
+  color: var(--dl-ink, #1f2a36);
+}
+.m3-h:first-of-type {
+  margin-top: 2px;
+}
+.m3-h small {
+  font: 400 11px var(--f-body);
+  color: var(--dl-ink2, #5f6b77);
+}
+.m3-formas {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 6px;
+}
+.m3-fg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+.m3-fg > span {
+  grid-column: 1 / -1;
+  font: 600 11px var(--f-body);
+  color: var(--dl-ink2, #5f6b77);
+}
+.m3-forma {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  padding: 7px 8px;
+  border: 1px solid var(--dl-line, #d6dde6);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.m3-forma:hover {
+  border-color: #18807c;
+}
+.m3-forma.on {
+  border-color: #18807c;
+  background: rgba(24, 128, 124, 0.1);
+}
+.m3-forma input {
+  flex: none;
+  width: auto;
+  margin: 2px 0 0;
+  accent-color: #18807c;
+}
+.m3-forma span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  text-align: left;
+}
+.m3-forma b {
+  font: 600 12px var(--f-body);
+}
+.m3-forma small {
+  font: 11px/1.35 var(--f-body);
+  color: var(--dl-ink2, #5f6b77);
+}
+.m3-lista {
+  margin-top: 6px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--dl-line, #e3e7ec);
+}
+.vw.max .m3-lista {
+  max-height: none;
+}
+.m3-lista thead th {
+  position: sticky;
+  top: 0;
+  background: var(--dl-th, #f3f4f6);
+}
+.m3-lista td:nth-child(2) {
+  font-family: var(--f-body);
+}
+.m3-lista tr.on td {
+  background: rgba(24, 128, 124, 0.12);
+}
+.m3-lista .m3-acc {
+  white-space: nowrap;
+  text-align: right;
+}
+.m3-lista .m3-acc .btn + .btn {
+  margin-left: 4px;
 }

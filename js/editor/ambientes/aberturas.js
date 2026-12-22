@@ -270,11 +270,21 @@ function abCapasPlano() {
   return [...C.keys()].sort((a, b) => a.localeCompare(b));
 }
 /* ---------- Ventana «Puertas y ventanas»: la elegida y los tipos ---------- */
+// Se mueve, se agranda y se maximiza como las demás ventanas (js/ventanas/ventana.js)
+const AB_VW = ventanaMovil(document.querySelector("#abDlg .vw"), "jmg-electric-muros-puertas", {
+  w: 820,
+  h: 640,
+  minW: 560,
+  minH: 360
+});
 function abAbrir(id, tab) {
   if (!PL_MOD || !EPL) return toast("Abra el plano de arquitectura para marcar puertas y ventanas");
   AB.sel = id || null;
   if (tab || id) AB.tab = tab || "puertas";
-  $("abDlg").hidden = false;
+  if ($("abDlg").hidden) {
+    $("abDlg").hidden = false;
+    AB_VW.abrir();
+  }
   vwFondo();
   abRender();
   plSobreDibujar();
@@ -388,6 +398,7 @@ $("abDlg").addEventListener("click", e => {
     return plSobreDibujar();
   }
   if (a === "cerrar") return abCerrar();
+  if (a === "max") return AB_VW.maximizar();
   if (a === "dibujar") return AB.tab === "muros" ? m3Dibujar(M3.t === "c" ? "c" : "+") : abDibujar();
   if (a === "plano") return abUsarPlano();
   if (a === "todas" && confirm(`¿Quitar las ${abLista().length} puertas y ventanas marcadas? (se puede deshacer)`)) {

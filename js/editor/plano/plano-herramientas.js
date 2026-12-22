@@ -15,6 +15,8 @@ function plHerr(h) {
      otra herramienta después ya es «lo último» */
   if (h && h !== "muro3") M3_ULT = false;
   else if (PLH.h === "muro3" && !h) M3_ULT = true;
+  // Un muro punto por punto en curso se cierra y se guarda al salir
+  if (PLH.h === "muro3" && h !== "muro3") m3AlSalir();
   PLH.h = h;
   PLH.pts = [];
   PLH.sel = [];
@@ -63,7 +65,7 @@ function plOrden(txt) {
       };
     c.innerHTML = dsEsHerr(PLH.h)
       ? dsOrden(PLH.h, n)
-      : `<b>${PL_NOMH[PLH.h]}</b> · ${T[PLH.h]} · <span class="pl-k">Esc</span> para salir`;
+      : `<b>${PL_NOMH[PLH.h]}</b> · ${T[PLH.h]}${/pl-k">Esc</.test(T[PLH.h]) ? "" : ' · <span class="pl-k">Esc</span> para salir'}`;
   }
   $("plCmd").hidden = !c.innerHTML;
 }
@@ -613,6 +615,8 @@ addEventListener("keydown", e => {
   if (ctrl && (k === "z" || k === "y")) {
     if (enCampo) return;
     e.preventDefault();
+    // Marcando un muro del 3D: Ctrl+Z quita el último punto
+    if (k === "z" && !e.shiftKey && PLH.h === "muro3" && PLH.pts.length) return m3QuitarPunto();
     return edHist(k === "y" || e.shiftKey ? 1 : -1);
   }
   if (enCampo) return;
@@ -682,8 +686,10 @@ addEventListener("keydown", e => {
     // Con un recorrido, polilínea o tubería en curso, Esc la termina; con otra herramienta, sale de ella; si no,
     // suelta la selección
     if (PLH.h === "rec" && !PLH.med && PLH.pts.length > 1) return plTerminarRecorrido();
-    // Muros del 3D: Esc corta el muro en curso y la herramienta sigue para el siguiente
+    // Muros del 3D: Esc cierra el muro punto por punto (con tres esquinas o más) o corta el muro en curso; la
+    // herramienta sigue para el siguiente
     if (PLH.h === "muro3" && PLH.pts.length) {
+      if (M3.t === "+" && M3.f === "pts" && PLH.pts.length >= 3) return m3PoliCerrar();
       PLH.pts = [];
       plOrden();
       return plSobreDibujar();
@@ -694,6 +700,7 @@ addEventListener("keydown", e => {
       return plSobreDibujar();
     }
     if (PLH.h) return plHerr(null);
+    if (!PLH.h && m3Elegido()) return m3Elegir(null);
     if (DS_SEL.size || PLH.obj >= 0 || PL_ASEL.size) {
       DS_SEL.clear();
       PL_ASEL.clear();
@@ -708,9 +715,7 @@ addEventListener("keydown", e => {
   } else if (e.key === "Backspace" && PLH.h === "muro3" && PLH.pts.length) {
     // Quita la última esquina marcada
     e.preventDefault();
-    PLH.pts.pop();
-    plOrden();
-    plSobreDibujar();
+    m3QuitarPunto();
   } else if (e.key === "Enter" && (PLH.h === "rec" || dsEsHerr(PLH.h))) {
     e.preventDefault();
     if (PLH.h === "rec") plTerminarRecorrido();
@@ -719,7 +724,8 @@ addEventListener("keydown", e => {
     // Un muro o columna del 3D elegida (js/editor/ambientes/muros-dibujo.js)
     if (!PLH.h && m3Elegido()) {
       e.preventDefault();
-      return m3Cambiar(AB.sel, "borrar");
+      // Sobre una esquina de un muro por puntos, quita solo esa esquina
+      return m3QuitarEsquina() || m3Cambiar(AB.sel, "borrar");
     }
     e.preventDefault();
     if (!edQuitarVerticeBajoCursor()) edBorrar(false);
