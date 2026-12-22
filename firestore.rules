@@ -5,7 +5,7 @@ rules_version = '2';
 // de Firebase). Publicarlas: «npx firebase deploy --only firestore:rules» (o pegarlas en la consola de Firebase).
 //
 // - usuarios/{uid}: la ficha de cada cuenta (estado, vigencia). Cada persona crea la suya solo como «pendiente» y
-//   solo puede anotar su último ingreso; aprobar, rechazar, desactivar y la vigencia los cambia el administrador.
+//   solo puede cambiar su nombre, su uso y su último ingreso; aprobar, rechazar, desactivar y la vigencia los cambia el administrador.
 // - config/*: PIN y agenda del administrador.
 // - proyectos/{uid}/… y proyectos-beta/{uid}/…: proyectos y planos DXF de cada cuenta (sitio oficial y de pruebas);
 //   solo su dueño, con la cuenta aprobada y vigente. Nadie más los lee, tampoco el administrador.
