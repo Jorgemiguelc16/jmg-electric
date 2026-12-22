@@ -137,7 +137,7 @@ function calcMulti(c) {
         : (({ uso: _, ...v }) => ({ ...v, cant: Math.round(t.cant), md: mdVivienda(u, true) }))(u);
     })
     // Las viviendas primero, de mayor a menor carga (orden de los factores de la Regla 050-202(3)(a)); luego los locales
-    .sort((a, b) => !!a.com - !!b.com || b.md.sinAire - a.md.sinAire);
+    .sort((a, b) => +!!a.com - +!!b.com || b.md.sinAire - a.md.sinAire);
   // Luminarias de otra potencia de cada tipo de departamento
   const exT = t =>
       lumsExtra(
@@ -194,6 +194,7 @@ function calcMulti(c) {
     t.hasta = pos + t.cant - 1;
     pos += t.cant;
   });
+  /** @type {[string, number, number][]} [texto, unidades, factor] */
   const tramosDef = [
     ["Unidad de mayor carga", 1, 1],
     ["Siguientes 2 unidades", 2, 0.65],

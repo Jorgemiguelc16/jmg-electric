@@ -1,0 +1,14 @@
+{
+  "//": "Revisión de tipos del motor de cálculo («npm run tipos»): TypeScript solo lee y revisa (noEmit); la app sigue sin compilación. Ver herramientas/tipos-motor.d.ts",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "types": [],
+    "skipLibCheck": true
+  },
+  "files": ["tipos-motor.d.ts"],
+  "include": ["../js/base/tablas-cne.js", "../js/base/formato.js", "../js/calculo/*.js"]
+}

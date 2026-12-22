@@ -88,9 +88,11 @@ function alimentador(desc, P, sk, L, dvUp, dvSel, c, extra = {}) {
   r.ok = !r.fail && !r.bajoMin && r.itm !== null && r.Izc >= r.itm && r.dvAc <= DV_ALIM + 1e-9;
   return r;
 }
-/* coc: potencia de la cocina eléctrica de una unidad de vivienda que alimenta el circuito (Regla 050-300): el
+/** coc: potencia de la cocina eléctrica de una unidad de vivienda que alimenta el circuito (Regla 050-300): el
    interruptor y el conductor se eligen con su demanda (sin el 1.25, que ya la reemplaza), y la caída de tensión con la
-   carga conectada (Regla 050-102(3)) */
+   carga conectada (Regla 050-102(3)). skTri: sistema del circuito trifásico (sin él, monofásico 220 V).
+   @param {{ tab: string, id: string, desc: string, tipo: string, n: number, P: number, L: number, fases: number,
+     skTri?: string, coc?: number }} d */
 function circuito({ tab, id, desc, tipo, n, P, L, fases, skTri, coc = 0 }, c, dvUp, feeder) {
   const s = fases === 3 && skTri && SIST[skTri].tri ? SIST[skTri] : SIST.mono220,
     f3 = s.tri;

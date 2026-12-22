@@ -146,6 +146,7 @@ function lumCalc(PL, c, L) {
      nunca está dentro del polígono (plCaja), así que el resultado es el mismo y se ahorra revisar cada lado */
   const dentro = new Map(areas.map(o => [o.e, []]));
   lumEls.forEach(s => {
+    /** @type {{ e: any, a: number, r: number[] } | null} */
     let mejor = null;
     areas.forEach(o => {
       if ((!mejor || o.a < mejor.a) && plEnCaja(o.r, s.x, s.y) && plDentro(s.x, s.y, o.e.pts)) mejor = o;

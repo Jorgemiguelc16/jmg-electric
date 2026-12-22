@@ -67,6 +67,8 @@ const pasos = [];
 const formato = cambiados.filter(f => /\.(js|mjs|css|html)$/.test(f) && !f.startsWith("pruebas/"));
 if (formato.length) pasos.push(["Formato (Prettier)", "npx", ["prettier", "--check", ...formato]]);
 if (hay(/^(js\/|index\.html)/)) pasos.push(["ESLint y orden de carga", "node", ["herramientas/revisar.js"]]);
+if (hay(/^js\/(calculo|base)\/|^herramientas\/tipos-motor/))
+  pasos.push(["Tipos del motor (TypeScript)", "npx", ["tsc", "-p", "herramientas/tipos-motor.json"]]);
 pasos.push(["Cálculo (34 casos)", "node", ["herramientas/pruebas.js"]]);
 pasos.push(["Cálculo desde el plano", "node", ["herramientas/pruebas-calc-plano.js"]]);
 if (hay(/^js\/(planos|calculo|base|editor\/(laminas|dibujo|calculo))\//))

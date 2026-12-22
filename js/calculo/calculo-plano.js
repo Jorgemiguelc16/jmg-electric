@@ -309,6 +309,7 @@ function planoCalc(PL, c, v) {
           [tb.id]
         );
       // Salida más alejada: la de mayor recorrido; sin recorrido, la distancia en línea quebrada (estimada)
+      /** @type {{ d: number, h: number, id: string } | null} */
       let lej = null;
       sal.forEach(o => {
         if (o.d !== null && (!lej || o.d > lej.d)) lej = o;

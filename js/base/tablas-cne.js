@@ -119,6 +119,7 @@ const OD = {
   95: 16.8,
   120: 18.6
 };
+/** @type {[number, string, number][]} [mm, pulgadas, diámetro interior en mm] */
 const TUBOS = [
   [20, '3/4"', 19],
   [25, '1"', 24],
