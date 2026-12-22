@@ -80,6 +80,9 @@ if (hay(/^js\/(editor\/(plano|laminas|dibujo)|exportar)\/|^herramientas\/dxf/))
   );
 if (hay(/^js\/(exportar|calculo|base|resultados)\//))
   pasos.push(["Excel (muestra de 9 casos)", "node", ["herramientas/pruebas-excel.mjs", "--muestra"]]);
+// Reglas de la nube: si cambian las reglas o el código que lee y escribe en la nube
+if (hay(/^firestore\.rules$|^js\/cuenta\/|^herramientas\/pruebas-reglas/))
+  pasos.push(["Reglas de la nube", "node", ["herramientas/pruebas-reglas.mjs"]]);
 if (archivosUI.size)
   pasos.push([
     `Interfaz (${[...archivosUI].sort().join(", ")})`,

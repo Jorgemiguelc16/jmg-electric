@@ -59,5 +59,7 @@ Entre cambio y cambio: `npm run mapa -- texto` (dónde está algo: pantalla, fun
 
 ## Seguridad (pendiente)
 
-La `apiKey` de Firebase en `js/cuenta/acceso.js` es pública por diseño. Lo que falta: reglas de Firestore en el repo
-(`usuarios`, `config`, `proyectos`, `proyectos-beta`) con pruebas, y restringir la clave por dominio.
+La `apiKey` de Firebase en `js/cuenta/acceso.js` es pública por diseño: la seguridad la dan las reglas de Firestore,
+que están en `firestore.rules` (`usuarios`, `config`, `proyectos`, `proyectos-beta`) con pruebas en el simulador
+(`npm run pruebas-reglas`). Cualquier cambio en lo que la app lee o escribe en la nube debe reflejarse en las reglas y en
+sus pruebas. Pendiente: restringir la clave por dominio.

@@ -1,0 +1,70 @@
+rules_version = '2';
+// REGLAS DE LA NUBE (Firestore) de JMG - ELECTRIC
+// Lo que la página permite no basta: estas reglas las aplica el servidor de Google, y son las que de verdad deciden
+// quién lee y escribe cada cosa. Pruebas: «npm run pruebas-reglas» (herramientas/pruebas-reglas.mjs, con el simulador
+// de Firebase). Publicarlas: «npx firebase deploy --only firestore:rules» (o pegarlas en la consola de Firebase).
+//
+// - usuarios/{uid}: la ficha de cada cuenta (estado, vigencia). Cada persona crea la suya solo como «pendiente» y
+//   solo puede anotar su último ingreso; aprobar, rechazar, desactivar y la vigencia los cambia el administrador.
+// - config/*: PIN y agenda del administrador.
+// - proyectos/{uid}/… y proyectos-beta/{uid}/…: proyectos y planos DXF de cada cuenta (sitio oficial y de pruebas);
+//   solo su dueño, con la cuenta aprobada y vigente. Nadie más los lee, tampoco el administrador.
+// - Todo lo demás está cerrado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Administrador: su correo, verificado (el mismo que ADMIN_CORREO en js/cuenta/acceso.js)
+    function esAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "jorgemiguel16621@gmail.com"
+        && request.auth.token.email_verified == true;
+    }
+    function esDueno(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // Cuenta aprobada y sin vencer (vence: fecha o null = sin vencimiento)
+    function vigente() {
+      let ruta = /databases/$(database)/documents/usuarios/$(request.auth.uid);
+      return exists(ruta)
+        && get(ruta).data.get("estado", "") == "aprobado"
+        && (get(ruta).data.get("vence", null) == null || get(ruta).data.vence > request.time);
+    }
+    function texto(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    match /usuarios/{uid} {
+      allow read: if esAdmin() || esDueno(uid);
+      allow list: if esAdmin();
+      // Solicitud de cuenta (js/cuenta/acceso.js, fichaNueva): solo la propia, pendiente y con su propio correo
+      allow create: if esAdmin() || (
+        esDueno(uid)
+        && request.resource.data.keys().hasOnly(["nombre", "correo", "uso", "estado", "creado"])
+        && request.resource.data.estado == "pendiente"
+        && request.resource.data.correo == request.auth.token.email
+        && texto(request.resource.data.nombre, 120)
+        && texto(request.resource.data.uso, 60)
+        && request.resource.data.creado == request.time
+      );
+      // La persona solo anota su último ingreso; lo demás, el administrador
+      allow update: if esAdmin() || (
+        esDueno(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["ultimo"])
+        && request.resource.data.ultimo == request.time
+      );
+      allow delete: if esAdmin();
+    }
+
+    match /config/{doc} {
+      allow read, write: if esAdmin();
+    }
+
+    // Proyectos y planos (js/cuenta/nube.js): partes de hasta 900 000 caracteres; Firestore limita cada documento a 1 MiB
+    match /proyectos/{uid}/{resto=**} {
+      allow read, write: if esDueno(uid) && (esAdmin() || vigente());
+    }
+    match /proyectos-beta/{uid}/{resto=**} {
+      allow read, write: if esDueno(uid) && (esAdmin() || vigente());
+    }
+  }
+}
