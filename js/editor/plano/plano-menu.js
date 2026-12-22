@@ -165,6 +165,7 @@ function edMenuAbrir(e) {
       b("etqocu", "Ocultar sus etiquetas");
       if (sel.some(el => el.etq || typeof el.cirt === "boolean" || typeof el.nsal === "boolean"))
         b("etqpla", "Etiquetas como en todo el plano");
+      dsLonMenu(sel, b);
       sep();
     }
     if (sel.some(dsConEnc)) b("enc", "Letra de encendido (a, b, c…)…");
@@ -515,6 +516,10 @@ function edMenuAccion(a) {
     );
   }
   if (a === "salmenu" && ctx) return edMenuRecorrido(ctx);
+  if (a === "lonocu" || a === "lonver") {
+    edMenuCerrar();
+    return dsLonMenuAccion(a);
+  }
   if (a === "etqver" || a === "etqocu" || a === "etqpla") {
     edMenuCerrar();
     const D = dsD(),

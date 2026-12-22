@@ -6309,6 +6309,19 @@
               data-edtg="polar"
               title="Rastreo polar: el cursor se alinea a 15°, 30°, 45°… del punto anterior (F10). El ángulo se elige en ▾"
               >POLAR</button
+            ><button
+              type="button"
+              data-edlon
+              aria-pressed="true"
+              title="Longitudes de las tuberías en la pantalla: ocultarlas o mostrarlas (las láminas no cambian). Por sistema o por circuito en ▾"
+              >LONGITUDES</button
+            ><button
+              type="button"
+              class="ed-tgm"
+              data-edlonm
+              title="Qué longitudes se ven: por sistema y por circuito"
+              aria-label="Opciones de las longitudes"
+              >▾</button
             ></span
           ></footer
         ><div class="ed-menu" id="edMenu" role="menu" hidden></div
@@ -6358,6 +6371,7 @@
             ><option value="12">Media</option
             ><option value="20">Alta: desde más lejos</option></select
           ><p>Mantenga <b>Mayús</b> para colocar o mover sin enganche. <b>F3</b> lo activa o desactiva.</p></div
+        ><div class="ed-refs ed-lon" id="edLon" hidden></div
         ><input type="file" id="plArchivo" accept=".dxf,.pdf,.dwg" hidden /></div
       ><div class="toast" id="toast" hidden></div>
     </div>
@@ -8592,6 +8606,7 @@
     <script src="js/editor/laminas/laminas-dxf-plano.js?v=3.5.0-b5"></script>
     <script src="js/editor/laminas/laminas-ventana.js?v=3.5.0-b5"></script
     ><script src="js/editor/laminas/laminas-sistemas.js?v=3.5.0-b5"></script
+    ><script src="js/editor/dibujo/longitudes-ver.js?v=3.5.0-b5"></script
     ><script src="js/editor/ambientes/plantas-areas.js?v=3.5.0-b5"></script
     ><script src="js/editor/ambientes/ambientes.js?v=3.5.0-b5"></script
     ><script src="js/editor/ambientes/area-piso.js?v=3.5.0-b5"></script

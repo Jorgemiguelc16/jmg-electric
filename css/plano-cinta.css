@@ -185,11 +185,18 @@
 }
 #plEstadoA {
   margin-left: auto;
+}
+/* Los textos se acortan con «…»; los botones de la derecha siempre caben */
+#plEstadoU,
+#plEstadoA {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ed-tg {
   display: flex;
+  flex: none;
   height: 100%;
 }
 .ed-tg button {

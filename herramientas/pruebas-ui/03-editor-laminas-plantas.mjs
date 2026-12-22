@@ -848,4 +848,74 @@ export default ({
       );
     }
   );
+  prueba(
+    "Longitudes en la pantalla: el botón LONGITUDES las oculta todas, su ▾ por sistema y por circuito, el clic derecho por circuito; las láminas no cambian",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(`(() => {
+        DSU.lon = true; DSU.lonSis = []; DS_LON_CIR.clear();
+        dsD().etq = 'total';
+        const tb = dsAgregar({ t: 'sim', k: 'tab', x: ${OX} + 3, y: ${OY} + 7.9, r: 180, capa: 'E-TABLEROS', nom: 'TG', nc: 2 }), A = { tab: tb.id };
+        dsAgregar({ t: 'sim', k: 'luz', x: ${OX} + 3, y: ${OY} + 5, r: 0, capa: 'E-ALUMBRADO', cir: 'C-1', ...A });
+        dsAgregar({ t: 'sim', k: 'toma', x: ${OX} + 2, y: ${OY} + 4, r: 0, capa: 'E-TOMACORRIENTES', cir: 'C-2', ...A });
+        window.__lon = {
+          t1: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 3, ${OY} + 5], modo: 'techo', capa: 'E-TUBERIAS-TECHO', cir: 'C-1', ...A }),
+          t2: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 2, ${OY} + 4], modo: 'piso', capa: 'E-TUBERIAS-PISO', cir: 'C-2', ...A }),
+          tx: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 6, ${OY} + 7.9], modo: 'techo', capa: 'E-TUBERIAS-TECHO', cir: 'C-1', cx: ['C-2'], ...A }),
+          ali: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 3, ${OY} + 10], modo: 'piso', capa: 'E-TUBERIAS-PISO', ali: true, ...A })
+        };
+        edCambio();
+        plVer(${OX} - 1, ${OY} + 2, ${OX} + 8, ${OY} + 11);
+        // Cuenta las longitudes escritas en la pantalla («2.90 m»)
+        window.__lonN = () => {
+          const f = CanvasRenderingContext2D.prototype.fillText, L = [];
+          CanvasRenderingContext2D.prototype.fillText = function (s, ...r) { if (/^\\d+[.,]\\d\\d m$/.test(s)) L.push(s); return f.call(this, s, ...r); };
+          try { plPintar(); } finally { CanvasRenderingContext2D.prototype.fillText = f; }
+          return L.length;
+        };
+        return 1;
+      })()`);
+      ok((await J("__lonN()")) === 4, "con todo a la vista: las 4 longitudes");
+      await clic("#editor [data-edlon]");
+      ok(
+        await J(
+          "DSU.lon === false && __lonN() === 0 && document.querySelector('#editor [data-edlon]').getAttribute('aria-pressed') === 'false' && dsLonVer(__lon.t1)"
+        ),
+        "LONGITUDES: ninguna en la pantalla (en las láminas siguen)"
+      );
+      await clic("#editor [data-edlon]");
+      await clic("#editor [data-edlonm]");
+      ok(
+        await J("!$('edLon').hidden && $('edLon').querySelectorAll('[data-lonc]:not(button)').length === 2"),
+        "▾: la ventanita con los sistemas y los dos circuitos"
+      );
+      await ev(
+        "(() => { const c = $('edLon').querySelector('[data-lons=alu]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok(
+        await J("__lonN() === 3 && document.querySelector('#editor [data-edlon]').classList.contains('ed-parcial')"),
+        "sin alumbrado: se oculta la de C-1; la de C-1 y C-2 sigue (tiene tomacorrientes)"
+      );
+      await ev(
+        "(() => { const c = $('edLon').querySelector('[data-lons=alu]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); const k = $('edLon').querySelector('[data-lonc$=\"|C-2\"]'); k.checked = false; k.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      ok((await J("__lonN()")) === 3, "sin C-2: se oculta la suya; la que lleva C-1 y C-2 sigue");
+      await clic('#edLon [data-lonc="-"]');
+      ok((await J("__lonN()")) === 1, "Ninguno: solo la del alimentador");
+      await clic('#edLon [data-lonc="*"]');
+      ok((await J("__lonN()")) === 4, "Todos: las 4");
+      // Clic derecho en la tubería de C-1: ocultar las de su circuito
+      await ev("DS_SEL.clear(); DS_SEL.add(__lon.t1.id); dsLonMenuAccion('lonocu'); 1");
+      ok(
+        await J(
+          "DS_LON_CIR.size === 1 && __lonN() === 3 && !dsLonVer((DS_PANT = true, __lon.t1)) && ((DS_PANT = false), true)"
+        ),
+        "clic derecho: se ocultan las longitudes de C-1"
+      );
+      await ev(
+        "DSU.lon = true; DSU.lonSis = []; DS_LON_CIR.clear(); dsGuardarPref(); dsLonBoton(); $('edLon').hidden = true; DS_SEL.clear(); delete window.__lon; delete window.__lonN; 1"
+      );
+    }
+  );
 };

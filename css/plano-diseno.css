@@ -454,6 +454,42 @@
   line-height: 1.4;
   color: var(--ws-text2, #66737f);
 }
+/* Longitudes en la pantalla (js/editor/dibujo/longitudes-ver.js): la ventanita del ▾ de LONGITUDES y el botón con
+   un punto cuando hay un filtro */
+.ed-lon {
+  right: 8px;
+  width: 270px;
+}
+.ed-lon .ed-rt {
+  display: flex;
+  align-items: baseline;
+}
+.ed-lon-t {
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ed-lon-t button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 11px var(--f-body);
+  color: var(--ws-acc, #22507c);
+  cursor: pointer;
+}
+.ed-lon-t button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.ed-lon-c {
+  max-height: 210px;
+  overflow: auto;
+}
+.ed-tg button.ed-parcial::after {
+  content: "•";
+  margin-left: 3px;
+  color: #c77d2e;
+}
 /* Paneles del editor: borde para cambiar el ancho (doble clic: el de siempre) y botón para cerrarlos */
 .ed-sp {
   position: absolute;

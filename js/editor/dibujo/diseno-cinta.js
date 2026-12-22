@@ -46,6 +46,7 @@ function dsCinta() {
     const v = b.dataset.edtg;
     b.setAttribute("aria-pressed", v === "rej" || v === "forz" || v === "polar" ? DSU[v] : $(v).checked);
   });
+  if (typeof dsLonBoton === "function") dsLonBoton();
   // Enganches activos
   document.querySelectorAll("#edRefs [data-ref]").forEach(c => (c.checked = DSU.ref[c.dataset.ref] !== false));
   $("edSens").value = String(DSU.sens);

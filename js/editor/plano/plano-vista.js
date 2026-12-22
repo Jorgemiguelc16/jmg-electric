@@ -236,7 +236,13 @@ function plPintar() {
     ls.forEach((l, i) => g.fillText(l, 0, y0 + i * lh));
     g.restore();
   }
-  dsPintar(g);
+  // En la pantalla: las longitudes de las tuberías se pueden ocultar (js/editor/dibujo/longitudes-ver.js)
+  DS_PANT = true;
+  try {
+    dsPintar(g);
+  } finally {
+    DS_PANT = false;
+  }
 }
 
 /* ---------- Lienzo superior: selección, enganche, mediciones, encuadres y plantas ---------- */

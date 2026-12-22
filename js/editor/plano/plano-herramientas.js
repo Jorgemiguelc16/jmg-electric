@@ -681,7 +681,7 @@ addEventListener("keydown", e => {
     plLienzo.classList.add("mano");
   } else if (e.key === "Escape") {
     e.preventDefault();
-    $("edRefs").hidden = true;
+    $("edRefs").hidden = $("edLon").hidden = true;
     if ($("editor").classList.contains("ed-pres")) return edPresentar(false);
     // Con un recorrido, polilínea o tubería en curso, Esc la termina; con otra herramienta, sale de ella; si no,
     // suelta la selección

@@ -253,7 +253,8 @@ function dsEtiquetasTub(g, el, col, s) {
       g.fillText(txt, 0, 0);
       g.restore();
     };
-  const modo = dsEtqDe(el);
+  // En la pantalla se pueden ocultar (LONGITUDES, js/editor/dibujo/longitudes-ver.js)
+  const modo = dsLonVer(el) ? dsEtqDe(el) : "no";
   if (modo === "tramo") T.forEach(t => etq(t, `${fmt(t.L * EPL.f, 2)} m`));
   else if (T.length && modo !== "no") etq(T[Math.floor((T.length - 1) / 2)], `${fmt(dsLargo(el) * EPL.f, 2)} m`);
   // Circuito y diámetro, al otro lado de la tubería, en el medio de su recorrido
