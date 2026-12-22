@@ -1,21 +1,49 @@
 /* EDITOR DE DISEÑO · VENTANA TABLERO
-   Nombre, sistema, tipo, circuitos (con su orden) y esquema del tablero. Se abre con doble clic. */
+   Nombre, sistema, tipo, circuitos (con su orden) y esquema del tablero. Se abre con doble clic. Con el estilo de las
+   fichas de los programas de dibujo (css/plano-fichas.css): a la izquierda los datos del tablero y su resumen, a la
+   derecha el esquema y el cuadro de circuitos con sus salidas y su potencia (la del cálculo desde el plano: solo se
+   muestra). */
 /* ---------- Ventana Tablero (doble clic en un tablero): nombre y circuitos, que salen del tablero como C-1, C-2… ---------- */
-const TA_VW = ventanaMovil(document.querySelector("#tabDlg .vw"), "jmg-electric-tablero", {
-  w: 540,
-  h: 620,
-  minW: 380,
-  minH: 300
+const TA_VW = ventanaMovil(document.querySelector("#tabDlg .vw"), "jmg-electric-tablero-ficha", {
+  w: 960,
+  h: 660,
+  minW: 640,
+  minH: 340
 });
 /* TA_ORD: orden de los circuitos en la ventana (el circuito original de cada fila); con ▲ ▼ se reordenan y, al
    aceptar, se renumeran en todo lo conectado (dsRenumerar, js/editor/dibujo/seleccion.js) */
 let TA_ID = null,
-  TA_ORD = [];
+  TA_ORD = [],
+  // Potencia de cada circuito del tablero en el cálculo desde el plano (C-1 → W), al abrir la ventana
+  TA_P = {};
+// Potencia de los circuitos del tablero: la del cálculo desde el plano (js/calculo/calculo-plano.js), sin cambiar nada
+function tabPotencias(id) {
+  try {
+    const t = dcDatos().R?.tabs.find(x => x.id === id);
+    return Object.fromEntries((t ? t.circs : []).map(q => [q.cir, q.P]));
+  } catch (e) {
+    return {};
+  }
+}
+// Salidas con carga conectadas a un circuito, con la clase del cálculo (PL_ART): alumbrado, tomacorrientes y otras
+function tabSalidas(cir) {
+  const c = { al: 0, to: 0, esp: 0 };
+  dsD().els.forEach(e => {
+    if (e.tab === TA_ID && e.cir === cir && e.t !== "tub" && dsConecta(e)) {
+      const k = plArt(e.k)[0];
+      if (k in c) c[k]++;
+    }
+  });
+  return c;
+}
+const tabSalTxt = c =>
+  [c.al ? `${c.al} alum.` : "", c.to ? `${c.to} toma.` : "", c.esp ? `${c.esp} otras` : ""].filter(Boolean).join(" · ");
 function tabAbrir(id) {
   const el = dsD() && dsD().els.find(e => e.id === id);
   if (!el || el.k !== "tab") return;
   TA_ID = id;
   TA_ORD = Array.from({ length: el.nc || 0 }, (v, i) => i);
+  TA_P = tabPotencias(id);
   $("taNom").value = el.nom || "";
   $("taN").value = el.nc || 6;
   $("taFs").value = el.fs === 3 ? "3" : el.fs === 1 ? "1" : "";
@@ -76,17 +104,40 @@ function tabLista(cd, ct) {
       .map(([k, t]) => `<option value="${k}"${tt[i] === k ? " selected" : ""}>${t}</option>`)
       .join(
         ""
-      )}</select><input type="text" maxlength="60" value="${esc(d[i] || "")}" placeholder="Descripción (opcional): sala y comedor, cocina…" aria-label="Descripción del circuito C-${i + 1}"></div>`;
+      )}</select><input type="text" maxlength="60" value="${esc(d[i] || "")}" placeholder="Opcional: sala y comedor…" aria-label="Descripción del circuito C-${i + 1}"><span class="ta-sal">${tabSalTxt(tabSalidas("C-" + (org(i) + 1))) || "—"}</span><span class="ta-w">${TA_P["C-" + (org(i) + 1)] > 0 ? fmt(TA_P["C-" + (org(i) + 1)], 0) + " W" : "—"}</span></div>`;
   }).join("");
   const el = dsD().els.find(e => e.id === TA_ID),
     usados = dsD()
       .els.filter(e => e.t === "tub" && e.tab === TA_ID && e.cir && parseInt(e.cir.slice(2), 10) > n)
       .map(e => e.cir);
+  $("taCn").textContent = `C-1 a C-${n}`;
+  tabResumen(n);
   $("taNota").textContent = usados.length
     ? `Atención: hay tuberías conectadas a ${[...new Set(usados)].join(", ")}, que dejarían de existir.`
     : el && el.nc
       ? "Las salidas aparecen al frente del tablero; las tuberías que empiezan en una salida toman su circuito."
       : "Al aceptar, el tablero muestra sus salidas C-1, C-2…: empiece cada tubería en la suya.";
+}
+// Resumen del tablero en el plano: circuitos, salidas, potencia del cálculo y tuberías
+function tabResumen(n) {
+  const c = { al: 0, to: 0, esp: 0 };
+  for (let i = 0; i < n; i++) {
+    const s = tabSalidas("C-" + ((TA_ORD[i] ?? i) + 1));
+    c.al += s.al;
+    c.to += s.to;
+    c.esp += s.esp;
+  }
+  const P = Object.values(TA_P).reduce((a, b) => a + (b > 0 ? b : 0), 0),
+    m =
+      dsD()
+        .els.filter(e => e.t === "tub" && e.tab === TA_ID)
+        .reduce((a, e) => a + dsLargo(e), 0) * (EPL ? EPL.f : 1),
+    gen = $("taGen").value === "1",
+    f = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  $("taRes").innerHTML =
+    (gen ? f("Tipo", "Solo alimentadores") : f("Circuitos", n) + f("Salidas", tabSalTxt(c) || "ninguna conectada")) +
+    (P > 0 ? f("Potencia", `${fmt(P, 0)} W <small>del cálculo desde el plano</small>`) : "") +
+    f("Tuberías", m > 0 ? `${fmt(m, 2)} m` : "—");
 }
 function tabAceptar() {
   const el = dsD() && dsD().els.find(e => e.id === TA_ID);
@@ -164,10 +215,12 @@ function tabTipo() {
   const g = $("taGen").value === "1";
   $("taNL").hidden = g;
   $("taLista").hidden = g;
-  if (g)
+  $("taGc").hidden = g;
+  if (g) {
+    tabResumen(0);
     $("taNota").textContent =
       "Tablero general: sin circuitos derivados; sus alimentadores se dibujan con la tubería «Alimentador» hasta su borde.";
-  else tabLista();
+  } else tabLista();
 }
 /* Esquema del tablero en su ventana (ilustrativo, no es un plano): de dónde llega, su interruptor general, sus barras
    según el sistema (trifásico 380/220 V: R, S, T, N y tierra; 220 V: dos o tres fases y tierra, sin neutro) y sus

@@ -7138,36 +7138,70 @@
             >×</button
           ></div
         >
-        <div class="ta-cab"
-          ><label>Nombre<input type="text" id="taNom" maxlength="20" placeholder="TG" /></label
-          ><label
-            >Sistema<select id="taFs"
-              ><option value="">Del proyecto</option
-              ><option value="1">Monofásico</option
-              ><option value="3">Trifásico</option></select
-            ></label
-          ><label id="taDepL" hidden>Departamento<select id="taDep"></select></label
-          ><label
-            title="Un tablero general solo reparte alimentadores (al banco de medidores, al TSG o a otros tableros), sin circuitos derivados"
-            >Tipo<select id="taGen"
-              ><option value="">Distribución</option
-              ><option value="1">General (alimentadores)</option></select
-            ></label
-          ><label id="taNL"
-            >Número de circuitos<span class="ta-num"
-              ><button type="button" class="vw-btn" data-ta="menos" aria-label="Uno menos">−</button
-              ><input type="number" id="taN" min="1" max="60" step="1" /><button
-                type="button"
-                class="vw-btn"
-                data-ta="mas"
-                aria-label="Uno más"
-                >+</button
-              ></span
-            ></label
-          ></div
-        >
-        <div class="ta-esq" id="taEsq" aria-label="Esquema del tablero"></div>
-        <div class="ta-lista" id="taLista"></div>
+        <div class="ta-cuerpo">
+          <aside class="elw-izq">
+            <section class="abw-g">
+              <h4>Tablero</h4>
+              <div class="abw-props ta-props">
+                <label class="abw-p ta-p"
+                  ><span>Nombre</span><input type="text" id="taNom" maxlength="20" placeholder="TG"
+                /></label>
+                <label class="abw-p ta-p"
+                  ><span>Sistema</span
+                  ><select id="taFs"
+                    ><option value="">Del proyecto</option
+                    ><option value="1">Monofásico</option
+                    ><option value="3">Trifásico</option></select
+                  ></label
+                >
+                <label class="abw-p ta-p" id="taDepL" hidden
+                  ><span>Departamento</span
+                  ><select id="taDep"></select
+                ></label>
+                <label
+                  class="abw-p ta-p"
+                  title="Un tablero general solo reparte alimentadores (al banco de medidores, al TSG o a otros tableros), sin circuitos derivados"
+                  ><span>Tipo</span
+                  ><select id="taGen"
+                    ><option value="">Distribución</option
+                    ><option value="1">General (alimentadores)</option></select
+                  ></label
+                >
+                <label class="abw-p ta-p" id="taNL"
+                  ><span>Circuitos</span
+                  ><span class="ta-num"
+                    ><button type="button" class="vw-btn" data-ta="menos" aria-label="Uno menos">−</button
+                    ><input type="number" id="taN" min="1" max="60" step="1" /><button
+                      type="button"
+                      class="vw-btn"
+                      data-ta="mas"
+                      aria-label="Uno más"
+                      >+</button
+                    ></span
+                  ></label
+                >
+              </div>
+            </section>
+            <section class="abw-g">
+              <h4>Resumen <small>del plano</small></h4>
+              <dl class="ta-res" id="taRes"></dl>
+            </section>
+          </aside>
+          <div class="elw-der">
+            <section class="abw-g">
+              <h4>Esquema <small>ilustrativo</small></h4>
+              <div class="ta-esq" id="taEsq" aria-label="Esquema del tablero"></div>
+            </section>
+            <section class="abw-g ta-gc" id="taGc">
+              <h4>Circuitos <small id="taCn"></small></h4>
+              <div class="ta-fila ta-th" aria-hidden="true"
+                ><span>Circuito</span><span>Orden</span><span>Tipo</span><span>Descripción</span><span>Salidas</span
+                ><span title="Del cálculo desde el plano">Potencia</span></div
+              >
+              <div class="ta-lista" id="taLista"></div>
+            </section>
+          </div>
+        </div>
         <div class="vw-pie"
           ><span class="vw-nota" id="taNota"></span
           ><button class="vw-btn def" type="button" data-ta="ok">Aceptar</button

@@ -556,4 +556,55 @@ export default ({
     await clic('[data-el="cerrar"]');
     ok(await ev("$('elDlg').hidden"), "se cierra");
   });
+
+  prueba(
+    "Tablero con ficha: datos y resumen a la izquierda, esquema y cuadro de circuitos con salidas y potencia del cálculo",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(`(() => { const OX = ${OX}, OY = ${OY};
+      const tb = dsAgregar({ t: "sim", k: "tab", x: OX + 3, y: OY + 7.9, r: 180, capa: "E-TABLEROS", nom: "TG", nc: 3 });
+      dsAgregar({ t: "sim", k: "luz", x: OX + 3, y: OY + 5, r: 0, capa: "E-ALUMBRADO", cir: "C-1", tab: tb.id });
+      dsAgregar({ t: "sim", k: "toma", x: OX + 2, y: OY + 4, r: 0, capa: "E-TOMACORRIENTES", cir: "C-2", tab: tb.id });
+      dsAgregar({ t: "sim", k: "toma", x: OX + 4, y: OY + 4, r: 0, capa: "E-TOMACORRIENTES", cir: "C-2", tab: tb.id });
+      window.__tb = tb; edCambio(); return 1; })()`);
+      await ev("tabAbrir(__tb.id); 1");
+      await esperar(80);
+      const v = await J(`({
+      ancho: document.querySelector("#tabDlg .vw").offsetWidth,
+      res: $("taRes").textContent,
+      filas: [...document.querySelectorAll("#taLista .ta-fila")].map(f => [f.querySelector(".ta-sal").textContent, f.querySelector(".ta-w").textContent]),
+      p: tabPotencias(__tb.id),
+      th: document.querySelector("#taGc .ta-th").textContent,
+      inputs: $("taLista").querySelectorAll("input").length
+    })`);
+      ok(
+        v.ancho >= 640 && /Circuito/.test(v.th) && /Potencia/.test(v.th),
+        `ventana ancha con el cuadro de circuitos (${v.ancho} px)`
+      );
+      ok(v.filas.length === 3 && v.inputs === 3, "una fila por circuito, con su descripción");
+      ok(
+        v.filas[0][0] === "1 alum." && v.filas[1][0] === "2 toma." && v.filas[2][0] === "—",
+        `salidas de cada circuito: ${v.filas.map(f => f[0]).join(" | ")}`
+      );
+      ok(
+        v.p["C-1"] > 0 &&
+          v.filas[0][1] === (await ev(`fmt(${v.p["C-1"]}, 0)`)) + " W" &&
+          v.filas[1][1] === (await ev(`fmt(${v.p["C-2"]}, 0)`)) + " W",
+        `potencia de cada circuito, la del cálculo desde el plano: ${v.filas.map(f => f[1]).join(" | ")}`
+      );
+      ok(
+        /3/.test(v.res) && /1 alum\. · 2 toma\./.test(v.res) && /del cálculo/.test(v.res),
+        `resumen del tablero: ${v.res}`
+      );
+      // Tablero general: sin cuadro de circuitos
+      await poner("#taGen", "1");
+      ok(
+        await ev("$('taGc').hidden && /Solo alimentadores/.test($('taRes').textContent)"),
+        "tablero general: sin cuadro de circuitos"
+      );
+      await clic('[data-ta="cerrar"]');
+      ok(await ev("$('tabDlg').hidden && !dsD().els.find(e => e.id === __tb.id).gen"), "Cancelar no cambia el tablero");
+    }
+  );
 };
