@@ -16,7 +16,8 @@ const t0 = Date.now(),
     "js/planos/exportar-planos.js",
     "js/planos/dxf-archivo.js",
     "js/editor/plano/dxf.js",
-    "js/editor/plano/plano-pdf.js"
+    "js/editor/plano/plano-pdf.js",
+    "js/editor/plano/plano-pdf-dxf.js"
   ]),
   // pdf.js avisa en la consola que en Node no puede dibujar: aquí solo se leen las órdenes
   aviso = console.warn,
