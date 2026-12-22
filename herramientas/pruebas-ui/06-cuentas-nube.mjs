@@ -213,6 +213,43 @@ export default ({
     }
   );
 
+  prueba(
+    "Cuenta del administrador con contraseña: no se la reconoce, pide ingresar con Google; con Google sí",
+    async ok => {
+      const r = JSON.parse(
+        await ev(`(async () => {
+    const u0 = USUARIO, d0 = desFicha, sf = seguirFicha, al = adminLista, llamadas = [];
+    seguirFicha = () => llamadas.push("ficha");
+    adminLista = () => llamadas.push("lista");
+    const usu = prov => ({ uid: "adm", email: ADMIN_CORREO, emailVerified: true, providerData: [{ providerId: prov }],
+      getIdTokenResult: async () => ({ signInProvider: prov }) });
+    accSesion(usu("password"));
+    await new Promise(r => setTimeout(r, 50));
+    const v = document.querySelector('[data-av="admGoogle"]');
+    const clave = { vista: !v.hidden, adm: esAdminCuenta, boton: !!v.querySelector('[data-aa="google"][data-av2="adm"] svg'), llamadas: llamadas.slice() };
+    accSesion(usu("google.com"));
+    await new Promise(r => setTimeout(r, 50));
+    const google = { adm: esAdminCuenta, llamadas: llamadas.slice() };
+    seguirFicha = sf;
+    adminLista = al;
+    USUARIO = u0;
+    desFicha = d0;
+    esAdminCuenta = false;
+    ACC.hidden = true;
+    document.body.classList.remove("sin-acceso");
+    cuentaUI();
+    return JSON.stringify({ clave, google });
+  })()`)
+      );
+      ok(r.clave.vista && r.clave.boton, "con contraseña: «El administrador ingresa con Google» y su botón");
+      ok(!r.clave.adm && !r.clave.llamadas.length, "con contraseña: no es administrador ni abre sus datos");
+      ok(
+        r.google.adm && r.google.llamadas.join() === "ficha,lista",
+        "con Google: administrador, con su ficha y la lista"
+      );
+    }
+  );
+
   prueba("Administración: PIN, panel con agenda, hoja de cuentas en su ventana, vigencia y nueva cuenta", async ok => {
     // Firebase simulado: Firestore en memoria y una segunda instancia para crear cuentas
     await ev(`(() => {

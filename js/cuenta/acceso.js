@@ -198,14 +198,19 @@ function iniciarAcceso() {
   firebase.auth().languageCode = "es";
   firebase.auth().onAuthStateChanged(accSesion);
 }
-/* La cuenta del administrador se reconoce por su correo verificado (como en las reglas de Firestore): con Google
-   suele estarlo; con correo y contraseña, solo después de abrir el enlace de verificación. Mientras no lo esté, se
-   le pide verificarlo (y no se la trata como una solicitud nueva). */
+/* La cuenta del administrador se reconoce por su correo verificado y por haber ingresado con Google (como en las
+   reglas de la nube, firestore.rules): así la protege la verificación en dos pasos de su cuenta de Google, y una
+   contraseña robada no basta. Con el correo sin verificar se le pide verificarlo (y no se la trata como una solicitud
+   nueva); con correo y contraseña, se le pide ingresar con Google (accAdmin). */
 function accSesion(u) {
   USUARIO = u;
-  esAdminCuenta = !!(u && u.email === ADMIN_CORREO && u.emailVerified);
+  esAdminCuenta = false;
   cuentaUI();
-  if (u && u.email === ADMIN_CORREO && !esAdminCuenta) {
+  if (u && u.email === ADMIN_CORREO && u.emailVerified) {
+    accAdmin(u);
+    return;
+  }
+  if (u && u.email === ADMIN_CORREO) {
     if (desFicha) {
       desFicha();
       desFicha = null;
@@ -231,7 +236,33 @@ function accSesion(u) {
     return;
   }
   seguirFicha(u);
-  if (esAdminCuenta) adminLista();
+}
+// Cómo ingresó esta sesión («google.com», «password»…), del token de Firebase; null si no se puede saber
+async function accProveedor(u) {
+  try {
+    return (await u.getIdTokenResult()).signInProvider || null;
+  } catch (e) {
+    return null;
+  }
+}
+async function accAdmin(u) {
+  const prov = await accProveedor(u);
+  // Mientras se esperaba, la sesión cambió (otra cuenta o se cerró): esa llamada a accSesion decide
+  if (USUARIO !== u) return;
+  if (prov !== "google.com") {
+    if (desFicha) {
+      desFicha();
+      desFicha = null;
+    }
+    if (typeof nubeDetener === "function") nubeDetener();
+    accVista("admGoogle");
+    abrirPlataforma(false);
+    return;
+  }
+  esAdminCuenta = true;
+  cuentaUI();
+  seguirFicha(u);
+  adminLista();
 }
 
 /* Formularios de la pantalla de ingreso */
@@ -284,6 +315,9 @@ ACC.addEventListener("click", async e => {
     try {
       INGRESO = true;
       await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      /* Desde «El administrador ingresa con Google» la cuenta es la misma y Firebase puede no avisar del cambio: se
+         vuelve a revisar la sesión, ahora con Google */
+      if (b.dataset.av2 === "adm" && firebase.auth().currentUser) accSesion(firebase.auth().currentUser);
     } catch (err) {
       accError(err);
     }

@@ -64,6 +64,9 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, "usuarios/V"), ficha("aprobado", pasado, "v@prueba.pe"));
   await setDoc(doc(db, "usuarios/P"), ficha("pendiente", null, "p@prueba.pe"));
   await setDoc(doc(db, "usuarios/R"), ficha("rechazado", null, "r@prueba.pe"));
+  // El administrador con su ficha aprobada: aun así, con contraseña no debe entrar a sus proyectos
+  await setDoc(doc(db, "usuarios/JORGE"), ficha("aprobado", null, ADMIN));
+  await setDoc(doc(db, "proyectos/JORGE/p/x"), { id: "x", n: 1 });
   for (const u of ["A", "B", "V", "P", "R"])
     for (const col of ["proyectos", "proyectos-beta"]) {
       await setDoc(doc(db, `${col}/${u}/p/x`), { id: "x", n: 1, savedAt: "2026-12-22" });
@@ -74,9 +77,15 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, "config/agenda"), { items: [] });
 });
 
-const como = (uid, correo, verificado = true) =>
+const como = (uid, correo, verificado = true, proveedor = "password") =>
   uid
-    ? env.authenticatedContext(uid, { email: correo, email_verified: verificado }).firestore()
+    ? env
+        .authenticatedContext(uid, {
+          email: correo,
+          email_verified: verificado,
+          firebase: { sign_in_provider: proveedor }
+        })
+        .firestore()
     : env.unauthenticatedContext().firestore();
 const anon = como(null),
   A = como("A", "a@prueba.pe"),
@@ -85,8 +94,9 @@ const anon = como(null),
   P = como("P", "p@prueba.pe"),
   R = como("R", "r@prueba.pe"),
   N = como("N", "n@prueba.pe"),
-  J = como("JORGE", ADMIN),
-  Jsin = como("JORGE2", ADMIN, false);
+  J = como("JORGE", ADMIN, true, "google.com"),
+  Jsin = como("JORGE2", ADMIN, false, "google.com"),
+  Jclave = como("JORGE", ADMIN, true, "password");
 
 const fallas = [];
 let n = 0;
@@ -190,6 +200,19 @@ await debe(false, "correo del administrador sin verificar: lista las cuentas", (
 );
 await debe(false, "correo del administrador sin verificar: aprueba una cuenta", () =>
   updateDoc(doc(Jsin, "usuarios/R"), { estado: "aprobado" })
+);
+
+// El administrador con su contraseña (aunque sea la correcta): sin poderes de administrador ni sus proyectos
+await debe(false, "administrador con contraseña: lista las cuentas", () => getDocs(collection(Jclave, "usuarios")));
+await debe(false, "administrador con contraseña: aprueba una cuenta", () =>
+  updateDoc(doc(Jclave, "usuarios/R"), { estado: "aprobado" })
+);
+await debe(false, "administrador con contraseña: lee el PIN", () => getDoc(doc(Jclave, "config/admin")));
+await debe(false, "administrador con contraseña: lee sus proyectos", () =>
+  getDocs(collection(Jclave, "proyectos/JORGE/p"))
+);
+await debe(false, "administrador con contraseña: guarda un proyecto", () =>
+  setDoc(doc(Jclave, "proyectos-beta/JORGE/p/z"), { n: 1 })
 );
 
 await env.cleanup();
