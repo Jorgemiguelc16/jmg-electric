@@ -304,8 +304,17 @@ function atjUsuario() {
     return {};
   }
 }
+const ATJ_VW = ventanaMovil(document.querySelector("#atjDlg .vw"), "jmg-electric-atajos", {
+  w: 760,
+  h: 620,
+  minW: 480,
+  minH: 300
+});
 function atjAbrir() {
-  $("atjDlg").hidden = false;
+  if ($("atjDlg").hidden) {
+    $("atjDlg").hidden = false;
+    ATJ_VW.abrir();
+  }
   vwFondo();
   atjRender();
 }
@@ -357,7 +366,8 @@ $("atjDlg").addEventListener("click", e => {
   if (e.target.id === "atjDlg") return atjCerrar();
   const b = e.target.closest("[data-atj]");
   if (!b) return;
-  if (b.dataset.atj === "cerrar") atjCerrar();
+  if (b.dataset.atj === "max") ATJ_VW.maximizar();
+  else if (b.dataset.atj === "cerrar") atjCerrar();
   else if (b.dataset.atj === "restablecer") {
     try {
       localStorage.removeItem(ATJ_K);

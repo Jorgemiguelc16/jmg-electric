@@ -207,10 +207,19 @@ function apsComprobar() {
 }
 /* ---------- Ventana ---------- */
 const apsMm = v => (v < 0.0005 ? "0 mm" : v < 0.1 ? `${fmt(v * 1000, 1)} mm` : `${fmt(v * 100, 1)} cm`);
+const APS_VW = ventanaMovil(document.querySelector("#apsDlg .vw"), "jmg-electric-alinear-pisos", {
+  w: 760,
+  h: 560,
+  minW: 520,
+  minH: 300
+});
 function apsAbrir() {
   if (!EPL || EPL.plantas.length < 2) return toast("Encuadre al menos dos plantas (Inicio › Encuadrar planta)");
   if (!PL_MOD) return toast("Abra el plano de arquitectura para alinear los pisos");
-  $("apsDlg").hidden = false;
+  if ($("apsDlg").hidden) {
+    $("apsDlg").hidden = false;
+    APS_VW.abrir();
+  }
   vwFondo();
   apsRender();
 }
@@ -329,6 +338,7 @@ $("apsDlg").addEventListener("click", e => {
   const b = e.target.closest("[data-aps]");
   if (!b) return;
   const a = b.dataset.aps;
+  if (a === "max") return APS_VW.maximizar();
   if (a === "cerrar") return apsCerrar();
   if (a === "manual") return apsManual();
   if (a === "aplicar") {

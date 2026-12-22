@@ -521,6 +521,8 @@
 .vw-rs.sw {
   width: 12px;
   height: 12px;
+  /* La esquina «sw» no toma el borde de las muestras de color .sw (css/sitio-dialogos.css) */
+  border: 0;
 }
 .vw-rs.ne {
   top: -1px;
