@@ -703,4 +703,149 @@ export default ({
       );
     }
   );
+  prueba(
+    "Láminas por sistema: alumbrado, tomacorrientes y comunicaciones de un solo diseño, separar en láminas y el sistema en el 3D",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      // Un tablero con un circuito de alumbrado (C-1) y uno de tomacorrientes (C-2), una tubería con los dos, un
+      // detector de humo, un alimentador y un texto
+      await ev(`(() => {
+        const tb = dsAgregar({ t: 'sim', k: 'tab', x: ${OX} + 3, y: ${OY} + 7.9, r: 180, capa: 'E-TABLEROS', nom: 'TG', nc: 2 }), A = { tab: tb.id };
+        window.__sis = {
+          tb,
+          luz: dsAgregar({ t: 'sim', k: 'luz', x: ${OX} + 3, y: ${OY} + 5, r: 0, capa: 'E-ALUMBRADO', cir: 'C-1', ...A }),
+          int: dsAgregar({ t: 'sim', k: 'int', x: ${OX} + 1, y: ${OY} + 5, r: 0, capa: 'E-ALUMBRADO', cir: 'C-1', ...A }),
+          toma: dsAgregar({ t: 'sim', k: 'toma', x: ${OX} + 2, y: ${OY} + 4, r: 0, capa: 'E-TOMACORRIENTES', cir: 'C-2', ...A }),
+          humo: dsAgregar({ t: 'sim', k: 'dHumo', x: ${OX} + 6, y: ${OY} + 5, r: 0, capa: 'E-SEGURIDAD' }),
+          t1: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 3, ${OY} + 5], modo: 'techo', capa: 'E-TUBERIAS-TECHO', cir: 'C-1', ...A }),
+          t2: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 2, ${OY} + 4], modo: 'piso', capa: 'E-TUBERIAS-PISO', cir: 'C-2', ...A }),
+          tx: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 4, ${OY} + 7.9], modo: 'techo', capa: 'E-TUBERIAS-TECHO', cir: 'C-1', cx: ['C-2'], ...A }),
+          ali: dsAgregar({ t: 'tub', pts: [${OX} + 3, ${OY} + 7.9, ${OX} + 3, ${OY} + 9], modo: 'piso', capa: 'E-TUBERIAS-PISO', ali: true, ...A }),
+          txt: dsAgregar({ t: 'txt', x: ${OX} + 5, y: ${OY} + 1, ht: 0.2, s: 'SALA', capa: 'E-TEXTOS' })
+        };
+        dsAgregar({ t: 'lin', c: true, capa: 'E-AREAS', pts: [${OX}, ${OY}, ${OX} + 10, ${OY}, ${OX} + 10, ${OY} + 8, ${OX}, ${OY} + 8], ar: { tp: 'tech', n: 'Sala', amb: 'sala' } });
+        EPL.plantas = [{ n: '1er piso', x0: ${OX} - 0.5, y0: ${OY} - 0.5, x1: ${OX} + 10.5, y1: ${OY} + 9.5 }];
+        dsD().lams = [{}];
+        dsD().lamI = 0;
+        edCambio();
+        return 1;
+      })()`);
+      const cl = await J(
+        "(() => { const S = window.__sis, d = e => JSON.stringify(dsSisDe(e)); return Object.fromEntries(Object.entries(S).map(([k, e]) => [k, d(e)])); })()"
+      );
+      ok(
+        cl.luz === '["alu"]' &&
+          cl.int === '["alu"]' &&
+          cl.toma === '["tom"]' &&
+          cl.humo === '["com"]' &&
+          cl.t1 === '["alu"]' &&
+          cl.t2 === '["tom"]' &&
+          cl.tx === '["alu","tom"]' &&
+          cl.tb === "null" &&
+          cl.ali === "null" &&
+          cl.txt === "null",
+        `cada elemento a su sistema; tablero, alimentador y texto en todos (${JSON.stringify(cl)})`
+      );
+      // El tipo elegido en la ventana Tablero manda: C-1 como tomacorrientes pasa su luminaria a esa lámina
+      ok(
+        await J(
+          "(() => { const S = window.__sis; S.tb.ct = ['tg', 'tg']; edCambio(); const r = dsSisDe(S.luz)[0]; delete S.tb.ct; edCambio(); return r === 'tom' && dsSisDe(S.luz)[0] === 'alu'; })()"
+        ),
+        "el tipo del circuito elegido en el tablero manda"
+      );
+      // Leyenda y cuadro de circuitos de cada sistema
+      const lc = await J(`(() => {
+        const ley = s => laCon(50, { sis: s }, () => dsFilasLey().map(f => f.k || f.tub || "").filter(Boolean)),
+          cua = s => laCon(50, { sis: s }, () => dsFilasCua().filter(f => f.c).map(f => f.c));
+        return { lAlu: ley("alu"), lTom: ley("tom"), lCom: ley("com"), cAlu: cua("alu"), cTom: cua("tom"), cCom: cua("com"), cTodo: cua("") };
+      })()`);
+      ok(
+        lc.lAlu.includes("luz") &&
+          !lc.lAlu.includes("toma") &&
+          !lc.lAlu.includes("dHumo") &&
+          lc.lTom.includes("toma") &&
+          !lc.lTom.includes("luz") &&
+          lc.lCom.includes("dHumo") &&
+          !lc.lCom.includes("luz") &&
+          JSON.stringify(lc.cAlu) === '["C-1"]' &&
+          JSON.stringify(lc.cTom) === '["C-2"]' &&
+          lc.cCom.length === 0 &&
+          JSON.stringify(lc.cTodo) === '["C-1","C-2"]',
+        `leyenda y cuadro de circuitos de cada sistema (${JSON.stringify(lc)})`
+      );
+      // La ventana Lámina: «Contenido» y su título automático
+      await clic('#editor [data-tab-e="salida"]');
+      await clic('#editor [data-pl="lamina"]');
+      await esperar(150);
+      await poner("#laSis", "alu");
+      const v1 = await J(
+        "({ sis: dsD().lams[0].sis, tit: dsD().lams[0].tit, svg: /Alumbrado/.test($('laPrev').innerHTML) && !/Tomacorriente doble/.test($('laPrev').innerHTML) })"
+      );
+      ok(
+        v1.sis === "alu" && v1.tit === "Instalaciones eléctricas · Alumbrado" && v1.svg,
+        `«Contenido: Alumbrado» con su título (${JSON.stringify(v1)})`
+      );
+      await poner("#laSis", "");
+      ok(
+        await J("dsD().lams[0].sis === undefined && dsD().lams[0].tit === LA_DEF.tit"),
+        "de vuelta a todo el diseño, con el título de siempre"
+      );
+      // Separar por sistemas: una lámina por sistema de la planta, numeradas en orden; la segunda vez no repite
+      await clic('#lamDlg [data-la="sistemas"]');
+      const sp = await J(
+        "({ L: dsD().lams.map(l => [l.num, l.sis, l.zona || '', l.tit]), sel: $('laSel').options.length, sisV: $('laSis').value })"
+      );
+      ok(
+        JSON.stringify(sp.L.map(l => [l[0], l[1]])) ===
+          JSON.stringify([
+            ["IE-01", "alu"],
+            ["IE-02", "tom"],
+            ["IE-03", "com"]
+          ]) &&
+          sp.L[1][3] === "Instalaciones eléctricas · Tomacorrientes y cargas especiales" &&
+          sp.sel === 3,
+        `separar por sistemas: tres láminas (${JSON.stringify(sp)})`
+      );
+      ok(
+        await J("(() => { const r = laSvg(laOp(1)); return !/muestra lo mismo/.test(r.aviso); })()"),
+        "la misma planta con otro contenido no se avisa como repetida"
+      );
+      await clic('#lamDlg [data-la="sistemas"]');
+      ok(await J("dsD().lams.length === 3"), "separar otra vez no repite las láminas");
+      await clic('#lamDlg [data-la="cerrar"]');
+      // 3D: un sistema a la vista, lo demás en gris u oculto; tuberías con el color de su sistema
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(500);
+      await clic('#editor [data-tab-3="mostrar"]');
+      ok(
+        await J(
+          "!!$('p3Rib').querySelector('select[data-p3s=sis]') && $('p3Rib').querySelector('select[data-p3s=sisO]').disabled"
+        ),
+        "3D: «Ver» todos los sistemas, «Lo demás» sin elegir"
+      );
+      await poner('#p3Rib select[data-p3s="sis"]', "alu");
+      const d3 = await J(`(() => {
+        const S = window.__sis, s = P3_G.sims.find(o => o.id === S.toma.id), t = P3_G.tubs.find(o => o.id === S.t1.id);
+        P3.colSis = true;
+        const r = { toma: s && p3SisVer(s.sis), t1: t && p3SisVer(t.sis), col: t && p3SisCol(t.sis), mix: p3SisCol(["alu", "tom"]), sisO: !$('p3Rib').querySelector('select[data-p3s=sisO]').disabled };
+        P3.sisO = "ocu";
+        r.oculta = p3SisVer(s.sis);
+        P3.colSis = false;
+        return r;
+      })()`);
+      ok(
+        d3.toma === "ate" &&
+          d3.t1 === "" &&
+          d3.col === "#d08700" &&
+          d3.mix === (await J("DS_SIS.can.col")) &&
+          d3.sisO &&
+          d3.oculta === "ocu",
+        `3D: lo de otro sistema en gris u oculto, colores por sistema (${JSON.stringify(d3)})`
+      );
+      await ev(
+        "P3.sis = ''; P3.sisO = 'ate'; P3.rx = false; P3_TAB = 'vista'; p3Modo(false); dsD().lams = [{}]; delete window.__sis; 1"
+      );
+    }
+  );
 };

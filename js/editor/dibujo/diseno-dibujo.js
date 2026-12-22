@@ -73,6 +73,8 @@ function dsPintar(g) {
   }
   for (const el of D.els) {
     if (!dsVis(el) || (vista && !vista.has(el)) || (el.ar && DS_EXPORT)) continue;
+    // Lámina de un sistema: solo lo suyo y lo común (js/editor/laminas/laminas-sistemas.js)
+    if (DS_SIS_VER && !dsEnSis(el, DS_SIS_VER)) continue;
     // Las luminarias que la ventana Ajustar distribución va a reemplazar (su vista previa va en su lugar)
     if (!DS_EXPORT && typeof adOculta === "function" && adOculta(el)) continue;
     // Capa del elemento para la lámina y el DXF (el lienzo de grabación la anota)

@@ -41,6 +41,7 @@ function lamCargar() {
   if (!z || (z.startsWith("planta:") && !EPL.plantas[+z.slice(7)]) || (z === "rect" && !op.rect))
     z = EPL.plantas.length ? "planta:0" : "todo";
   $("laZona").value = z;
+  $("laSis").value = LA_SIS[op.sis] ? op.sis : "";
   $("laTam").value = LAMINAS[op.tam] ? op.tam : "auto";
   $("laEsc").value = op.esc > 0 ? String(op.esc) : "auto";
   $("laArq").value = op.arq;
@@ -79,6 +80,12 @@ function lamLeer() {
     num: $("laNum").value.replace(/[<>]/g, "").slice(0, 20) || "IE-0" + (i + 1),
     notas: $("laNotas").value.replace(/[<>]/g, "").slice(0, 2000)
   };
+  // Contenido: todo o un sistema (js/editor/laminas/laminas-sistemas.js); el título automático lo sigue
+  const s0 = laOp(i).sis,
+    s = LA_SIS[$("laSis").value] ? $("laSis").value : "";
+  if (s !== (s0 || "") && L[i].tit === laTitSis(s0)) L[i].tit = laTitSis(s);
+  if (s) L[i].sis = s;
+  else delete L[i].sis;
   // La escala de la lámina es suya (no cambia la del diseño); sin elegir, la automática
   if (DS_ESCALAS.includes(e)) L[i].esc = e;
   else delete L[i].esc;
@@ -292,6 +299,7 @@ $("lamDlg").addEventListener("click", e => {
   else if (a === "pdftodas") lamImprimir(true);
   else if (a === "porplanta") lamPorPlanta();
   else if (a === "partir") lamPartir();
+  else if (a === "sistemas") lamSepararSis();
   else if (a === "auto") {
     $("laTam").value = "auto";
     $("laEsc").value = "auto";

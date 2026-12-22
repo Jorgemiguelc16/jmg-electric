@@ -22,6 +22,11 @@ const P3 = {
   rx: false,
   pared: "solida",
   res: "",
+  /* Sistema a la vista (js/editor/laminas/laminas-sistemas.js): todos (""), alumbrado, tomacorrientes o
+     comunicaciones; lo demás atenuado («ate») u oculto («ocu»); tuberías con el color de su sistema */
+  sis: "",
+  sisO: "ate",
+  colSis: false,
   // Luz: día, noche (simulación) o mapa de iluminancia (js/editor/ambientes/planta-3d-luz.js)
   luz: "dia",
   // Columna de referencia (los puntos base) a la vista
@@ -268,7 +273,8 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
       col: t.ali || !t.cir ? null : dsColCir(t.cir, t.tab),
       pts: camino.filter((p, j) => !j || Math.hypot(...t3res(p, camino[j - 1])) > 1e-4),
       piso: t.modo === "piso",
-      ali: !!t.ali
+      ali: !!t.ali,
+      sis: dsSisDe(t)
     });
   });
   // Derivaciones: la punta suelta sobre el vértice de otra tubería de otro nivel
@@ -288,7 +294,7 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
             w.pts.some((v, k) => k % 2 === 0 && Math.abs(v - x) < tol && Math.abs(w.pts[k + 1] - y) < tol)
         );
       if (!o || Math.abs(nivel.get(o.id) - nivel.get(t.id)) < 1e-6) return;
-      G.verts.push({ id: t.id, p: [P3D(x, y, u, nivel.get(t.id)), P3D(x, y, u, nivel.get(o.id))] });
+      G.verts.push({ id: t.id, p: [P3D(x, y, u, nivel.get(t.id)), P3D(x, y, u, nivel.get(o.id))], sis: dsSisDe(t) });
       m.v += Math.abs(nivel.get(o.id) - nivel.get(t.id));
     });
   });
@@ -490,7 +496,8 @@ function p3Modelo() {
           techo,
           tipo: s.k === "tab" ? "tab" : /^int/.test(s.k) ? "int" : cl === "to" ? "toma" : cl === "al" ? "luz" : "otro",
           muro: techo || hr < 0.05 ? null : p3MuroCerca(x, y, ambQ),
-          col: (DS_SIS[DS_CAT[s.k].s] || DS_SIS.can).col
+          col: (DS_SIS[DS_CAT[s.k].s] || DS_SIS.can).col,
+          sis: dsSisDe(s)
         });
         if (P3.alt && q === top) G.rotulos.push({ t: `${fmt(h, 2)} m`, p: [x, y, q.z + hr], c: "no" });
       });
@@ -701,9 +708,14 @@ function p3Escena(G) {
   abPintar(op, vidrio, G, abre);
   // Salidas
   const OCTO = C("#a7b1ba");
-  G.sims.forEach(({ k, p: [x, y, z], hr, techo, tipo, muro, col, cir }) => {
+  G.sims.forEach(({ k, p: [x, y, z], hr, techo, tipo, muro, col, cir, sis }) => {
+    // De otro sistema (P3.sis): en gris o no se dibuja
+    const vs = p3SisVer(sis);
+    if (vs === "ocu") return;
     const res = R && cir === R,
-      c = res ? resC : C(col);
+      BL = vs ? GRIS : BLANCO,
+      LZ = vs ? GRIS : LUZ,
+      c = res ? resC : vs ? GRIS : C(col);
     if (techo) {
       // Caja octogonal de la salida (100 mm), sobre el techo: la tubería llega a ella y la luminaria cuelga debajo
       if (tipo === "luz") {
@@ -714,21 +726,13 @@ function p3Escena(G) {
         luz = tipo === "luz",
         // De noche, toda la luminaria encendida (se ve también desde arriba)
         brilla = luz && P3.luz === "noche";
-      op.cil(
-        [x, y, z],
-        [x, y, z - 0.025],
-        r,
-        r,
-        brilla ? LUZ : res ? c : BLANCO,
-        brilla ? T3_MAT.luz : T3_MAT.plastico,
-        28
-      );
+      op.cil([x, y, z], [x, y, z - 0.025], r, r, brilla ? LZ : res ? c : BL, brilla ? T3_MAT.luz : T3_MAT.plastico, 28);
       op.cil(
         [x, y, z - 0.025],
         [x, y, z - 0.035],
         r * 0.8,
         r * 0.8,
-        luz ? LUZ : c,
+        luz ? LZ : c,
         luz ? T3_MAT.luz : T3_MAT.plastico,
         28
       );
@@ -744,7 +748,7 @@ function p3Escena(G) {
       }
       // Tomacorriente doble: placa horizontal con las dos tomas lado a lado; interruptor: placa vertical
       if (tipo === "toma") {
-        p3Placa(op, muro, z, 0.12, 0.075, 0.01, res ? c : BLANCO, T3_MAT.plastico);
+        p3Placa(op, muro, z, 0.12, 0.075, 0.01, res ? c : BL, T3_MAT.plastico);
         [-0.028, 0.028].forEach(dl =>
           p3Placa(op, muro, z + 0.004, 0.026, 0.034, 0.004, OSCURO, T3_MAT.plastico, 0.009, dl)
         );
@@ -753,13 +757,13 @@ function p3Escena(G) {
         return;
       }
       if (tipo === "int") {
-        p3Placa(op, muro, z, 0.075, 0.12, 0.01, res ? c : BLANCO, T3_MAT.plastico);
+        p3Placa(op, muro, z, 0.075, 0.12, 0.01, res ? c : BL, T3_MAT.plastico);
         p3Placa(op, muro, z, 0.028, 0.05, 0.008, res ? c : C("#e9e9e4"), T3_MAT.plastico, 0.009);
         p3Placa(op, muro, z - 0.048, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
         return;
       }
-      p3Placa(op, muro, z, 0.12, 0.12, 0.05, res ? c : tipo === "luz" ? BLANCO : c, T3_MAT.plastico);
-      if (tipo === "luz") p3Placa(op, muro, z, 0.09, 0.08, 0.006, LUZ, T3_MAT.luz, 0.05);
+      p3Placa(op, muro, z, 0.12, 0.12, 0.05, res ? c : tipo === "luz" ? BL : c, T3_MAT.plastico);
+      if (tipo === "luz") p3Placa(op, muro, z, 0.09, 0.08, 0.006, LZ, T3_MAT.luz, 0.05);
       return;
     }
     // Sin muro cerca o al ras del piso: una caja
@@ -773,14 +777,20 @@ function p3Escena(G) {
   });
   // Tuberías en el color de su circuito; alimentadores, gruesos y oscuros; montantes y cajas de paso, galvanizados
   const [TA, MON, CAJA] = ["#37474f", "#7d8a96", "#a7b1ba"].map(C);
-  G.tubs.forEach(({ pts, piso, ali, col, cirs }) => {
-    if (pts.length < 2) return;
+  G.tubs.forEach(({ pts, piso, ali, col, cirs, sis }) => {
+    const vs = p3SisVer(sis);
+    if (pts.length < 2 || vs === "ocu") return;
     const en = R && cirs.includes(R),
-      r = ali ? 0.026 : en ? 0.024 : 0.016,
-      c = R ? (en ? resC : GRIS) : ali ? TA : col ? C(col) : C(piso ? DS_SIS.tubP.col : DS_SIS.tubT.col);
+      sc = p3SisCol(sis),
+      r = ali ? 0.026 : en ? 0.024 : vs ? 0.011 : 0.016,
+      c = R ? (en ? resC : GRIS) : vs ? GRIS : ali ? TA : C(sc || col || (piso ? DS_SIS.tubP.col : DS_SIS.tubT.col));
     op.tubo(pts, r, c, en ? T3_MAT.luz : T3_MAT.plastico, r * 4, 10);
   });
-  G.verts.forEach(({ p: [a, b] }) => op.cil(a, b, 0.016, 0.016, R ? GRIS : C(DS_SIS.tubT.col), T3_MAT.plastico, 10));
+  G.verts.forEach(({ p: [a, b], sis }) => {
+    const vs = p3SisVer(sis);
+    if (vs !== "ocu")
+      op.cil(a, b, 0.016, 0.016, R || vs ? GRIS : C(p3SisCol(sis) || DS_SIS.tubT.col), T3_MAT.plastico, 10);
+  });
   G.mon.forEach(({ p: [a, b] }) => op.cil(a, b, 0.032, 0.032, MON, T3_MAT.galvanizado, 14));
   G.cajas.forEach(({ p: [x, y, z] }) =>
     op.caja(

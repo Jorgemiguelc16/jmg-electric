@@ -1886,7 +1886,7 @@ export default ({
       await ev("document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; 1");
       ok(
         !!(await J(
-          "!!document.querySelector('#editor [data-p3-abrir]') && document.querySelectorAll('#editor [data-ed3d]').length === 2"
+          "!!document.querySelector('#editor [data-p3-abrir]') && document.querySelectorAll('#editor [data-ed3d]:not(#p3Rib *)').length === 2"
         )),
         "botón «Vista 3D» en la cinta Vista y «2D | 3D» en la barra de estado"
       );

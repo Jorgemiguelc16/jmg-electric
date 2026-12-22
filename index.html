@@ -7547,6 +7547,12 @@
                 data-la="porplanta"
                 title="Crea las láminas que faltan para que cada planta con diseño tenga la suya (papel y escala automáticos)"
                 >Una lámina por planta</button
+              ><button
+                type="button"
+                class="vw-btn la-pp"
+                data-la="sistemas"
+                title="Cada lámina de todo el diseño pasa a ser una de alumbrado, una de tomacorrientes y cargas especiales y, si las hay, una de comunicaciones y seguridad (numeradas en orden)"
+                >Separar por sistemas</button
               ></div
             >
             <label
@@ -7570,6 +7576,15 @@
               data-la="marcar"
               title="Designe en el plano las dos esquinas de lo que va en la lámina"
               >Marcar la zona en el plano</button
+            >
+            <label
+              title="Se dibuja un solo diseño: la lámina de un sistema muestra solo lo suyo (por el tipo de cada circuito) y lo común (tableros, cajas, montantes, alimentadores, textos), con su leyenda y su cuadro de circuitos"
+              >Contenido<select id="laSis"
+                ><option value="">Todo el diseño eléctrico</option
+                ><option value="alu">Alumbrado</option
+                ><option value="tom">Tomacorrientes y cargas especiales</option
+                ><option value="com">Comunicaciones y seguridad</option></select
+              ></label
             >
             <label
               >Arquitectura<select id="laArq"
@@ -8574,6 +8589,7 @@
     <script src="js/editor/laminas/laminas-dxf.js?v=3.5.0-b5"></script>
     <script src="js/editor/laminas/laminas-dxf-plano.js?v=3.5.0-b5"></script>
     <script src="js/editor/laminas/laminas-ventana.js?v=3.5.0-b5"></script
+    ><script src="js/editor/laminas/laminas-sistemas.js?v=3.5.0-b5"></script
     ><script src="js/editor/ambientes/plantas-areas.js?v=3.5.0-b5"></script
     ><script src="js/editor/ambientes/ambientes.js?v=3.5.0-b5"></script
     ><script src="js/editor/ambientes/area-piso.js?v=3.5.0-b5"></script

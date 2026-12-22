@@ -511,13 +511,15 @@ const dsCaja = pts => {
    techo y en piso y los conductores con marca. Se arma sola con los elementos del diseño; medidas en el papel (mm). */
 const DS_LEY = { w: [16, 84, 20], tit: 7, cab: 5, fila: 9, txt: 2.2 };
 // Se guarda hasta el próximo cambio del diseño
-const dsFilasLey = () => dpCache("ley", dsFilasLey0);
+const dsFilasLey = () => dpCache("ley" + (DS_SIS_VER || ""), dsFilasLey0);
 function dsFilasLey0() {
   const D = dsD(),
     usados = new Set(),
     tubs = { techo: false, piso: false },
     cond = { f: false, n: false, r: false, t: false };
   D.els.forEach(el => {
+    // Lámina de un sistema: la leyenda de lo que muestra (js/editor/laminas/laminas-sistemas.js)
+    if (DS_SIS_VER && !dsEnSis(el, DS_SIS_VER)) return;
     if (el.t === "sim" && DS_CAT[el.k]) usados.add(dsKVis(el));
     if (el.t === "tub") {
       tubs[el.modo === "piso" ? "piso" : "techo"] = true;

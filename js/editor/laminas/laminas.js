@@ -244,14 +244,17 @@ function laElegirComp(op, cp) {
     }))
   };
 }
-// Con la escala de la lámina y sus capas: los símbolos, textos, leyenda y cuadro miden lo mismo en el papel a
-// cualquier escala (como los objetos anotativos de AutoCAD); la arquitectura sí cambia con la escala
-function laCon(esc, ocl, fn) {
+/* Con la escala de la lámina, sus capas y su sistema (op.ocl, op.sis; js/editor/laminas/laminas-sistemas.js): los
+   símbolos, textos, leyenda y cuadro miden lo mismo en el papel a cualquier escala (como los objetos anotativos de
+   AutoCAD); la arquitectura sí cambia con la escala */
+function laCon(esc, op, fn) {
   const D = dsD(),
     e0 = D.escala,
+    s0 = DS_SIS_VER,
     vis = D.capas.map(c => [c, c.vis]);
   D.escala = esc;
-  (ocl || []).forEach(n => {
+  DS_SIS_VER = op && LA_SIS[op.sis] ? op.sis : null;
+  ((op && op.ocl) || []).forEach(n => {
     const c = D.capas.find(x => x.n === n);
     if (c) c.vis = false;
   });
@@ -259,6 +262,7 @@ function laCon(esc, ocl, fn) {
     return fn();
   } finally {
     D.escala = e0;
+    DS_SIS_VER = s0;
     vis.forEach(([c, v]) => (c.vis = v));
   }
 }
@@ -282,11 +286,11 @@ function laContenido(op, z0) {
       ),
     conLey = op.ley && !dentro("ley") && D.els.some(e => e.t !== "ley"),
     conCua = op.cua !== false && !dentro("cua") && D.els.some(e => e.k === "tab" && e.nc),
-    filasLey = conLey ? laCon(D.escala, op.ocl, () => dsFilasLey().length) : 0,
+    filasLey = conLey ? laCon(D.escala, op, () => dsFilasLey().length) : 0,
     // Bloques del cuadro: cada tablero con sus circuitos y su total
     bloques = [];
   if (conCua) {
-    dsFilasCua().forEach(f => {
+    laCon(D.escala, op, () => dsFilasCua()).forEach(f => {
       if (f.tit || !bloques.length) bloques.push([]);
       bloques[bloques.length - 1].push(f);
     });
@@ -369,7 +373,9 @@ function laSvg(op = laOp(), lista) {
       "|" +
       (o.parte || []).join(",") +
       "|" +
-      (o.ocl || []).slice().sort().join(","),
+      (o.ocl || []).slice().sort().join(",") +
+      "|" +
+      (o.sis || ""),
     igual = Number.isInteger(op._i)
       ? laLista()
           .map((l, i) => laOp(i))
@@ -381,7 +387,7 @@ function laSvg(op = laOp(), lista) {
       : d.papelFijo
         ? `En ${d.papelFijo} la planta quedaba a 1:${d.escFijo}: va en ${d.tam} a 1:${escD}. Para usar ${d.papelFijo}, elija también la escala.`
         : igual
-          ? `Esta lámina muestra lo mismo que la ${igual.num} (la misma zona y las mismas capas): elija otra zona u oculte otras capas, o elimínela.`
+          ? `Esta lámina muestra lo mismo que la ${igual.num} (la misma zona, las mismas capas y el mismo contenido): elija otra zona, otro contenido u oculte otras capas, o elimínela.`
           : d.entra
             ? escD > LA_ESC_NORMA
               ? !LAMINAS[op.tam] && !(op.esc > 0) && op.zona !== "vista"
@@ -441,7 +447,7 @@ function laSvg(op = laOp(), lista) {
               return Math.max(...xs) >= -mw && Math.min(...xs) <= mw && Math.max(...ys) >= -mh && Math.min(...ys) <= mh;
             };
           return {
-            items: laCon(escS, op.ocl, () => laGrabar({ ...q, arq: true, colorArq: op.arq })).filter(toca),
+            items: laCon(escS, op, () => laGrabar({ ...q, arq: true, colorArq: op.arq })).filter(toca),
             dx: (u.x - cx) * mmU,
             dy: -(u.y - cy) * mmU,
             mw,
@@ -451,12 +457,12 @@ function laSvg(op = laOp(), lista) {
         })
       : [
           {
-            items: laCon(escS, op.ocl, () => laGrabar({ ...base, arq: true, colorArq: op.arq })),
+            items: laCon(escS, op, () => laGrabar({ ...base, arq: true, colorArq: op.arq })),
             dx: 0,
             dy: 0
           }
         ];
-    items = [...laCon(escD * k, op.ocl, () => laGrabar({ ...base, sinDis: true, leyenda: ley, cuadros }))];
+    items = [...laCon(escD * k, op, () => laGrabar({ ...base, sinDis: true, leyenda: ley, cuadros }))];
   } finally {
     DS_LEY.w[1] = lw0;
     DS_CUA.w[1] = cw0;

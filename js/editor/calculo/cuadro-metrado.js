@@ -20,7 +20,7 @@ const dpModa = a => {
 };
 // Filas: { tit } (nombre del tablero), { c, d, sal, tub, cond, dia } por circuito y { tot } por tablero
 // Se guarda hasta el próximo cambio del diseño (se dibuja en cada cuadro de la pantalla)
-const dsFilasCua = () => dpCache("cua", dsFilasCua0);
+const dsFilasCua = () => dpCache("cua" + (DS_SIS_VER || ""), dsFilasCua0);
 function dpCache(k, fn) {
   const D = dsD(),
     c = (dpCache.c = dpCache.c || {}),
@@ -48,13 +48,16 @@ function dsFilasCua0() {
     .filter(e => e.k === "tab" && e.nc)
     .sort((a, b) => String(a.nom || "").localeCompare(String(b.nom || ""), "es", { numeric: true }))
     .forEach(tb => {
+      // Lámina de un sistema: solo sus circuitos, y los tableros que tienen alguno (laminas-sistemas.js)
+      const n0 = out.length;
       out.push({ tit: tb.nom || "Tablero" });
       let ts = 0,
         tt = 0,
         tp = 0;
       dsSalidasTab(tb).forEach(o => {
-        const { arts, tubs } = grupo.get(tb.id + "|" + o.n) || { arts: [], tubs: [] },
-          /* Salidas con carga, con la misma clase del cálculo (PL_ART): alumbrado, tomacorrientes y cargas
+        const { arts, tubs } = grupo.get(tb.id + "|" + o.n) || { arts: [], tubs: [] };
+        if (DS_SIS_VER && laSisCir(tb.id, o.n, arts) !== DS_SIS_VER) return;
+        const /* Salidas con carga, con la misma clase del cálculo (PL_ART): alumbrado, tomacorrientes y cargas
              especiales; los interruptores, pulsadores, cajas y comunicaciones no son salidas */
           cl = c => arts.filter(e => plArt(e.k)[0] === c).length,
           l = cl("al"),
@@ -77,6 +80,7 @@ function dsFilasCua0() {
           dia: dpModa(tubs.map(t => t.dia)) || "—"
         });
       });
+      if (DS_SIS_VER && out.length === n0 + 1) return out.splice(n0);
       out.push({ tot: true, sal: ts + " salidas", tub: fmt(tt + tp, 1) + " m" });
     });
   return out;

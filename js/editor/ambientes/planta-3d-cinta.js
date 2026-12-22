@@ -4,8 +4,8 @@
    - Vista: plano 2D, vistas (isométrica, girar 90°, arriba, frente, atrás, izquierda, derecha), herramientas del
      mouse (elegir, girar, mano), acercar, alejar, encuadrar, girar sola, pisos y enfocar un ambiente, pantalla amplia
      (sin los paneles de los costados) y nombres;
-   - Mostrar: tipo de paredes, puertas y ventanas (js/editor/ambientes/aberturas.js), salidas, tuberías, alturas, plano en el piso, columna de referencia y resaltar un
-     circuito;
+   - Mostrar: tipo de paredes, puertas y ventanas (js/editor/ambientes/aberturas.js), salidas, tuberías, alturas, plano en el piso, columna de referencia, resaltar un
+     circuito y el sistema a la vista (js/editor/laminas/laminas-sistemas.js);
    - Luz: día, noche (simulación) o mapa de iluminancia, y los tipos de luminaria y el cálculo de iluminación;
    - Imagen: guardar lo que se ve.
    Los controles son los de js/editor/ambientes/planta-3d-vista.js (data-p3s, data-p3c, data-p3n, data-t3…). Al
@@ -148,6 +148,17 @@ function p3Cinta(G, cirs) {
         p3Grupo(
           `<div class="col"><label class="chk" title="Su recorrido brilla en su color y lo demás queda en gris">Resaltar<select data-p3s="res"${cirs.length ? "" : " disabled"}>${op([["", cirs.length ? "Ningún circuito" : "Sin circuitos"], ...cirs], P3.res)}</select></label></div>`,
           "Circuito"
+        ) +
+        // Un sistema a la vista, lo demás atenuado u oculto (js/editor/laminas/laminas-sistemas.js)
+        p3Grupo(
+          `<div class="col"><label class="chk" title="Como las láminas por sistema: lo de ese sistema y lo común (tableros, cajas, montantes, alimentadores)">Ver<select data-p3s="sis">${op([["", "Todos los sistemas"], ...Object.entries(LA_SIS).map(([k, v]) => [k, v.n])], P3.sis)}</select></label><label class="chk" title="Lo de los otros sistemas">Lo demás<select data-p3s="sisO"${P3.sis ? "" : " disabled"}>${op(
+            [
+              ["ate", "En gris"],
+              ["ocu", "Oculto"]
+            ],
+            P3.sisO
+          )}</select></label></div><div class="col">${chk("colSis", "Colores por sistema", "Tuberías del color de su sistema (alumbrado naranja, tomacorrientes rojo, comunicaciones verde azulado) en vez del de su circuito")}</div>`,
+          "Sistema"
         ),
       luz:
         p3Grupo(
