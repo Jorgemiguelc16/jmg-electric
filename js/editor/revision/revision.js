@@ -232,15 +232,30 @@ function dsVerificar0() {
   const ord = { seg: 0, aviso: 1, info: 2 };
   return out.sort((a, b) => ord[a.nivel] - ord[b.nivel]);
 }
-const REV_VW = ventanaMovil(document.querySelector("#revDlg .vw"), "jmg-electric-revision", {
-  w: 620,
-  h: 520,
-  minW: 420,
+const REV_VW = ventanaMovil(document.querySelector("#revDlg .vw"), "jmg-electric-revision-grupos", {
+  w: 900,
+  h: 600,
+  minW: 600,
   minH: 280
 });
-let REV_L = [];
+let REV_L = [],
+  // Filtro de la lista: todo, seguridad, avisos, notas o las duchas y tinas del plano (al abrir, todo)
+  REV_F = "todo";
+// Grupos de la revisión por gravedad: su ícono (20 × 20), su nombre y su título en la lista
+const REV_NIV = {
+  seg: [
+    '<path d="M10 2 3.5 4.5v5c0 4 2.8 7 6.5 8.5 3.7-1.5 6.5-4.5 6.5-8.5v-5z"/><path d="M10 6.5v4.5M10 13.4v.1"/>',
+    "Seguridad",
+    "Seguridad · reglas del CNE"
+  ],
+  aviso: ['<path d="M10 2.8 18 17H2z"/><path d="M10 8v4.5M10 14.6v.1"/>', "Avisos", "Avisos del diseño"],
+  info: ['<circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/>', "Notas", "Notas"]
+};
+const revIco = d =>
+  `<svg class="abw-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
 function revAbrir() {
   if (!dsD()) return;
+  REV_F = "todo";
   $("revDlg").hidden = false;
   vwFondo();
   REV_VW.abrir();
@@ -258,13 +273,14 @@ function revDuchas() {
   const du = dpDuchas();
   if (!du.length) return "";
   return (
-    `<div class="rev-sub">Duchas y tinas del plano (${du.length}) · desde ellas se miden las distancias del baño</div>` +
+    `<section class="abw-g rev-g du"><h4>Duchas y tinas del plano <small>${du.length} · desde ellas se miden las distancias del baño</small></h4>` +
     du
       .map((u, i) => {
         const amb = dpAmbienteDe((u.caja[0] + u.caja[2]) / 2, (u.caja[1] + u.caja[3]) / 2);
         return `<div class="rev-it info"><i>▭</i><span>Ducha o tina ${i + 1}${amb ? " · " + esc(amb) : ""}<small>${u.m ? "Marcada a mano" : "Reconocida por " + esc(u.por)}</small></span><span class="pla-b"><button type="button" class="vw-btn" data-revdq="${u.e}" title="Ya no se toma como ducha o tina">Quitar</button><button type="button" class="vw-btn" data-revdv="${u.e}" title="Muestra la ducha o tina en el plano">Ver</button></span></div>`;
       })
-      .join("")
+      .join("") +
+    "</section>"
   );
 }
 function revRender() {
@@ -276,13 +292,58 @@ function revRender() {
   REV_L = dsVerificar();
   const av = REV_L.filter(o => o.nivel === "aviso").length,
     sg = REV_L.filter(o => o.nivel === "seg").length;
-  $("revLista").innerHTML = REV_L.length
-    ? REV_L.map(
-        (o, i) =>
-          `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}${o.voltear ? `<button type="button" class="vw-btn" data-revv="${o.voltear}" title="Círculo al muro y líneas de llegada hacia el ambiente">Voltear</button>` : ""}${o.nocontar ? `<button type="button" class="vw-btn" data-revn="${o.nocontar}" title="Las pone en «No se cuenta»: su superficie ya está en el área que las encierra">No contarlas</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`
-      ).join("")
-    : '<p class="rev-ok">✓ Sin observaciones: el diseño está conectado y completo.</p>';
-  $("revLista").insertAdjacentHTML("beforeend", revDuchas());
+  const nDu = dpDuchas().length,
+    cuenta = n => REV_L.filter(o => o.nivel === n).length;
+  if (REV_F === "duchas" && !nDu) REV_F = "todo";
+  $("revNav").innerHTML = abwNav(
+    [
+      [
+        "Gravedad",
+        [
+          ["todo", "Todo", revIco('<path d="M4 5h12M4 10h12M4 15h12"/>'), REV_L.length],
+          ...Object.entries(REV_NIV).map(([k, [ico, n]]) => [k, n, revIco(ico), cuenta(k)])
+        ]
+      ],
+      ...(nDu
+        ? [
+            [
+              "Del plano",
+              [
+                [
+                  "duchas",
+                  "Duchas y tinas",
+                  revIco('<rect x="3" y="3" width="14" height="14" rx="1.5"/><circle cx="10" cy="10" r="3"/>'),
+                  nDu
+                ]
+              ]
+            ]
+          ]
+        : [])
+    ],
+    REV_F,
+    "data-revf"
+  );
+  // Cada observación con su ícono, su texto y sus botones (el índice i es el de REV_L)
+  const fila = (o, i) =>
+    `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}${o.voltear ? `<button type="button" class="vw-btn" data-revv="${o.voltear}" title="Círculo al muro y líneas de llegada hacia el ambiente">Voltear</button>` : ""}${o.nocontar ? `<button type="button" class="vw-btn" data-revn="${o.nocontar}" title="Las pone en «No se cuenta»: su superficie ya está en el área que las encierra">No contarlas</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`;
+  // Un recuadro por gravedad (el de seguridad primero), solo los del filtro elegido
+  const grupos = Object.keys(REV_NIV)
+    .filter(k => REV_F === "todo" || REV_F === k)
+    .map(k => {
+      const fs = REV_L.map((o, i) => (o.nivel === k ? fila(o, i) : "")).join("");
+      return fs
+        ? `<section class="abw-g rev-g ${k}"><h4>${REV_NIV[k][2]} <small>${cuenta(k)}</small></h4>${fs}</section>`
+        : "";
+    })
+    .join("");
+  $("revLista").innerHTML =
+    REV_F === "duchas"
+      ? ""
+      : grupos ||
+        (REV_L.length
+          ? `<p class="rev-ok">✓ Nada de «${esc(REV_NIV[REV_F]?.[1] || "")}»: elija «Todo» para ver las demás observaciones.</p>`
+          : '<p class="rev-ok">✓ Sin observaciones: el diseño está conectado y completo.</p>');
+  if (REV_F === "todo" || REV_F === "duchas") $("revLista").insertAdjacentHTML("beforeend", revDuchas());
   $("revNota").textContent = REV_L.length
     ? `${sg ? `${sg} de seguridad · ` : ""}${av} aviso${av === 1 ? "" : "s"} · ${REV_L.length - av - sg} nota${REV_L.length - av - sg === 1 ? "" : "s"}`
     : "";
@@ -292,6 +353,11 @@ $("revDlg").addEventListener("click", e => {
   const b = e.target.closest("[data-rev]"),
     v = e.target.closest("[data-revi]");
   if (b && b.dataset.rev === "cerrar") return revCerrar();
+  const fl = e.target.closest("[data-revf]");
+  if (fl) {
+    REV_F = fl.dataset.revf;
+    return revRender();
+  }
   const rn = e.target.closest("[data-revr]");
   if (rn) {
     const o = REV_L[+rn.dataset.revr],

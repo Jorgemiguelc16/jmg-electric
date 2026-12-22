@@ -760,4 +760,44 @@ export default ({
       "document.querySelector('.welcome:not([hidden]) .vw-btn.def, .welcome:not([hidden]) .btn:not(.sec)')?.click(); 1"
     );
   });
+
+  prueba(
+    "Revisión del diseño: filtros por gravedad con su cuenta, recuadros por gravedad y criterios a la izquierda",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(`(() => { const OX = ${OX}, OY = ${OY};
+      const tb = dsAgregar({ t: "sim", k: "tab", x: OX + 3, y: OY + 7.9, r: 180, capa: "E-TABLEROS", nom: "TG", nc: 2 });
+      dsAgregar({ t: "sim", k: "luz", x: OX + 3, y: OY + 5, r: 0, capa: "E-ALUMBRADO", cir: "C-1", tab: tb.id });
+      dsAgregar({ t: "sim", k: "toma", x: OX + 2, y: OY + 4, r: 0, capa: "E-TOMACORRIENTES", cir: "C-2", tab: tb.id });
+      edCambio(); return 1; })()`);
+      await ev("revAbrir(); 1");
+      const v = await J(`({
+      nav: [...document.querySelectorAll("#revNav [data-revf]")].map(b => [b.dataset.revf, b.querySelector("em")?.textContent || "0"]),
+      g: [...document.querySelectorAll("#revLista .rev-g")].map(x => x.classList[2]),
+      n: dsVerificar().length,
+      av: dsVerificar().filter(o => o.nivel === "aviso").length
+    })`);
+      const cta = k => +(v.nav.find(x => x[0] === k) || [])[1];
+      ok(
+        ["todo", "seg", "aviso", "info"].every(k => v.nav.some(x => x[0] === k)) &&
+          cta("todo") === v.n &&
+          cta("aviso") === v.av,
+        `filtros con su cuenta: ${v.nav.map(x => x.join(" ")).join(", ")}`
+      );
+      ok(v.g.length >= 1 && v.g.includes("aviso"), `un recuadro por gravedad: ${v.g.join(", ")}`);
+      await clic('#revNav [data-revf="aviso"]');
+      ok(
+        (await J("[...document.querySelectorAll('#revLista .rev-g')].map(x => x.classList[2])")).join() === "aviso" &&
+          (await ev("document.querySelectorAll('#revLista .rev-it').length")) === v.av,
+        "el filtro «Avisos» deja solo los avisos"
+      );
+      await poner("#revSal", "5");
+      ok((await ev("dsD().crit.sal")) === 5, "los criterios se siguen editando a la izquierda");
+      await clic('[data-rev="cerrar"]');
+      await ev("revAbrir(); 1");
+      ok((await ev("REV_F")) === "todo", "al abrir de nuevo, se ve todo");
+      await clic('[data-rev="cerrar"]');
+    }
+  );
 };

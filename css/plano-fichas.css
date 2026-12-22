@@ -1,5 +1,6 @@
 /* EDITOR DE DISEÑO · VENTANAS CON FICHA (estilo de programa de dibujo)
-   Propiedades (js/editor/dibujo/propiedades-ventana.js) y Tablero de distribución (js/editor/dibujo/tablero.js): a la
+   Propiedades (js/editor/dibujo/propiedades-ventana.js), Tablero de distribución (js/editor/dibujo/tablero.js) y
+   Revisión del diseño (js/editor/revision/revision.js, con los filtros por gravedad a la izquierda): a la
    izquierda la ficha, a la derecha los datos en recuadros con título. Usan los recuadros .abw-g y los dibujos acotados
    .abw-alz de la ventana de muros, puertas y ventanas (css/plano-revision.css). Claro y oscuro con las variables --dl-*. */
 
@@ -263,4 +264,74 @@
 }
 #tabDlg .ta-gc[hidden] {
   display: none;
+}
+
+/* ---------- Revisión del diseño (js/editor/revision/revision.js) ---------- */
+.rev-cuerpo {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 250px minmax(0, 1fr);
+  min-height: 0;
+  background: var(--dl-bg);
+}
+.rev-izq {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--dl-grid2);
+  background: var(--dl-cell);
+}
+.rev-izq .abw-nav {
+  flex: 1;
+  border-right: 0;
+}
+.rev-izq .abw-it.on em {
+  color: var(--dl-acc);
+}
+.rev-cri {
+  margin: 10px;
+}
+.rev-cri .rev-p {
+  grid-template-columns: 96px 56px minmax(0, 1fr);
+}
+.rev-cri .rev-p input[type="number"] {
+  padding: 0 4px;
+}
+#revDlg .rev-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--dl-bg);
+}
+#revDlg .rev-g {
+  flex: none;
+  padding-bottom: 0;
+}
+#revDlg .rev-g h4 {
+  margin-bottom: 0;
+}
+#revDlg .rev-g.seg {
+  border-color: color-mix(in srgb, #c62828 45%, var(--dl-grid2));
+}
+#revDlg .rev-g.seg h4 {
+  background: color-mix(in srgb, #c62828 10%, var(--dl-th));
+  color: #a52222;
+}
+#revDlg .rev-g.aviso h4 {
+  background: color-mix(in srgb, #c25e00 9%, var(--dl-th));
+}
+#revDlg .rev-it {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--dl-grid);
+  color: var(--dl-ink);
+}
+#revDlg .rev-it:last-child {
+  border-bottom: 0;
+}
+#revDlg .rev-it small {
+  color: var(--dl-ink2);
+}
+:root[data-theme="dark"] #revDlg .rev-g.seg h4 {
+  color: #ff9a9a;
 }

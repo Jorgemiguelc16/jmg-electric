@@ -7717,19 +7717,33 @@
               <rect x="1.5" y="1.5" width="9" height="9" /></svg></button
           ><button type="button" class="vw-x" data-rev="cerrar" title="Cerrar (Esc)" aria-label="Cerrar">×</button></div
         >
-        <div class="ca-barra rev-crit"
-          ><span class="rev-ct">Criterios (editables)</span
-          ><label>Salidas por circuito, como máximo<input type="number" id="revSal" min="1" max="100" step="1" /></label
-          ><label
-            >Curvas entre cajas, como máximo<input type="number" id="revCur" min="90" max="720" step="15" /><i
-              >°</i
-            ></label
-          ><label
-            title="Distancia desde la ducha o tina a la que un interruptor queda al alcance (CNE-U 170-326(3) no la fija; 0.6 m es la zona 2 de la IEC 60364-7-701)"
-            >Alcance desde la ducha<input type="number" id="revDuc" min="0" max="3" step="0.1" /><i>m</i></label
-          ></div
-        >
-        <div class="rev-lista" id="revLista"></div>
+        <div class="rev-cuerpo">
+          <aside class="rev-izq">
+            <nav class="abw-nav" id="revNav" aria-label="Filtrar por gravedad"></nav>
+            <section class="abw-g rev-cri">
+              <h4>Criterios <small>editables</small></h4>
+              <div class="abw-props">
+                <label class="abw-p rev-p"
+                  ><span>Salidas por circuito</span><input type="number" id="revSal" min="1" max="100" step="1" /><small
+                    >como máximo</small
+                  ></label
+                >
+                <label class="abw-p rev-p"
+                  ><span>Curvas entre cajas</span><input type="number" id="revCur" min="90" max="720" step="15" /><small
+                    >° como máximo</small
+                  ></label
+                >
+                <label
+                  class="abw-p rev-p"
+                  title="Distancia desde la ducha o tina a la que un interruptor queda al alcance (CNE-U 170-326(3) no la fija; 0.6 m es la zona 2 de la IEC 60364-7-701)"
+                  ><span>Alcance desde la ducha</span
+                  ><input type="number" id="revDuc" min="0" max="3" step="0.1" /><small>m</small></label
+                >
+              </div>
+            </section>
+          </aside>
+          <div class="rev-lista" id="revLista"></div>
+        </div>
         <div class="vw-pie"
           ><span class="vw-nota" id="revNota"></span
           ><button class="vw-btn def" type="button" data-rev="cerrar">Cerrar</button></div
