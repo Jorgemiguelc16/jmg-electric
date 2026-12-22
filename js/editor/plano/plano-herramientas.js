@@ -17,6 +17,7 @@ function plHerr(h) {
   else if (PLH.h === "muro3" && !h) M3_ULT = true;
   // Un muro punto por punto en curso se cierra y se guarda al salir
   if (PLH.h === "muro3" && h !== "muro3") m3AlSalir();
+  if (h !== "abprev") AB.prev = null;
   PLH.h = h;
   PLH.pts = [];
   PLH.sel = [];
@@ -61,6 +62,7 @@ function plOrden(txt) {
         lamzona: n ? "Designe la esquina opuesta" : "Designe una esquina de lo que va en la lámina",
         pbase: "Clic en la misma esquina de columna o muro en cada piso",
         abert: abOrden(n),
+        abprev: abPrevOrden(),
         muro3: m3Orden(n)
       };
     c.innerHTML = dsEsHerr(PLH.h)
@@ -190,6 +192,7 @@ function plPunto(p) {
       toast("Planta encuadrada: haga clic en su nombre, en el panel Plantas, para verla");
     });
   } else if (h === "abert" && n === 2) return abPunto(...PLH.pts);
+  else if (h === "abprev") return abPrevClic(PLH.pts.pop());
   else if (h === "muro3") return m3Punto(n);
   else plOrden();
   plSobreDibujar();
@@ -268,6 +271,7 @@ function edProps() {
   }
   // Muros y columnas del 3D: la herramienta o lo elegido (js/editor/ambientes/muros-dibujo.js)
   if (PLH.h === "muro3" || (!PLH.h && m3Elegido())) return m3Props(c);
+  if (PLH.h === "abprev") return abPrevProps(c);
   if (DS_SEL.size && !PLH.h) return dsProps(c);
   if (PLH.obj < 0 || PLH.h) {
     const oc = new Set(EPL.ocultas),
@@ -708,6 +712,9 @@ addEventListener("keydown", e => {
       edProps();
       plSobreDibujar();
     }
+  } else if (e.key === "Enter" && PLH.h === "abprev") {
+    e.preventDefault();
+    abPrevAceptar();
   } else if (e.key === "Enter" && PLH.h === "muro3") {
     // Muros del 3D: cierra el muro punto por punto (js/editor/ambientes/muros-marcar.js)
     e.preventDefault();

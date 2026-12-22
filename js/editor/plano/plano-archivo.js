@@ -74,6 +74,7 @@ const PL_NOMH = {
   planta: "Encuadrar planta",
   pbase: "Alinear pisos",
   abert: "Puertas y ventanas",
+  abprev: "Tomar del plano",
   muro3: "Muros y columnas del 3D"
 };
 

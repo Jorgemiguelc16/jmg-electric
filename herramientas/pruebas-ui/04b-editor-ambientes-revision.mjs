@@ -2537,10 +2537,57 @@ export default ({
       await clic('#abDlg [data-ab="plano"]');
       ok(
         await J(
-          `EPL.abs.length === ${2 + nP} && EPL.abs.slice(2).every(o => o.t === "p1" || o.t === "p2") && abDelPlano().length === 0`
+          `PLH.h === "abprev" && $("abDlg").hidden && AB.prev.length === ${nP} && AB.prev.every(n => n.si) && EPL.abs.length === 2 && /Tomar del plano/.test($("edPropC").textContent)`
         ),
-        "Tomar del plano: las puertas se marcan y no se repiten"
+        "Tomar del plano: primero las muestra resaltadas, con su lista en Propiedades (aún no se agregan)"
       );
+      // Un clic en una la quita; otro la vuelve a incluir
+      const pv = await J(
+        "(() => { const n = AB.prev[0], m = [(n.a[0] + n.b[0]) / 2, (n.a[1] + n.b[1]) / 2]; abPrevClic(m); const q = n.si; abPrevClic(m); return [q, n.si]; })()"
+      );
+      ok(pv[0] === false && pv[1] === true, "clic en una resaltada: se quita y se vuelve a incluir");
+      await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await esperar(60);
+      ok(
+        await J(
+          `!PLH.h && !AB.prev && EPL.abs.length === ${2 + nP} && EPL.abs.slice(2).every(o => o.t === "p1" || o.t === "p2") && abDelPlano().length === 0`
+        ),
+        "Intro: se agregan las elegidas y no se repiten"
+      );
+      // Ninguna encima de otra: marcar sobre una ya marcada no agrega nada
+      const so = await J(
+        "(() => { const o = EPL.abs[0], n = EPL.abs.length; AB.t = 'p1'; abPunto([o.x0, o.y0], [o.x1, o.y1]); return [n, EPL.abs.length, !!abSolapa([o.x0, o.y0], [o.x1, o.y1])]; })()"
+      );
+      ok(so[0] === so[1] && so[2], "una puerta encima de una ventana ya marcada no se agrega");
+      // Una capa con puertas elegida como capa de ventanas: un «marco» sobre la puerta no es ventana, un trozo de
+      // 0.30 m tampoco, y una ventana de esa capa empieza sin elegir
+      const lote = await J(`(() => {
+        const capaP = PL_MOD.trazos.find(dpEsBarrido).capa, guard = EPL.abs, n0 = PL_MOD.trazos.length, f = EPL.f;
+        EPL.abs = [];
+        EPL.abV = capaP;
+        const D = abDelPlano().find(n => abEsPuertaT(n.t)), l = Math.hypot(D.b[0] - D.a[0], D.b[1] - D.a[1]),
+          d = [(D.b[0] - D.a[0]) / l, (D.b[1] - D.a[1]) / l], nr = [-d[1], d[0]],
+          lin = (a, L, off) => ({ k: "l", ent: "LINE", capa: capaP, p: [a[0] + nr[0] * off, a[1] + nr[1] * off, a[0] + d[0] * L + nr[0] * off, a[1] + d[1] * L + nr[1] * off] }),
+          lejos = [D.a[0] + nr[0] * 4 / f, D.a[1] + nr[1] * 4 / f],
+          corto = [D.a[0] + nr[0] * 7 / f, D.a[1] + nr[1] * 7 / f];
+        [-0.05, 0.05].forEach(o => PL_MOD.trazos.push(lin(D.a, l, o / f)));
+        [-0.07, 0, 0.07].forEach(o => PL_MOD.trazos.push(lin(lejos, 1.2 / f, o / f)));
+        [-0.07, 0.07].forEach(o => PL_MOD.trazos.push(lin(corto, 0.3 / f, o / f)));
+        const R = abDelPlano(), V = R.filter(n => !abEsPuertaT(n.t)),
+          enPuerta = V.some(v => abSolapa(v.a, v.b, R.filter(n => abEsPuertaT(n.t))));
+        abPrevEmpezar(R);
+        const duda = AB.prev.filter(n => n.duda).map(n => [n.si, +(Math.hypot(n.b[0] - n.a[0], n.b[1] - n.a[1]) * f).toFixed(2)]);
+        plHerr(null);
+        PL_MOD.trazos.length = n0;
+        EPL.abs = guard;
+        delete EPL.abV;
+        return { v: V.length, enPuerta, duda };
+      })()`);
+      ok(
+        lote.v === 1 && !lote.enPuerta && JSON.stringify(lote.duda) === "[[false,1.2]]",
+        `capa con puertas: ninguna ventana sobre la puerta ni de 0.30 m; la de 1.20 m, sin elegir (${JSON.stringify(lote)})`
+      );
+      await ev("AB.t = 'v'; abAbrir(null, 'puertas'); 1");
       ok(
         await J("p3Puertas().every(d => abTapaPuerta(d.h))"),
         "la puerta del plano no abre su vano dos veces en el 3D"

@@ -19,7 +19,8 @@ const AB_TIPOS = {
   vp: { n: "Ventanal de piso a techo", c: "Ventanal", w: 2.0, h: 0, z: 0 }
 };
 // Tipo elegido, abertura elegida y pestaña de la ventana (muros y columnas, o puertas y ventanas)
-const AB = { t: "p1", sel: null, tab: "muros" };
+// prev: lo encontrado en el plano mientras se revisa («Tomar del plano», js/editor/ambientes/aberturas-plano.js)
+const AB = { t: "p1", sel: null, tab: "muros", prev: null };
 const abLista = () => (EPL && Array.isArray(EPL.abs) ? EPL.abs : []);
 // Medidas del tipo: las del proyecto (si se cambiaron) o las de la tabla
 function abMed(t) {
@@ -67,6 +68,12 @@ function abPunto(a, b) {
     toast("La abertura debe medir al menos 0.20 m");
     return plOrden();
   }
+  // Ninguna encima de otra (js/editor/ambientes/aberturas-plano.js)
+  const q = abSolapa(a, b);
+  if (q) {
+    toast(`Ahí ya hay una ${abMed(q.t).n.toLowerCase()}: para cambiarla, clic en su marca sin la herramienta`);
+    return plOrden();
+  }
   const o = abNueva(AB.t, a, b);
   edCambio();
   plOrden();
@@ -75,6 +82,7 @@ function abPunto(a, b) {
 }
 /* ---------- Marca en el plano 2D ---------- */
 function abDib(g, d) {
+  abDibExtra(g, d);
   const L = abLista();
   if (!L.length) return;
   const col = PL_OSCURO ? "rgba(110,205,200," : "rgba(24,128,124,";
@@ -162,13 +170,10 @@ function abDelPlano() {
       R.push({ t: "p2", a: a.h, b: P[j].h, s: abLado(a.h, P[j].h, a.o) });
     } else R.push({ t: "p1", a: a.h, b: a.e, s: abLado(a.h, a.e, a.o) });
   });
-  R.push(...abVentanasPlano());
+  // Las ventanas: ninguna encima de una puerta ni de otra ventana (js/editor/ambientes/aberturas-plano.js)
+  abVentanasPlano().forEach(v => !abSolapa(v.a, v.b, R) && R.push(v));
   // Sin las que ya están marcadas
-  const r0 = 0.12 / f;
-  return R.filter(n => {
-    const m = [(n.a[0] + n.b[0]) / 2, (n.a[1] + n.b[1]) / 2];
-    return !abHit(m, r0);
-  });
+  return R.filter(n => !abSolapa(n.a, n.b));
 }
 /* Ventanas del plano: en su capa (por el nombre: ventana, window, vidrio…, o la elegida en la ventana), las líneas
    paralelas dentro del muro (sus caras y el vidrio) son una ventana de punta a punta, por el eje del muro. Las
@@ -190,7 +195,7 @@ function abVentanasPlano() {
         a = [t.p[2 * i], t.p[2 * i + 1]],
         b = [t.p[2 * j], t.p[2 * j + 1]],
         L = Math.hypot(b[0] - a[0], b[1] - a[1]) * f;
-      if (L >= 0.3 && L <= 8) S.push({ a, b, L });
+      if (L >= 0.3 && L <= 8) S.push({ a, b, L, capa: t.capa });
     }
   });
   // De la más larga a la más corta: cada una junta a sus paralelas cercanas (a menos de 0.45 m, casi del mismo largo)
@@ -218,7 +223,8 @@ function abVentanasPlano() {
       usada[k] = true;
       offs.push((oa + ob) / 2);
     });
-    if (offs.length < 2) return;
+    // Las de menos de 0.40 m no son ventanas: marcos o jambas
+    if (offs.length < 2 || s.L < 0.4) return;
     const om = (Math.min(...offs) + Math.max(...offs)) / 2,
       P = u => [s.a[0] + d[0] * u + nr[0] * om, s.a[1] + d[1] * u + nr[1] * om],
       c = P(l / 2),
@@ -226,7 +232,7 @@ function abVentanasPlano() {
       bano =
         s.L <= 1 &&
         [1, -1].some(sg => abAmbienteEn([c[0] + nr[0] * sg * (0.4 / f), c[1] + nr[1] * sg * (0.4 / f)]) === "bano");
-    R.push({ t: bano ? "vb" : "v", a: P(0), b: P(l) });
+    R.push({ t: bano ? "vb" : "v", a: P(0), b: P(l), capa: s.capa });
   });
   return R;
 }
@@ -246,21 +252,14 @@ function abAmbienteEn(p) {
   }
   return "";
 }
+// «Tomar del plano»: primero se ve lo encontrado, para elegir (js/editor/ambientes/aberturas-plano.js)
 function abUsarPlano() {
   const N = abDelPlano();
   if (!N.length)
     return toast(
       "No hay puertas ni ventanas del plano sin marcar (puertas: el arco de su hoja; ventanas: sus líneas en la capa de ventanas)"
     );
-  N.forEach(n => abNueva(n.t, n.a, n.b, n.s));
-  edCambio();
-  abRender();
-  const np = N.filter(n => abEsPuertaT(n.t)).length,
-    nv = N.length - np,
-    s = (k, a, b) => `${k} ${k === 1 ? a : b}`;
-  toast(
-    `Del plano: ${[np && s(np, "puerta", "puertas"), nv && s(nv, "ventana", "ventanas")].filter(Boolean).join(" y ")}. Se pueden cambiar con un clic`
-  );
+  abPrevEmpezar(N);
 }
 const abEsPuertaT = t => /^p/.test(t);
 // Capas del plano para elegir la de ventanas (las que tienen líneas)
