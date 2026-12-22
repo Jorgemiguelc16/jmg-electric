@@ -19,6 +19,25 @@ function plDentro(x, y, p) {
     if (p[i + 1] > y !== p[j + 1] > y && x < ((p[j] - p[i]) * (y - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) d = !d;
   return d;
 }
+/* Rectángulo de un polígono [x0, y0, x1, y1], con un margen de una milmillonésima de su tamaño para que el redondeo
+   del cruce de un lado no deje fuera un punto que plDentro da por dentro: un punto fuera de este rectángulo nunca
+   está dentro del polígono, y plEnCaja sirve para descartarlo antes de plDentro sin cambiar el resultado */
+function plCaja(p) {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (let i = 0; i < p.length; i += 2) {
+    x0 = Math.min(x0, p[i]);
+    x1 = Math.max(x1, p[i]);
+    y0 = Math.min(y0, p[i + 1]);
+    y1 = Math.max(y1, p[i + 1]);
+  }
+  const m = 1e-9 * (1 + Math.abs(x0) + Math.abs(x1) + Math.abs(y0) + Math.abs(y1));
+  // Con un número que no vale (dato dañado) no se descarta nada: decide plDentro, como antes
+  return Number.isFinite(m) ? [x0 - m, y0 - m, x1 + m, y1 + m] : [-Infinity, -Infinity, Infinity, Infinity];
+}
+const plEnCaja = (r, x, y) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
 // Ambientes de cocina y lavandería (por el nombre del área): sus tomacorrientes son del circuito de cocina
 const PL_COCINA = /cocina|lavander|kitchen/i;
 /* Tipos de ambiente de vivienda (el ambiente es un área del diseño con ar.amb). Para cada uno:

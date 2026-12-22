@@ -140,14 +140,15 @@ function lumCalc(PL, c, L) {
         e =>
           e.ar && e.t === "lin" && Array.isArray(e.pts) && e.pts.length >= 6 && e.ar.tp !== "ext" && e.ar.piso !== true
       )
-      .map(e => ({ e, a: plAreaPol(e.pts) }))
+      .map(e => ({ e, a: plAreaPol(e.pts), r: plCaja(e.pts) }))
       .filter(o => o.a > 0);
-  // Cada luminaria, en el área más pequeña que la contiene
+  /* Cada luminaria, en el área más pequeña que la contiene. Primero el rectángulo del área: un punto fuera de él
+     nunca está dentro del polígono (plCaja), así que el resultado es el mismo y se ahorra revisar cada lado */
   const dentro = new Map(areas.map(o => [o.e, []]));
   lumEls.forEach(s => {
     let mejor = null;
     areas.forEach(o => {
-      if ((!mejor || o.a < mejor.a) && plDentro(s.x, s.y, o.e.pts)) mejor = o;
+      if ((!mejor || o.a < mejor.a) && plEnCaja(o.r, s.x, s.y) && plDentro(s.x, s.y, o.e.pts)) mejor = o;
     });
     if (mejor) dentro.get(mejor.e).push(s);
   });
