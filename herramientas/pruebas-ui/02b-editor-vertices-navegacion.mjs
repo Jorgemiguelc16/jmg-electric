@@ -507,4 +507,53 @@ export default ({
       ok((await ev("localStorage.getItem(ED_REC)")) === null, "al aplicar, la copia de recuperación se borra");
     }
   );
+
+  prueba("Propiedades con ficha: símbolo, alzado acotado de su montaje, recuadros con título y acciones", async ok => {
+    await ejemplo("uni");
+    await abrirPlano();
+    await ev(`(() => { const OX = ${OX}, OY = ${OY};
+      window.__to = dsAgregar({ t: "sim", k: "toma", x: OX + 2, y: OY + 4, r: 0, capa: "E-TOMACORRIENTES" });
+      window.__lu = dsAgregar({ t: "sim", k: "luz", x: OX + 3, y: OY + 5, r: 0, capa: "E-ALUMBRADO" });
+      edCambio(); return 1; })()`);
+    await ev("elAbrir(__to.id); 1");
+    await esperar(80);
+    const v = await J(`({
+      ficha: !!document.querySelector("#elC .elw-izq .elw-ficha .ds-prev svg"),
+      ancho: document.querySelector("#elDlg .vw").offsetWidth,
+      grupos: [...document.querySelectorAll("#elC .elw-der .elw-g h4")].map(h => h.textContent),
+      alz: document.querySelector("#elC .elw-mont svg")?.textContent || "",
+      def: fmt(dsAlturaDef("toma"), 2),
+      nota: document.querySelector("#elC .elw-nota")?.textContent || ""
+    })`);
+    ok(v.ficha && v.ancho >= 560, `ficha con el símbolo a la izquierda y ventana ancha (${v.ancho} px)`);
+    ok(
+      ["Datos eléctricos", "Montaje", "Dibujo"].every(g => v.grupos.includes(g)),
+      `los datos en recuadros con título: ${v.grupos.join(", ")}`
+    );
+    ok(v.alz.includes(v.def) && /Parámetros/.test(v.nota), `alzado con la altura de Parámetros (${v.def} m)`);
+    // Escribir la altura en Montaje: cambia el elemento y su alzado, que dice que es propia
+    await poner('#elC [data-dsp="h"]', "1.2");
+    await esperar(60);
+    const h = await J(
+      `({ h: dsD().els.find(e => e.id === __to.id).h, alz: document.querySelector("#elC .elw-mont svg").textContent, nota: document.querySelector("#elC .elw-nota").textContent })`
+    );
+    ok(h.h === 1.2 && h.alz.includes("1.20") && /propia/.test(h.nota), "la altura escrita va al elemento y al alzado");
+    // Acciones al pie de la ficha
+    const r0 = await ev("dsD().els.find(e => e.id === __to.id).r || 0");
+    await clic('#elC .elw-izq [data-dsa="girar"]');
+    await esperar(60);
+    ok(
+      (await ev("dsD().els.find(e => e.id === __to.id).r || 0")) !== r0 && !(await ev("$('elDlg').hidden")),
+      "«Girar» de la ficha gira el elemento y la ventana sigue abierta"
+    );
+    // La luminaria va en el techo
+    await ev("elAbrir(__lu.id); 1");
+    await esperar(60);
+    ok(
+      /En el techo/.test(await ev("document.querySelector('#elC .elw-nota')?.textContent || ''")),
+      "la luminaria, en el techo"
+    );
+    await clic('[data-el="cerrar"]');
+    ok(await ev("$('elDlg').hidden"), "se cierra");
+  });
 };

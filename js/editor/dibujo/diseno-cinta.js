@@ -1,6 +1,6 @@
 /* DISEÑO ELÉCTRICO · CINTA, SÍMBOLOS Y FONDO
    Cinta del editor (íconos, capa actual, escalas, rejilla, enganches y trazo), editor de símbolos (criterio del
-   proyectista), fondo del plano y ventana de propiedades (doble clic).
+   proyectista) y fondo del plano. La ventana Propiedades está en js/editor/dibujo/propiedades-ventana.js.
    Antes era parte de js/diseno.js (hasta la v3.2); se dividió por tema sin cambiar el código. Los archivos del editor comparten variables y se
    cargan en orden desde index.html (ver GUIA-DEL-CODIGO.md). */
 /* ---------- Cinta del editor: íconos de los símbolos, capa actual, escalas, rejilla, enganches y trazo ---------- */
@@ -344,52 +344,4 @@ $("edFondo").addEventListener("click", e => {
   DSU.fondo = b.dataset.fon;
   dsGuardarPref();
   dsFondo();
-});
-
-/* ---------- Ventana de propiedades (doble clic en un elemento) ---------- */
-const EL_VW = ventanaMovil(document.querySelector("#elDlg .vw"), "jmg-electric-propiedades", {
-  w: 380,
-  h: 560,
-  minW: 320,
-  minH: 260
-});
-let EL_ID = null;
-function elAbrir(id) {
-  const el = dsD() && dsD().els.find(e => e.id === id);
-  if (!el) return;
-  EL_ID = id;
-  DS_SEL.clear();
-  PL_ASEL.clear();
-  DS_SEL.add(id);
-  $("elDlg").hidden = false;
-  vwFondo();
-  EL_VW.abrir();
-  edProps();
-  plSobreDibujar();
-  elRender();
-}
-function elCerrar() {
-  $("elDlg").hidden = true;
-  EL_ID = null;
-  vwFondo();
-}
-function elRender() {
-  if ($("elDlg").hidden) return;
-  const sel = dsSel();
-  if (sel.length !== 1 || sel[0].id !== EL_ID) return elCerrar();
-  $("elT").textContent = dsNomEl(sel[0]);
-  dsProps($("elC"));
-}
-$("elDlg").addEventListener("click", e => {
-  if (e.target.id === "elDlg") return elCerrar();
-  const b = e.target.closest("[data-el]");
-  if (b && b.dataset.el === "cerrar") elCerrar();
-  else if (b && b.dataset.el === "max") EL_VW.maximizar();
-});
-$("elDlg").addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    e.preventDefault();
-    elCerrar();
-  }
-  e.stopPropagation();
 });

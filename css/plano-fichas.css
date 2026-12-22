@@ -1,0 +1,129 @@
+/* EDITOR DE DISEÑO · VENTANAS CON FICHA (estilo de programa de dibujo)
+   Propiedades (js/editor/dibujo/propiedades-ventana.js) y Tablero de distribución (js/editor/dibujo/tablero.js): a la
+   izquierda la ficha, a la derecha los datos en recuadros con título. Usan los recuadros .abw-g y los dibujos acotados
+   .abw-alz de la ventana de muros, puertas y ventanas (css/plano-revision.css). Claro y oscuro con las variables --dl-*. */
+
+/* ---------- Propiedades ---------- */
+.el-box .el-cuerpo.elw {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+  background: var(--dl-bg);
+}
+.elw-izq {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+  border-right: 1px solid var(--dl-grid2);
+  background: var(--dl-alt);
+}
+.elw-der {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow: auto;
+}
+/* Ficha: nombre, código y el símbolo grande sobre papel */
+#elC .elw-ficha .ed-pt {
+  padding: 2px 10px 6px;
+  font: 600 13px var(--f-body);
+  color: var(--dl-ink);
+}
+#elC .elw-ficha .ed-pt small {
+  color: var(--dl-ink2);
+}
+#elC .elw-ficha .ds-prev {
+  height: 96px;
+  margin: 0 10px 6px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 2px;
+  background: #fff;
+  color: #1f2a36;
+}
+#elC .elw-ficha .ds-prev .ds-ico {
+  width: 70px;
+  height: 70px;
+  color: #1f2a36;
+}
+#elC .elw-ficha .ed-pb {
+  padding: 2px 10px 0;
+}
+#elC .elw-ficha .ed-pf {
+  padding: 2px 10px;
+}
+/* Alzado de montaje: la salida sobre el muro, en el color de las cotas */
+.elw-alz {
+  max-height: none;
+  padding: 0 6px;
+  box-sizing: border-box;
+}
+.elw-alz .elw-eq {
+  fill: var(--dl-cell);
+  stroke: var(--dl-ink);
+  stroke-width: 1.3;
+}
+.elw-nota {
+  margin: 2px 10px 0;
+  font: 11px var(--f-body);
+  color: var(--dl-ink2);
+}
+/* Acciones al pie de la ficha */
+#elC .elw-izq .ed-pacc {
+  margin-top: auto;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--dl-grid2);
+}
+/* Recuadros: cada fila como una rejilla de propiedades (nombre, valor y unidad) */
+#elC .elw-g .ed-pf {
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 25px;
+  padding: 2px 10px;
+  border-top: 0;
+  font-size: 12px;
+}
+#elC .elw-g .ed-pc:has(i) {
+  grid-template-columns: 130px minmax(0, 1fr) 26px;
+}
+#elC .elw-g .ed-pf + .ed-pf {
+  border-top: 1px dotted var(--dl-grid);
+}
+#elC .elw-g .ed-pf span {
+  color: var(--dl-ink2);
+}
+#elC .elw-g .ed-pf b {
+  color: var(--dl-ink);
+}
+#elC .elw-g .ed-pc input,
+#elC .elw-g .ed-pc select {
+  box-sizing: border-box;
+  height: 23px;
+  border: 1px solid var(--dl-grid2);
+  border-radius: 2px;
+  background: var(--dl-cell);
+  color: var(--dl-ink);
+}
+#elC .elw-g .ed-pc input:focus,
+#elC .elw-g .ed-pc select:focus {
+  border-color: var(--dl-acc);
+  outline: none;
+}
+#elC .elw-g .ds-crit {
+  padding: 1px 10px 5px 150px;
+  color: var(--dl-ink2);
+}
+#elC .elw-g .ed-pb {
+  padding: 6px 10px 2px;
+}
+#elC .ed-pt small,
+#elC .ed-pf span,
+#elC .ed-pc i {
+  color: var(--dl-ink2);
+}
