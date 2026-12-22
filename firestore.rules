@@ -46,11 +46,15 @@ service cloud.firestore {
         && texto(request.resource.data.uso, 60)
         && request.resource.data.creado == request.time
       );
-      // La persona solo anota su último ingreso; lo demás, el administrador
+      // La persona solo cambia su nombre, su uso y su último ingreso (la hora del servidor); estado, vigencia y lo
+      // demás, el administrador
       allow update: if esAdmin() || (
         esDueno(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["ultimo"])
-        && request.resource.data.ultimo == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["nombre", "uso", "ultimo"])
+        && texto(request.resource.data.nombre, 120)
+        && texto(request.resource.data.uso, 60)
+        && (!("ultimo" in request.resource.data) || request.resource.data.ultimo == request.time
+          || request.resource.data.ultimo == resource.data.get("ultimo", null))
       );
       allow delete: if esAdmin();
     }
@@ -65,6 +69,11 @@ service cloud.firestore {
     }
     match /proyectos-beta/{uid}/{resto=**} {
       allow read, write: if esDueno(uid) && (esAdmin() || vigente());
+    }
+
+    // Todo lo demás, cerrado
+    match /{documento=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -132,6 +132,9 @@ await debe(false, "solicitud con un nombre enorme", () =>
   setDoc(doc(N, "usuarios/N"), solicitud("n@prueba.pe", { nombre: "x".repeat(500) }))
 );
 await debe(true, "anota su último ingreso", () => updateDoc(doc(A, "usuarios/A"), { ultimo: serverTimestamp() }));
+await debe(true, "cambia su nombre", () => updateDoc(doc(A, "usuarios/A"), { nombre: "Nombre Corregido" }));
+await debe(false, "pone un nombre enorme", () => updateDoc(doc(A, "usuarios/A"), { nombre: "x".repeat(500) }));
+await debe(false, "anota un último ingreso falso", () => updateDoc(doc(A, "usuarios/A"), { ultimo: futuro }));
 await debe(false, "una pendiente se aprueba sola", () => updateDoc(doc(P, "usuarios/P"), { estado: "aprobado" }));
 await debe(false, "una rechazada vuelve a pendiente", () => updateDoc(doc(R, "usuarios/R"), { estado: "pendiente" }));
 await debe(false, "una vencida se alarga la vigencia", () => updateDoc(doc(V, "usuarios/V"), { vence: futuro }));
