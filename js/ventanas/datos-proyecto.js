@@ -8,9 +8,9 @@
    historial funcionan igual. Agregar un piso o un tipo de departamento usa el mismo botón del formulario. */
 let DP_PEND = null,
   DP_TAB = "proy";
-const DP_VW = ventanaMovil(document.querySelector("#dpDlg .vw"), "jmg-electric-datos-proyecto", {
-  w: 760,
-  h: 540,
+const DP_VW = ventanaMovil(document.querySelector("#dpDlg .vw"), "jmg-electric-datos-proyecto-nav", {
+  w: 900,
+  h: 600,
   minW: 460,
   minH: 340
 });
@@ -58,6 +58,17 @@ function datosProyecto(abrir, tab) {
     vwFondo();
   }
 }
+/* Navegación a la izquierda, como en Parámetros de diseño: cada pestaña con su ícono, qué contiene y sus cambios
+   pendientes; arriba del formulario, su título y su explicación */
+const DP_NAV = {
+  proy: ["M4 3h11l5 5v13H4zM15 3v5h5M8 12h8M8 16h8", "Nombre, ubicación y tipo de edificación"],
+  sum: ["M13 2 4 14h7l-1 8 9-12h-7z", "Sistema eléctrico del suministro"],
+  viv: ["M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6", "Áreas y longitud del alimentador"],
+  edif: ["M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2", "Áreas y longitud del alimentador"],
+  sal: ["M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3zM9.5 20h5", "Alumbrado, tomacorrientes y el plano"],
+  pis: ["M3 20h18M5 20V9h14v11M8 9V5h8v4M9 13h2M13 13h2M9 16h2M13 16h2", "Cada piso con su área y su tablero"],
+  dep: ["M3 21h18M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4", "Tipos de departamento y cuántos hay"]
+};
 // Tipo de edificación actual: vivienda unifamiliar, edificio multifamiliar u otros usos (Tabla 14)
 const dpTipoAct = () => (MODE === "multi" ? "multi" : usoAct() === "viv" ? "viv" : "com");
 const DP_TIPOS = [
@@ -164,14 +175,35 @@ function dpGrupos(fid, excluir) {
   });
   return h;
 }
+// ¿La clave pendiente k es de un dato de la pestaña t? (para contar sus cambios en la navegación)
+function dpEnPestana(k, t) {
+  const p = dpPestanas().find(x => x[0] === t);
+  if (!p) return false;
+  const c = k.startsWith("radio:") ? document.querySelector(`input[name="${k.slice(6)}"]`) : $(k);
+  return !!c && p[2].some(f => c.closest("#" + f));
+}
+const dpNavDe = k => DP_NAV[k === "viv" && USOS[usoAct()] ? "edif" : k] || DP_NAV.proy;
+// Pestañas de la navegación, con sus cambios pendientes (se rehace al escribir)
+function dpNav(P = dpPestanas()) {
+  const pend = k =>
+    k === "proy"
+      ? Object.keys(DP_PEND).filter(x => x === "_tipo" || dpEnPestana(x, "proy")).length
+      : k === "dep"
+        ? depCambios()
+        : Object.keys(DP_PEND).filter(x => dpEnPestana(x, k)).length;
+  $("dpTabs").innerHTML = P.map(([k, t]) => {
+    const n = pend(k);
+    return `<button type="button" role="tab" data-dpt="${k}" aria-selected="${k === DP_TAB}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dpNavDe(k)[0]}"/></svg><span><b>${esc(t)}</b><small>${esc(dpNavDe(k)[1])}</small></span>${n ? `<em title="Cambios sin aplicar">${n}</em>` : ""}</button>`;
+  }).join("");
+}
 function renderDatos() {
   if (!DP_PEND) return;
   const P = dpPestanas(),
     p = P.find(x => x[0] === DP_TAB) || P[0];
   DP_TAB = p[0];
-  $("dpTabs").innerHTML = P.map(
-    ([k, t]) => `<button type="button" role="tab" data-dpt="${k}" aria-selected="${k === DP_TAB}">${t}</button>`
-  ).join("");
+  dpNav(P);
+  $("dpCab").innerHTML =
+    `<h2>${esc(p[1])}</h2><p>${esc(dpNavDe(p[0])[1])} · los cambios quedan pendientes hasta «Aplicar» o «Aceptar», y el cálculo se actualiza con ellos.</p>`;
   const [, , fids, excl = [], add] = p,
     grupos = fids.map(f => dpGrupos(f, excl)).join("");
   // Sin datos que mostrar (por ejemplo, vivienda de un piso): la explicación del formulario
@@ -185,7 +217,7 @@ function renderDatos() {
   const tv = "_tipo" in DP_PEND ? DP_PEND._tipo : dpTipoAct(),
     tipo =
       DP_TAB === "proy"
-        ? `<fieldset class="fc-g"><legend>Tipo de edificación</legend><div class="dp-grid"><label class="dp-c fc-e ancho${"_tipo" in DP_PEND ? " mod" : ""}"><span>Tipo de edificación</span><select data-dp="_tipo" aria-label="Tipo de edificación">${DP_TIPOS.map(([v, t]) => `<option value="${v}"${v === tv ? " selected" : ""}>${t}</option>`).join("")}</select></label>${MODE === "uni" && !$("usoBox").hidden ? dpCampo($("uso")) : ""}</div></fieldset>`
+        ? `<fieldset class="fc-g"><legend>Edificación</legend><div class="dp-grid"><label class="dp-c fc-e ancho${"_tipo" in DP_PEND ? " mod" : ""}"><span>Tipo de edificación</span><select data-dp="_tipo" aria-label="Tipo de edificación">${DP_TIPOS.map(([v, t]) => `<option value="${v}"${v === tv ? " selected" : ""}>${t}</option>`).join("")}</select></label>${MODE === "uni" && !$("usoBox").hidden ? dpCampo($("uso")) : ""}</div></fieldset>`
         : "";
   $("dpBody").innerHTML =
     tipo +
@@ -226,6 +258,7 @@ function dpPie() {
   clearTimeout(DP_T);
   DP_T = setTimeout(dpRes, 200);
   const n = Object.keys(DP_PEND || {}).length + depCambios();
+  if (DP_PEND) dpNav();
   $("dpApply").disabled = !n;
   $("dpNota").textContent = n ? `${n} cambio${n > 1 ? "s" : ""} sin aplicar` : "";
 }

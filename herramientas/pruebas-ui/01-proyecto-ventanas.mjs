@@ -497,4 +497,34 @@ export default ({
       await ev("novVista(); setTab('inicio'); 1");
     }
   );
+
+  prueba(
+    "Datos del proyecto: navegación a la izquierda con cambios pendientes por pestaña y título de la pestaña",
+    async ok => {
+      await ejemplo("uni");
+      await ev("datosProyecto(true, 'proy'); 1");
+      const v = await J(`({
+      tabs: [...document.querySelectorAll("#dpTabs [data-dpt]")].map(b => [b.dataset.dpt, b.querySelector("b")?.textContent, !!b.querySelector("small")]),
+      cab: document.querySelector("#dpCab h2")?.textContent,
+      leg: [...document.querySelectorAll("#dpBody legend")].map(l => l.textContent.trim())
+    })`);
+      ok(
+        v.tabs.length >= 5 && v.tabs.every(t => t[1] && t[2]),
+        `pestañas con su título y qué contienen: ${v.tabs.map(t => t[1]).join(", ")}`
+      );
+      ok(
+        v.cab === "Proyecto" && !v.leg.includes("Tipo de edificación"),
+        `título de la pestaña y sin el grupo repetido (${v.leg.join(", ")})`
+      );
+      await poner('#dpBody [data-dp="p_nombre"]', "Casa de prueba");
+      ok(
+        (await ev("document.querySelector('#dpTabs [data-dpt=proy] em')?.textContent")) === "1",
+        "la pestaña cuenta su cambio sin aplicar"
+      );
+      await clic('#dpTabs [data-dpt="sum"]');
+      ok((await ev("document.querySelector('#dpCab h2').textContent")) === "Suministro", "otra pestaña: su título");
+      await clic("#dpDlg [data-dpa=cancel].vw-btn");
+      ok(await ev("$('dpDlg').hidden && PROY.p_nombre !== 'Casa de prueba'"), "Cancelar no aplica");
+    }
+  );
 };
