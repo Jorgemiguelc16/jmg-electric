@@ -2,6 +2,14 @@
    alertas(): incumplimientos y comprobaciones normativas con su regla; recomendaciones(): decisiones que cumplen la
    norma pero conviene revisar (conductores mayores de lo necesario o con poco margen). Solo leen el resultado del
    cálculo; no lo cambian. */
+// Sugerencia para el desbalance de fases (alertas y tarjeta del balance en js/resultados/resultados.js)
+const sugerencia = r => {
+  const m = r.bal && r.bal.mayor;
+  if (!m || r.bal.desbMin <= 10) return "";
+  return r.mode === "uni"
+    ? `Sugerencia: divida el circuito ${m.id} (${m.desc}, ${fmt(m.P, 0)} W) en dos circuitos o aliméntelo como carga trifásica.`
+    : `Sugerencia: el reparto está limitado por unidades de gran carga (${m.ref || m.desc}, ${fmt(m.P, 0)} W); evalúe un suministro trifásico para ellas o redistribuya las cargas comunes.`;
+};
 /* Tipo de cable según el uso (Regla 020-126, modificada por la R.M. N.° 175-2008-MEM/DM): en los locales de pública
    concurrencia de la Regla 010-010(4) (comercios, restaurantes, bares, discotecas, teatros, templos, hoteles,
    hospitales, colegios, oficinas y similares) los conductores deben ser no propagadores del incendio, de baja emisión

@@ -75,6 +75,48 @@ console.log(
     ? `\n✘ ${mal} de ${n} casos con diferencias contra la referencia (${s} s)`
     : `✔ Todas las pruebas pasaron (${n} de ${n}) en ${s} s · referencia ${ref.version} del ${ref.fecha}`
 );
+/* El motor funciona solo: cargado únicamente con base/tablas-cne.js, base/formato.js y js/calculo/ (en el orden de
+   index.html), sin ningún archivo de la interfaz, da en cada caso el mismo resultado, las mismas alertas y las mismas
+   recomendaciones. Así el motor se puede separar (otra aplicación, un servidor) y nadie le agrega sin querer una
+   dependencia de la pantalla */
+{
+  const fs = require("fs"),
+    path = require("path"),
+    raiz = path.join(__dirname, ".."),
+    html = fs.readFileSync(path.join(raiz, "index.html"), "utf8"),
+    archivos = [
+      "js/base/tablas-cne.js",
+      "js/base/formato.js",
+      ...[...html.matchAll(/<script src="(js\/calculo\/[^"?]+)/g)].map(m => m[1])
+    ],
+    solo = vm.createContext({ console }),
+    copia = o => JSON.parse(JSON.stringify(o)),
+    todo = (c, p) => {
+      const r = vm.runInContext("calcular", c)(copia(p));
+      return JSON.stringify([r, vm.runInContext("alertas", c)(r), vm.runInContext("recomendaciones", c)(r)]);
+    },
+    f = [];
+  try {
+    archivos.forEach(a => vm.runInContext(fs.readFileSync(path.join(raiz, a), "utf8"), solo, { filename: a }));
+    casos.forEach(cp => {
+      const p = vm.runInContext("proyectoDe", ctx)(copia(cp.p));
+      try {
+        if (todo(ctx, p) !== todo(solo, p)) f.push(`${cp.id}: resultado distinto`);
+      } catch (e) {
+        f.push(`${cp.id}: ${e.message}`);
+      }
+    });
+  } catch (e) {
+    f.push(e.message);
+  }
+  if (f.length) {
+    mal++;
+    console.log("✘ Motor solo, sin la interfaz\n" + f.map(x => "    " + x).join("\n"));
+  } else
+    console.log(
+      `✔ Motor solo (${archivos.length} archivos, sin la interfaz): los ${casos.length} casos dan lo mismo, con sus alertas`
+    );
+}
 // Cálculo con el diseño del plano (casos con las medidas calculadas a mano)
 mal += require("./pruebas-calc-plano.js")(ctx);
 /* Balance de fases en dos niveles: en cada caso trifásico, cada tablero secundario queda con el menor desbalance

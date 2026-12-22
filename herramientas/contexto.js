@@ -17,6 +17,7 @@ const nada = new Proxy(function () {}, {
 // Archivos del motor, en el orden de index.html
 const MOTOR = [
   "js/base/tablas-cne.js",
+  "js/base/formato.js",
   "js/base/textos.js",
   "js/base/datos.js",
   "js/calculo/calculo.js",

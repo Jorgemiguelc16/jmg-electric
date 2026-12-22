@@ -1,6 +1,5 @@
 /* METRADO
    Cantidades de materiales (conductores, tubos, cajas, interruptores, tableros) a partir del resultado. */
-const PULG = { 0.0127: '1/2"', 0.0159: '5/8"', 0.0191: '3/4"' };
 /* Tramos verticales de un circuito (m), con las alturas de montaje (Parámetros › Alturas; mismas salidas que el
    diagrama de alturas, js/planos/alturas.js): la salida del tablero (desde su borde superior) al techo o al piso, y
    - por el techo (alumbrado, emergencia, aire, interfono): una bajada por salida, techo − altura; en el alumbrado,

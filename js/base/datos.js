@@ -59,8 +59,6 @@ const USOS_TIPO = [
     .map(([k, u]) => [k, `${u.n} · 050-210`])
 ];
 // Pisos de la vivienda unifamiliar: el 1er piso usa los datos de Vivienda y Salidas; la lista «pisos» guarda del 2do piso en adelante
-const ORD = n => ["", "1er", "2do", "3er", "4to", "5to", "6to", "7mo", "8vo", "9no", "10mo"][n] || n + "°";
-const tabPiso = n => "TD-" + n;
 const opcPiso = () => {
   const tg = $("esqPisos").value === "tg";
   return [
@@ -665,15 +663,6 @@ const PHL = {
 
 const $ = id => document.getElementById(id);
 const num = id => parseFloat($(id).value) || 0;
-const esc = s =>
-  String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;");
-const fmt = (x, d = 2) =>
-  Number.isFinite(x)
-    ? x.toLocaleString("es-PE", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false })
-    : "—";
 const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value;
 
 const selNum = f => f.k === "fases" || f.n;

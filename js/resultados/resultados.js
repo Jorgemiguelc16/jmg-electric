@@ -5,13 +5,6 @@ const pill = (ok, yes = "Cumple", no = "No cumple") =>
   `<span class="pill ${ok ? "ok" : "bad"}">${ok ? yes : no}</span>`;
 const pillS = (st, t) => `<span class="pill ${st}">${t}</span>`;
 const condTxt = (n, S, c) => `${n}-1×${S} mm²${c && c.desig ? " " + c.desig : ""}`;
-const sugerencia = r => {
-  const m = r.bal && r.bal.mayor;
-  if (!m || r.bal.desbMin <= 10) return "";
-  return r.mode === "uni"
-    ? `Sugerencia: divida el circuito ${m.id} (${m.desc}, ${fmt(m.P, 0)} W) en dos circuitos o aliméntelo como carga trifásica.`
-    : `Sugerencia: el reparto está limitado por unidades de gran carga (${m.ref || m.desc}, ${fmt(m.P, 0)} W); evalúe un suministro trifásico para ellas o redistribuya las cargas comunes.`;
-};
 let MODE = "uni",
   LAST = null,
   FIX = { uni: {}, multi: {} },
