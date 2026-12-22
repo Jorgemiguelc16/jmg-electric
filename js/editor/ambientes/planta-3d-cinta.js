@@ -22,8 +22,9 @@ const P3_CI = {
   izq: '<path d="M10 4v16M10 4 4 8v12l6 0M10 4l10 3v13H10"/><path d="M5.5 12h3" stroke="#c77d2e"/>',
   der: '<path d="M14 4v16M14 4l6 4v12h-6M14 4 4 7v13h10"/><path d="M15.5 12h3" stroke="#c77d2e"/>',
   elegir: '<path d="M6 3.5 18 12l-5.6 1.2 3 6.3-2.2 1-3-6.3L6 18z"/>',
+  // Órbita: un cubo con la vuelta alrededor
   girar:
-    '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M18.5 2.5v4h-4" stroke="#c77d2e"/><ellipse cx="12" cy="12" rx="3.2" ry="8" opacity=".55"/>',
+    '<path d="M12 5.5 16.5 8v5L12 15.5 7.5 13V8z"/><path d="m7.5 8 4.5 2.5L16.5 8M12 10.5v5"/><path d="M5.5 10.5C2.4 12.6 2.8 15.2 6.4 16.9c3.4 1.6 7.8 1.6 11.2 0 3.6-1.7 4-4.3.9-6.4" stroke="#c77d2e"/><path d="m17.2 8.9 1.7 1.7-2.3.7" stroke="#c77d2e"/>',
   mano: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11V5.5a1.5 1.5 0 0 1 3 0V13M8 13v-2.5a1.5 1.5 0 0 0-3 0V14a7 7 0 0 0 7 7h1a6 6 0 0 0 6-6v-3.5a1.5 1.5 0 0 0-3 0"/>',
   mas: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5" stroke="#c77d2e"/>',
   men: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5" stroke="#c77d2e"/>',

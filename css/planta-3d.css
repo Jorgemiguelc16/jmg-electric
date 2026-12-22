@@ -86,23 +86,101 @@
   border: 0;
   min-height: 0;
 }
-.p3-nota {
-  flex: none;
-  margin: 0;
-  padding: 4px 10px;
-  border-top: 1px solid var(--dl-grid2);
-  background: var(--dl-bg);
-  font: 11px var(--f-body);
-  color: var(--dl-ink2);
-}
-/* Panel de control de la vista (el mismo aspecto que el del plano), a la izquierda */
+/* Barra de navegación de la vista: la misma del plano (a la derecha, movible por su agarre) */
 .p3-vista .pt-3d {
   position: relative;
 }
-.p3-nav {
-  right: auto;
-  left: 10px;
-  opacity: 0.85;
+/* Cubo de vistas, arriba a la derecha: caras con su nombre, la casita (isométrica) y girar 90°. Colores fijos: el
+   fondo de la vista 3D es claro también con el tema gris */
+.p3-cubo {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 3;
+  width: 96px;
+  height: 104px;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+  user-select: none;
+}
+.p3-cubo:hover {
+  opacity: 1;
+}
+.p3-cb {
+  position: absolute;
+  inset: 8px 0 0;
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+  cursor: grab;
+  touch-action: none;
+}
+.p3-cb:active {
+  cursor: grabbing;
+}
+.p3-cb-sombra {
+  fill: rgba(20, 48, 79, 0.08);
+  stroke: rgba(20, 48, 79, 0.18);
+  stroke-width: 0.8;
+}
+.p3-cb-cara {
+  cursor: pointer;
+}
+.p3-cb-cara polygon {
+  fill: color-mix(in srgb, #fff calc(var(--l) * 100%), #9aa7b4);
+  stroke: #66737f;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+.p3-cb-cara:hover polygon {
+  fill: #dde9f6;
+  stroke: #1f6fd6;
+}
+.p3-cb-cara.on polygon {
+  stroke: #c77d2e;
+  stroke-width: 1.4;
+}
+.p3-cb-cara text {
+  font: 600 7.5px var(--f-body);
+  letter-spacing: 0.02em;
+  fill: #14304f;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.p3-cubo button {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #14304f;
+  cursor: pointer;
+}
+.p3-cubo button:hover {
+  background: #dde9f6;
+}
+.p3-cubo button svg {
+  width: 15px;
+  height: 15px;
+}
+.p3-cb-casa {
+  top: 0;
+  left: 0;
+}
+.p3-cb-g {
+  bottom: 0;
+}
+.p3-cb-g.i {
+  left: 0;
+}
+.p3-cb-g.d {
+  right: 0;
 }
 /* Cursor según la herramienta: elegir no mueve la vista; mano desplaza */
 .p3-vista[data-herr="elegir"] .pt-3l canvas {
@@ -162,7 +240,7 @@
 .p3-ficha {
   position: absolute;
   top: 52px;
-  right: 12px;
+  left: 12px;
   width: 280px;
   padding: 8px 10px 10px;
   border: 1px solid var(--dl-grid2);

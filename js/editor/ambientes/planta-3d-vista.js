@@ -4,8 +4,9 @@
    el circuito resaltado, las salidas, tuberías, alturas y el plano en el piso, y «Guardar imagen» (PNG con los
    nombres). Un clic en una salida, una tubería, una caja o un montante muestra su ficha y resalta su circuito; «Ver
    en el plano» vuelve al 2D con ese elemento elegido. Los cambios del diseño (y Ctrl+Z) rehacen la vista sola.
-   A la izquierda, el panel de control: elegir (la vista no se mueve), girar o mano (desplazar) al arrastrar, acercar,
-   alejar, encuadrar y girar sola. Abajo, las vistas (isométrica, arriba, frente, atrás, izquierda, derecha, girar
+   La barra de navegación (como la del plano, movible) y el cubo de vistas están en js/editor/ambientes/planta-3d-nav.js:
+   elegir (la vista no se mueve), girar o mano (desplazar) al arrastrar, acercar, alejar, encuadrar y girar sola. En la
+   cinta, las vistas (isométrica, arriba, frente, atrás, izquierda, derecha, girar
    90°) y «Enfocar» un ambiente. Los clics, la rueda y las teclas de la vista 3D no llegan al plano 2D. */
 let P3_ON = false,
   P3_G = null,
@@ -61,7 +62,9 @@ function p3Modo(on) {
     T3.herr = "girar";
     T3.noche = 0;
     T3.trasGirar = null;
+    T3.alPintar = null;
     plDibujar();
+    edProps();
   }
 }
 // Ambientes de todos los pisos, para «Enfocar»: [[id, nombre, piso]…]
@@ -81,31 +84,17 @@ function p3Ambientes() {
 }
 const P3_ICO = {
   elegir: '<path d="M6 3.5 18 12l-5.6 1.2 3 6.3-2.2 1-3-6.3L6 18z"/>',
+  // Órbita: un cubo con la vuelta alrededor
   girar:
-    '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M18.5 2.5v4h-4"/><ellipse cx="12" cy="12" rx="3.2" ry="8" opacity=".55"/>',
+    '<path d="M12 5.5 16.5 8v5L12 15.5 7.5 13V8z"/><path d="m7.5 8 4.5 2.5L16.5 8M12 10.5v5"/><path d="M5.5 10.5C2.4 12.6 2.8 15.2 6.4 16.9c3.4 1.6 7.8 1.6 11.2 0 3.6-1.7 4-4.3.9-6.4" stroke="#c77d2e"/><path d="m17.2 8.9 1.7 1.7-2.3.7" stroke="#c77d2e"/>',
   mano: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11V5.5a1.5 1.5 0 0 1 3 0V13M8 13v-2.5a1.5 1.5 0 0 0-3 0V14a7 7 0 0 0 7 7h1a6 6 0 0 0 6-6v-3.5a1.5 1.5 0 0 0-3 0"/>',
   mas: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/>',
   men: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5"/>',
   ajustar: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   sola: '<path d="M12 3a9 9 0 1 1-8.3 5.5"/><path d="M3.5 3.5V9H9"/><path d="m10 9 5 3-5 3z"/>'
 };
-// Lugar del lienzo con el panel de control (izquierda); las vistas están en la cinta del 3D
-function p3HtmlVista() {
-  const b = (k, n, t) =>
-    `<button type="button" data-p3n="${k}" title="${t}" aria-label="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${P3_ICO[k]}</svg></button>`;
-  return (
-    `<div class="pt-3d"><div class="pt-3l"></div>` +
-    `<div class="pl-nav p3-nav" role="toolbar" aria-label="Control de la vista 3D">` +
-    b("elegir", "Elegir", "Elegir: clic en un elemento para ver su ficha; arrastrar no mueve la vista") +
-    b("girar", "Girar", "Girar: arrastre para girar el edificio (clic en un elemento: su ficha)") +
-    b("mano", "Mano", "Mano: arrastre para desplazar la vista (también con el botón derecho o la rueda presionada)") +
-    b("mas", "Acercar", "Acercar (también: rueda del mouse)") +
-    b("men", "Alejar", "Alejar (también: rueda del mouse)") +
-    b("ajustar", "Encuadrar", "Encuadrar todo el edificio") +
-    b("sola", "Girar sola", "Girar sola: el edificio da vueltas despacio (para presentar)") +
-    `</div></div>`
-  );
-}
+// Lugar del lienzo con la barra de navegación y el cubo de vistas (js/editor/ambientes/planta-3d-nav.js)
+const p3HtmlVista = () => `<div class="pt-3d"><div class="pt-3l"></div>${p3NavHtml()}</div>`;
 // Marca la herramienta y lo que está encendido en el panel
 function p3Panel() {
   const z = $("p3Vista"),
@@ -189,8 +178,6 @@ function p3Render(conservar) {
     ? `<span class="p3-aviso" role="status">⚠ ${esc(G.aviso)} <button type="button" class="btn sm" data-p3a>Alinear pisos</button></span>`
     : "";
   if (!conservar || !$("p3Vista").querySelector(".p3-nav")) $("p3Vista").innerHTML = p3HtmlVista();
-  $("p3Nota").textContent =
-    `Panel de la izquierda: elegir, girar o mano al arrastrar; rueda para acercar; clic en un elemento para ver su ficha. ${G.notas}`;
   if (conservar) T3.vista = null;
   T3.herr = P3_HERR;
   T3.noche = P3.luz === "noche" ? 1 : 0;
@@ -200,8 +187,13 @@ function p3Render(conservar) {
   d3.insertAdjacentHTML("beforeend", p3LuzLeyenda());
   T3.trasGirar = () => setTimeout(p3Fondo, 0);
   t3Montar($("p3Vista").querySelector(".pt-3l"), G, p3Escena, "planta del proyecto", () => p3Render(true));
+  // El cubo de vistas sigue a la cámara; la barra, donde la dejó el usuario; lo que se ve, en Propiedades
+  T3.alPintar = p3Cubo;
+  p3Cubo();
+  p3NavPoner();
   p3Panel();
   p3Ficha();
+  edProps();
 }
 // Los cambios del diseño (edCambio, deshacer) rehacen la vista si está a la vista
 function p3Cambio() {
@@ -401,8 +393,8 @@ $("editor").addEventListener("click", e => {
     if (a === "mas" || a === "men") return t3Acercar(a === "mas" ? 1.2 : 1 / 1.2);
     if (a === "ajustar") return p3Enfocar("");
     if (a === "sola") return p3GirarSola(!P3_GIRA);
-    if (a === "g90") {
-      t3Girar(90, 0);
+    if (a === "g90" || a === "gm90") {
+      t3Girar(a === "g90" ? 90 : -90, 0);
       t3Pintar();
       return p3Fondo();
     }

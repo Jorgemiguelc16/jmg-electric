@@ -273,6 +273,8 @@ function edProps() {
   if (PLH.h === "muro3" || (!PLH.h && m3Elegido())) return m3Props(c);
   if (PLH.h === "abprev") return abPrevProps(c);
   if (DS_SEL.size && !PLH.h) return dsProps(c);
+  // En el 3D: lo que se ve (js/editor/ambientes/planta-3d-nav.js)
+  if (typeof P3_ON !== "undefined" && P3_ON && p3Props(c)) return;
   if (PLH.obj < 0 || PLH.h) {
     const oc = new Set(EPL.ocultas),
       capas = Object.keys(m.capas).filter(n => m.capas[n].n > 0);

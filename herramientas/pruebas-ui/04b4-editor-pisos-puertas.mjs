@@ -204,13 +204,13 @@ export default ({
       // Columna de referencia: a la vista y se oculta con su casilla
       ok(
         await J(
-          "T3.G.ref && !!document.querySelector('#p3Rib [data-p3c=col]') && /línea naranja/.test($('p3Nota').textContent)"
+          "T3.G.ref && !!document.querySelector('#p3Rib [data-p3c=col]') && /línea naranja/.test($('edPropC').textContent)"
         ),
         "con los puntos base, la columna de referencia y su casilla"
       );
       await clic("#p3Rib [data-p3c=col]");
       ok(
-        await J("!P3.col && !/línea naranja/.test($('p3Nota').textContent)"),
+        await J("!P3.col && !/línea naranja/.test($('edPropC').textContent)"),
         "la casilla oculta la columna de referencia (sin borrarla)"
       );
       await clic("#p3Rib [data-p3c=col]");

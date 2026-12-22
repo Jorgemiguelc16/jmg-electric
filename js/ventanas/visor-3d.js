@@ -211,6 +211,8 @@ function t3Pintar() {
     // tarda en pintarse un cuadro (hasta el cuadro siguiente), no el tiempo entre movimientos del mouse
     T3.rapido = (T3.ms || 0) > 55;
     t3Dibujar();
+    // Lo que sigue a la cámara (el cubo de vistas de la planta)
+    if (T3.alPintar) T3.alPintar();
     requestAnimationFrame(t1 => (T3.ms = (T3.ms || 16) * 0.6 + Math.min(400, t1 - t) * 0.4));
     if (T3.rapido) {
       T3.quieta = setTimeout(() => {
@@ -575,6 +577,7 @@ function t3Montar(c, G, escena, nombre, rehacer) {
     return;
   }
   t3Soltar();
+  T3.alPintar = null;
   const E = escena(G),
     d = v => (v ? { d: v } : null);
   T3.G = G;
