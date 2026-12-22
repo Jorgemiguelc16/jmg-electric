@@ -272,8 +272,8 @@ function abCapasPlano() {
 /* ---------- Ventana «Puertas y ventanas»: la elegida y los tipos ---------- */
 // Se mueve, se agranda y se maximiza como las demás ventanas (js/ventanas/ventana.js)
 const AB_VW = ventanaMovil(document.querySelector("#abDlg .vw"), "jmg-electric-muros-puertas", {
-  w: 820,
-  h: 640,
+  w: 920,
+  h: 680,
   minW: 560,
   minH: 360
 });
@@ -306,37 +306,19 @@ function abFichaHtml(o, x) {
       ""
     )}</select></label><label>Ancho (m) <input type="number" step="0.05" min="0.2" data-${x}="w" value="${abNum(abAncho(o))}"></label><label>Alto (m) <input type="number" step="0.05" min="0" data-${x}="h" value="${alto > 0 ? abNum(alto) : ""}" placeholder="techo" title="0: hasta el techo"></label><label>Alféizar (m) <input type="number" step="0.05" min="0" data-${x}="z" value="${abNum(abAlf(o))}"></label>${Number.isFinite(o.h) || Number.isFinite(o.z) ? `<button type="button" class="btn sm sec" data-${x}="tipo" title="Alto ${abNum(m.h) || "hasta el techo"} y alféizar ${abNum(m.z)} m">Medidas del tipo</button>` : ""}<button type="button" class="btn sm sec" data-${x}="borrar">Borrar</button></div>`;
 }
+// Las dos pestañas: muros y columnas (muros-ventana.js) y puertas y ventanas (aberturas-ventana.js)
 function abRender() {
   const L = abLista(),
     o = AB.sel && L.find(q => q.id === AB.sel),
     D = abDelPlano(),
-    nP = D.filter(n => abEsPuertaT(n.t)).length,
-    nV = D.length - nP,
-    capas = abCapasPlano(),
-    filas = Object.entries(AB_TIPOS)
-      .map(([k, v]) => {
-        const m = abMed(k),
-          n = L.filter(q => q.t === k).length;
-        return `<tr><td><label class="chk"><input type="radio" name="abTipo" value="${k}"${k === AB.t ? " checked" : ""}> ${esc(v.n)}</label></td><td><input type="number" step="0.05" min="0.2" data-abc="${k}|w" value="${abNum(m.w)}"></td><td><input type="number" step="0.05" min="0" data-abc="${k}|h" value="${m.h > 0 ? abNum(m.h) : ""}" placeholder="techo" title="0: hasta el techo"></td><td><input type="number" step="0.05" min="0" data-abc="${k}|z" value="${abNum(m.z)}"></td><td class="n">${n || ""}</td></tr>`;
-      })
-      .join("");
-  const nM = m3Lista().length,
-    pes = (k, n, c) =>
-      `<button type="button" class="ab-pes${AB.tab === k ? " on" : ""}" data-abt="${k}" role="tab" aria-selected="${AB.tab === k}">${n}${c ? ` <em>${c}</em>` : ""}</button>`;
-  $("abDlg").querySelector('[data-ab="dibujar"]').textContent =
-    AB.tab === "muros" ? "Dibujar muros" : "Marcar en el plano";
+    nP = D.filter(n => abEsPuertaT(n.t)).length;
+  // Con una abertura elegida, a la izquierda queda su tipo
+  if (o) AB.t = o.t;
+  const pes = (k, n, c) =>
+    `<button type="button" class="ab-pes${AB.tab === k ? " on" : ""}" data-abt="${k}" role="tab" aria-selected="${AB.tab === k}">${n}${c ? ` <em>${c}</em>` : ""}</button>`;
   $("abLista").innerHTML =
-    `<div class="ab-pestanas" role="tablist">${pes("muros", "Muros y columnas", nM)}${pes("puertas", "Puertas y ventanas", L.length)}</div>` +
-    (AB.tab === "muros" ? m3Html() : abPuertasHtml(o, D, nP, nV, capas, filas));
-}
-function abPuertasHtml(o, D, nP, nV, capas, filas) {
-  const L = abLista();
-  return (
-    (o
-      ? `<p class="pl-nota"><b>Elegida:</b> ${esc(abMed(o.t).n)} de ${fmt(abAncho(o), 2)} m</p>${abFichaHtml(o, "abf")}`
-      : "") +
-    `<p class="pl-nota">Elija el tipo y marque sus dos extremos sobre el muro (con enganche), o escriba el ancho después del primer clic. Las medidas son un criterio de dibujo, para la vista 3D: se pueden cambiar.</p><table class="ab-tabla"><thead><tr><th>Tipo</th><th>Ancho (m)</th><th>Alto (m)</th><th>Alféizar (m)</th><th class="n">En el plano</th></tr></thead><tbody>${filas}</tbody></table><div class="ab-acc"><button type="button" class="btn sm sec" data-ab="plano"${D.length ? "" : " disabled"} title="Puertas: el arco de su hoja. Ventanas: sus líneas en la capa de ventanas">Tomar del plano${D.length ? ` (${nP} puerta${nP === 1 ? "" : "s"}, ${nV} ventana${nV === 1 ? "" : "s"})` : ": nada nuevo"}</button><label class="chk" title="La capa donde el plano tiene dibujadas las ventanas">Ventanas en la capa <select data-ab="capaV"><option value="">Automática (por el nombre)</option>${capas.map(c => `<option value="${esc(c)}"${c === EPL.abV ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label><button type="button" class="btn sm sec" data-ab="todas"${L.length ? "" : " disabled"}>Quitar todas${L.length ? ` (${L.length})` : ""}</button></div>`
-  );
+    `<div class="ab-pestanas" role="tablist">${pes("muros", "Muros y columnas", m3Lista().length)}${pes("puertas", "Puertas y ventanas", L.length)}</div>` +
+    (AB.tab === "muros" ? m3Html() : abPuertasHtml(o, D, nP, D.length - nP, abCapasPlano()));
 }
 // Cambio de una abertura desde su ficha (ventana o vista 3D): tipo, ancho (desde el centro), alto, alféizar
 function abCambiar(id, campo, valor) {
@@ -433,6 +415,7 @@ $("abDlg").addEventListener("change", e => {
     EPL.abC = EPL.abC || {};
     EPL.abC[k] = { ...(EPL.abC[k] || {}), [c]: Math.round(v * 1000) / 1000 };
     edCambio();
+    abRender();
   }
 });
 $("abDlg").addEventListener("keydown", e => {

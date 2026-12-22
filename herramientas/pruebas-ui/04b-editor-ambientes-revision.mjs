@@ -2471,11 +2471,15 @@ export default ({
       // La ventana: elegir el tipo y marcar en el plano
       await clic('#editor [data-pl="abert"]');
       ok(
-        await J("!$('abDlg').hidden && $('abLista').querySelectorAll('[name=abTipo]').length === 8"),
+        await J("!$('abDlg').hidden && $('abLista').querySelectorAll('[data-abtipo]').length === 8"),
         "la ventana muestra los 8 tipos"
       );
-      await ev(
-        "(() => { const r = document.querySelector('#abDlg [name=abTipo][value=v]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      await clic('#abDlg [data-abtipo="v"]');
+      ok(
+        await J(
+          "AB.t === 'v' && /alféizar 0.90/.test($('abLista').querySelector('.abw-fig').textContent) && /Ventana/.test($('abLista').querySelector('.abw-cab h3').textContent)"
+        ),
+        "el tipo elegido, con su alzado acotado (ancho, alto y alféizar)"
       );
       await clic('#abDlg [data-ab="dibujar"]');
       ok(
@@ -2513,6 +2517,12 @@ export default ({
         "(() => { const w = document.querySelector('#abLista [data-abf=w]'); w.value = '2'; w.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
       );
       ok(Math.abs((await J("abAncho(EPL.abs[0])")) - 2) < 0.001, "el ancho se cambia desde la ficha (desde el centro)");
+      ok(
+        await J(
+          "$('abLista').querySelectorAll('.abw-f').length === 2 && !!$('abLista').querySelector('.abw-f.on [data-abi]')"
+        ),
+        "En el plano: las dos ventanas, la elegida resaltada"
+      );
       // Medidas del tipo: criterio editable, guardado con el plano
       await ev(
         "(() => { const h = document.querySelector('#abLista [data-abc=\"v|h\"]'); h.value = '1.3'; h.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
@@ -2758,13 +2768,13 @@ export default ({
       await ev(`plVer(${X} - ${u}, ${Y} - ${u}, ${X} + 16 * ${u}, ${Y} + 7 * ${u}); 1`);
       await clic('#editor [data-pl="abert"]');
       ok(
-        await J("AB.tab === 'puertas' && !!$('abLista').querySelector('[name=abTipo]')"),
+        await J("AB.tab === 'puertas' && !!$('abLista').querySelector('[data-abtipo]')"),
         "«Puertas y ventanas»: su pestaña"
       );
       await clic('#abDlg [data-abt="muros"]');
       ok(
         await J(
-          "$('abLista').querySelector('[data-ab=murosDe]').value === 'dib' && $('abLista').querySelectorAll('.m3-carta').length === 4"
+          "$('abLista').querySelector('[data-ab=murosDe]').value === 'dib' && $('abLista').querySelectorAll('[data-m3k]').length === 4 && !!$('abLista').querySelector('.abw-fig')"
         ),
         "pestaña de muros y columnas: dibujados, cuatro tarjetas"
       );
@@ -2777,16 +2787,21 @@ export default ({
         const r = document.querySelector('#abDlg [data-m3o="f"][value="3p"]');
         r.checked = true;
         r.dispatchEvent(new Event("change", { bubbles: true }));
-        const f = M3.f, on = !!document.querySelector('#abDlg .m3-forma.on [value="3p"]');
+        const f = M3.f, on = !!document.querySelector('#abDlg .abw-op.on [value="3p"]');
         M3.f = f0;
         abRender();
         return { w0: !!w0, mx, sale: !b.classList.contains("max"), rs: b.querySelectorAll(".vw-rs").length > 0, f, on, formas: document.querySelectorAll("#abDlg [data-m3o]").length };
       })()`);
       ok(
-        vm.w0 && vm.mx && vm.sale && vm.rs && vm.f === "3p" && vm.on && vm.formas === 6,
+        vm.w0 && vm.mx && vm.sale && vm.rs && vm.f === "3p" && vm.on && vm.formas === 4,
         `ventana de muros: se mueve, se agranda y se maximiza; las formas de marcar (${JSON.stringify(vm)})`
       );
       // Columna: un clic dentro de la del plano la toma entera
+      await clic('#abDlg [data-m3k="c"]');
+      ok(
+        await J("!$('abDlg').hidden && M3.t === 'c' && !!$('abLista').querySelector('[data-m3o=cf]')"),
+        "la lista elige la columna (sin cerrar la ventana): sus formas de marcar"
+      );
       await clic('#abDlg [data-m3modo="c"]');
       ok(
         await J("PLH.h === 'muro3' && M3.t === 'c' && !!$('edPropC').querySelector('.m3-modo.on[data-m3p=c]')"),
@@ -3179,7 +3194,7 @@ export default ({
       // La lista de la ventana: «Ver» lo elige en el plano y «Borrar» lo quita
       await ev("M3.ver = false; abAbrir(null, 'muros'); 1");
       const li = await J(
-        "(() => { const o = EPL.m3[EPL.m3.length - 1], filas = $('abLista').querySelectorAll('.m3-lista tbody tr').length; $('abLista').querySelector(`[data-m3l=ver][data-id='${o.id}']`).click(); return { filas, n: EPL.m3.length, cerro: $('abDlg').hidden, sel: AB.sel === o.id, ver: M3.ver }; })()"
+        "(() => { const o = EPL.m3[EPL.m3.length - 1], filas = $('abLista').querySelectorAll('.abw-f').length; $('abLista').querySelector(`[data-m3l=ver][data-id='${o.id}']`).click(); return { filas, n: EPL.m3.filter(q => m3TipoDe(q) === m3TipoDe(o)).length, cerro: $('abDlg').hidden, sel: AB.sel === o.id, ver: M3.ver }; })()"
       );
       ok(
         li.filas === li.n && li.cerro && li.sel && li.ver,
