@@ -83,6 +83,10 @@ function ventanaMovil(box, clave, def) {
   bar.addEventListener("dblclick", e => {
     if (!e.target.closest("button")) maximizar();
   });
+  // Botón de maximizar común (data-vwmax), para las ventanas que no lo atienden en su propio clic
+  bar.addEventListener("click", e => {
+    if (e.target.closest("[data-vwmax]")) maximizar();
+  });
   addEventListener("resize", () => {
     if (box.offsetParent) poner(leer());
   });

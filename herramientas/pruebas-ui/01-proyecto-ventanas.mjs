@@ -527,4 +527,23 @@ export default ({
       ok(await ev("$('dpDlg').hidden && PROY.p_nombre !== 'Casa de prueba'"), "Cancelar no aplica");
     }
   );
+
+  prueba("Botón de maximizar en las ventanas que se mueven: muros, plantillas, símbolo, versiones y DXF", async ok => {
+    const L = [
+      ["murDlg", "MU_VW"],
+      ["plaDlg", "PLA_VW"],
+      ["simDlg", "SI_VW"],
+      ["verDlg", "VER_VW"],
+      ["dxfDlg", "dxVw()"]
+    ];
+    for (const [d, vw] of L) {
+      await ev(`${vw}; $("${d}").hidden = false; 1`);
+      await clic(`#${d} [data-vwmax]`);
+      const a = await ev(`document.querySelector("#${d} .vw").classList.contains("max")`);
+      await clic(`#${d} [data-vwmax]`);
+      const b = await ev(`document.querySelector("#${d} .vw").classList.contains("max")`);
+      await ev(`$("${d}").hidden = true; vwFondo(); 1`);
+      ok(a && !b, `${d}: se maximiza y se restaura`);
+    }
+  });
 };
