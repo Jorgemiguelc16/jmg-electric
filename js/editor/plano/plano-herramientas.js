@@ -701,6 +701,16 @@ addEventListener("keydown", e => {
       edProps();
       plSobreDibujar();
     }
+  } else if (e.key === "Enter" && PLH.h === "muro3") {
+    // Muros del 3D: cierra el muro punto por punto (js/editor/ambientes/muros-marcar.js)
+    e.preventDefault();
+    m3Terminar();
+  } else if (e.key === "Backspace" && PLH.h === "muro3" && PLH.pts.length) {
+    // Quita la última esquina marcada
+    e.preventDefault();
+    PLH.pts.pop();
+    plOrden();
+    plSobreDibujar();
   } else if (e.key === "Enter" && (PLH.h === "rec" || dsEsHerr(PLH.h))) {
     e.preventDefault();
     if (PLH.h === "rec") plTerminarRecorrido();

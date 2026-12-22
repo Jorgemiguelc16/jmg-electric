@@ -3069,6 +3069,76 @@ export default ({
         pc.d === 0.6 && pc.cx === 5 && pc.ficha,
         `columna circular: el borde cambia el diámetro (${JSON.stringify(pc)})`
       );
+      // Muro punto por punto: un contorno en L de 6 esquinas (Retroceso quita una de más; clic en el primero cierra)
+      await ev("M3.f = 'pts'; m3Dibujar('+'); 1");
+      ok(
+        await J(
+          "$('edPropC').querySelector('select[data-m3p=f]').value === 'pts' && /contorno/.test($('plCmdT').textContent)"
+        ),
+        "«Punto por punto» en Propiedades"
+      );
+      await ev(`(() => {
+        const { X, Y, u } = window.__m3m;
+        [[6, 1], [8, 1], [8, 3], [7.8, 3], [7.8, 1.2], [9, 9]].forEach(([x, y]) => { PLH.pts.push([X + x * u, Y + y * u]); m3Punto(PLH.pts.length); });
+        return 1;
+      })()`);
+      await cdp("Input.dispatchKeyEvent", {
+        type: "keyDown",
+        key: "Backspace",
+        code: "Backspace",
+        windowsVirtualKeyCode: 8
+      });
+      await esperar(40);
+      const pl = await J(`(() => {
+        const { X, Y, u } = window.__m3m, f = EPL.f, n0 = PLH.pts.length;
+        [[6, 1.2], [6, 1]].forEach(([x, y]) => { PLH.pts.push([X + x * u, Y + y * u]); m3Punto(PLH.pts.length); });
+        const o = EPL.m3[EPL.m3.length - 1];
+        if (!o || o.t !== "p") return { n0, t: o && o.t };
+        const R = m3Dibujados({ x0: X - u, y0: Y - u, x1: X + 15 * u, y1: Y + 7 * u }),
+          k = (x, y) => Math.floor(R.H - (Y + y * u - R.Y0) / R.cel) * R.W + Math.floor((X + x * u - R.X0) / R.cel),
+          esp = m3EspPol(o, [X + 6.5 * u, Y + u], [1, 0], [0, 1], 0.8 * u);
+        return {
+          n0, quedan: PLH.pts.length, esq: o.pg.length / 2, area: +(m3AreaPol(o.pg) * f * f).toFixed(3),
+          enL: R.wall[k(7, 1.1)], enL2: R.wall[k(7.9, 2)], fuera: R.wall[k(7, 2)],
+          esp: esp && +((esp[1] - esp[0]) * f).toFixed(2)
+        };
+      })()`);
+      ok(
+        pl.n0 === 5 &&
+          pl.quedan === 0 &&
+          pl.esq === 6 &&
+          pl.area === 0.76 &&
+          pl.enL === 1 &&
+          pl.enL2 === 1 &&
+          pl.fuera === 0 &&
+          pl.esp === 0.2,
+        `muro en L punto por punto: 6 esquinas, 0.76 m², en la rejilla y con espesor para una puerta (${JSON.stringify(pl)})`
+      );
+      // Intro cierra el contorno
+      await ev(
+        `(() => { const { X, Y, u } = window.__m3m; [[1, 4], [2, 4], [1.5, 5]].forEach(([x, y]) => { PLH.pts.push([X + x * u, Y + y * u]); m3Punto(PLH.pts.length); }); return 1; })()`
+      );
+      await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await esperar(40);
+      ok(
+        await J("EPL.m3[EPL.m3.length - 1].pg.length === 6 && PLH.h === 'muro3' && !PLH.pts.length"),
+        "Intro cierra el contorno y la herramienta sigue"
+      );
+      await ev("plHerr(null); M3.f = 'auto'; 1");
+      // Sus cuadraditos: el del medio de un lado agrega una esquina; el contorno se guarda con el plano
+      const pg = await J(`(() => {
+        const { X, Y, u } = window.__m3m, f = EPL.f, o = EPL.m3[EPL.m3.length - 2];
+        m3Elegir(o.id);
+        const g = m3Agarres(o).find(g => g.t === "m0"), [gx, gy] = plAPant(g.p[0], g.p[1]), ag = m3AgarreEn(gx, gy);
+        m3AgarreMover(ag, [X + 7 * u, Y + 0.8 * u]);
+        const v = planoValido(JSON.parse(JSON.stringify(EPL))).m3.find(q => q.id === o.id);
+        return { t: ag.t, esq: o.pg.length / 2, y0: +((o.y0 - Y) * f).toFixed(2), ficha: /por puntos/.test($("edPropC").textContent), v: v && v.t === "p" && v.pg.length === 14 && v.k === "muro" && v.y0 === o.y0 };
+      })()`);
+      ok(
+        pg.t === "v1" && pg.esq === 7 && pg.y0 === 0.8 && pg.ficha && pg.v,
+        `muro por puntos: el medio de un lado agrega una esquina; se guarda (${JSON.stringify(pg)})`
+      );
+      await ev("AB.sel = null; EPL.m3 = EPL.m3.filter(o => o.t !== 'p'); edCambio(); 1");
       // 3D: las columnas circulares son cilindros
       await clic('#editor [data-ed3d="3d"]');
       await esperar(400);

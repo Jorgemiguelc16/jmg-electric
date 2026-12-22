@@ -582,7 +582,8 @@ function edMenuAccion(a) {
   if (a.startsWith("tablero:")) return tabAbrir(a.slice(8));
   if (a === "tablero" && ctx && ctx.tb) return tabAbrir(ctx.tb.id);
   const sel = dsD() ? dsSel().filter(dsEditable) : [];
-  if (a === "terminar") return PLH.h === "rec" ? plTerminarRecorrido() : dsTerminar();
+  if (a === "terminar")
+    return PLH.h === "rec" ? plTerminarRecorrido() : PLH.h === "muro3" ? m3Terminar() : dsTerminar();
   if (a === "cancelar" || a === "soltar") {
     if (a === "cancelar") return plHerr(null);
     PL_ASEL.clear();

@@ -116,6 +116,12 @@ function normalizar(o) {
 /* Plano de arquitectura guardado con el proyecto (js/editor/plano-*.js), solo con datos válidos: el nombre y la huella del
    archivo DXF (que está en el navegador), metros por unidad del dibujo y de dónde sale, capas ocultas, plantas
    encuadradas (rectángulos en coordenadas del dibujo) y modo atenuado. */
+// Caja de un muro por puntos del 3D (pg = [x, y, x, y…]), recalculada de su contorno al abrir
+function m3CajaPolV(pg) {
+  const xs = pg.filter((_, i) => i % 2 === 0),
+    ys = pg.filter((_, i) => i % 2 === 1);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
 function planoValido(v) {
   if (!v || typeof v !== "object" || typeof v.sha !== "string" || !/^[0-9a-f]{40}$/.test(v.sha)) return null;
   const n = x => typeof x === "number" && Number.isFinite(x),
@@ -224,21 +230,33 @@ function planoValido(v) {
     ...(Array.isArray(v.m3) && v.m3.length
       ? {
           m3: v.m3
-            .filter(o => o && ["+", "-", "c"].includes(o.t) && ["x0", "y0", "x1", "y1"].every(k => n(o[k])))
+            .filter(
+              o =>
+                o &&
+                (["+", "-", "c"].includes(o.t)
+                  ? ["x0", "y0", "x1", "y1"].every(k => n(o[k]))
+                  : // Muro punto por punto: su contorno (de 3 a 400 esquinas)
+                    o.t === "p" &&
+                    Array.isArray(o.pg) &&
+                    o.pg.length >= 6 &&
+                    o.pg.length <= 800 &&
+                    o.pg.length % 2 === 0 &&
+                    o.pg.every(n))
+            )
             .slice(0, 4000)
             .map(o => ({
               id: txt(o.id, 40) || "m3" + Math.random().toString(36).slice(2, 10),
               t: o.t,
-              x0: o.x0,
-              y0: o.y0,
-              x1: o.x1,
-              y1: o.y1,
-              ...(o.t === "c" ? {} : { e: n(o.e) && o.e > 0 && o.e <= 2 ? o.e : o.t === "+" ? 0.15 : 0.6 }),
-              ...(o.t === "+" && ["muro", "bajo", "vidrio"].includes(o.k) ? { k: o.k } : {}),
-              ...(o.t === "+" && n(o.h) && o.h > 0 && o.h <= 20 ? { h: o.h } : {}),
+              ...(o.t === "p" ? m3CajaPolV(o.pg) : { x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1 }),
+              ...(o.t === "c" || o.t === "p"
+                ? {}
+                : { e: n(o.e) && o.e > 0 && o.e <= 2 ? o.e : o.t === "+" ? 0.15 : 0.6 }),
+              ...((o.t === "+" || o.t === "p") && ["muro", "bajo", "vidrio"].includes(o.k) ? { k: o.k } : {}),
+              ...((o.t === "+" || o.t === "p") && n(o.h) && o.h > 0 && o.h <= 20 ? { h: o.h } : {}),
               // Muro marcado por sus caras (exacto, sin prolongarse en las uniones) y columna circular
               ...(o.t === "+" && o.ex === 1 ? { ex: 1 } : {}),
-              ...(o.t === "c" && o.ci === 1 ? { ci: 1 } : {})
+              ...(o.t === "c" && o.ci === 1 ? { ci: 1 } : {}),
+              ...(o.t === "p" ? { pg: o.pg.slice() } : {})
             }))
         }
       : {}),

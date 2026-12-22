@@ -6,7 +6,11 @@
    - Muro en diagonal (m3Diagonal): dos esquinas opuestas; el lado largo es el largo y el corto, el espesor.
    - Muro inclinado (m3TresPuntos): dos esquinas de una cara y un punto de la otra.
    - Columna circular (m3CirculoEn): clic dentro de un círculo del plano; o su centro y su borde.
-   - Pinzamientos del muro o la columna elegida: extremos (largo), caras (espesor), esquinas, centro y borde.
+   - Muro punto por punto (t "p", m3PoliCerrar): su contorno, esquina por esquina, para muros de varias esquinas o
+     curvos; se cierra con un clic en el primer punto o con Intro, y Retroceso quita la última esquina.
+   - Pinzamientos del muro o la columna elegida: extremos (largo), caras (espesor), esquinas, centro y borde; en el
+     muro por puntos, sus esquinas y el medio de cada lado (agrega una esquina).
+   - Ficha del muro o la columna elegida en Propiedades (m3Ficha): medidas, tipo, espesor, alto, borrar.
    - Repetir: después de salir de la herramienta, clic derecho (o Intro) la vuelve a abrir como estaba (M3_ULT).
    Todo es solo para la vista 3D: ni el plano ni el cálculo cambian. */
 let M3_ULT = false,
@@ -161,6 +165,97 @@ function m3YaHay(m) {
   });
 }
 
+/* ---------- Muro punto por punto (t "p": pg = [x, y, x, y…], su contorno en el dibujo) ---------- */
+// Si p está dentro del contorno (regla par-impar)
+function m3EnPol(pg, p) {
+  let dentro = false;
+  for (let i = 0, j = pg.length - 2; i < pg.length; j = i, i += 2) {
+    const xi = pg[i],
+      yi = pg[i + 1],
+      xj = pg[j],
+      yj = pg[j + 1];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) dentro = !dentro;
+  }
+  return dentro;
+}
+// Distancia de p al borde del contorno
+function m3DistPol(pg, p) {
+  let m = Infinity;
+  for (let i = 0, j = pg.length - 2; i < pg.length; j = i, i += 2) {
+    const ax = pg[j],
+      ay = pg[j + 1],
+      dx = pg[i] - ax,
+      dy = pg[i + 1] - ay,
+      t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy || 1)));
+    m = Math.min(m, Math.hypot(p[0] - ax - dx * t, p[1] - ay - dy * t));
+  }
+  return m;
+}
+// Área encerrada (unidades del dibujo al cuadrado)
+function m3AreaPol(pg) {
+  let s = 0;
+  for (let i = 0, j = pg.length - 2; i < pg.length; j = i, i += 2) s += pg[j] * pg[i + 1] - pg[i] * pg[j + 1];
+  return Math.abs(s) / 2;
+}
+// Su caja en x0…y1 (con ella se busca en la rejilla y se elige)
+function m3CajaPol(o) {
+  const xs = o.pg.filter((_, i) => i % 2 === 0),
+    ys = o.pg.filter((_, i) => i % 2 === 1);
+  return Object.assign(o, { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+}
+// Cierra el contorno marcado (PLH.pts): muro nuevo del tipo M3.k
+function m3PoliCerrar() {
+  const P = PLH.pts,
+    f = EPL.f || 1,
+    K = M3_K[M3.k] || M3_K.muro;
+  if (P.length < 3) {
+    toast("Marque al menos tres esquinas del contorno del muro");
+    return plOrden();
+  }
+  const pg = P.flat(),
+    ar = m3AreaPol(pg) * f * f;
+  if (!(ar >= 0.0004)) {
+    toast("El contorno no encierra un área: marque las esquinas alrededor del muro");
+    return plOrden();
+  }
+  PLH.pts = [];
+  m3Nuevo(
+    m3CajaPol({ t: "p", k: M3.k, pg, ...(M3.k === "bajo" ? { h: M3.h } : {}) }),
+    `${K.n} de ${P.length} esquinas (${fmt(ar, 2)} m² en planta)`
+  );
+}
+// Intro o «Terminar» con la herramienta: cierra el contorno; por el eje, corta el muro en curso
+function m3Terminar() {
+  if (M3.t === "+" && M3.f === "pts" && PLH.pts.length) return m3PoliCerrar();
+  PLH.pts = [];
+  plOrden();
+  plSobreDibujar();
+}
+/* Espesor de una puerta o ventana (de a, a lo largo d, de largo L) en un muro por puntos: el tramo de la normal n,
+   en el medio del vano, que queda dentro del contorno. [s0, s1, medio] o null */
+function m3EspPol(o, a, d, n, largo) {
+  const f = EPL.f || 1,
+    m = [a[0] + (d[0] * largo) / 2, a[1] + (d[1] * largo) / 2],
+    paso = 0.01 / f,
+    lim = 0.8 / f;
+  if (m[0] < o.x0 - lim || m[0] > o.x1 + lim || m[1] < o.y0 - lim || m[1] > o.y1 + lim) return null;
+  let mejor = null,
+    s0 = null;
+  for (let k = 0, N = Math.round((2 * lim) / paso); k <= N; k++) {
+    const s = -lim + k * paso,
+      en = m3EnPol(o.pg, [m[0] + n[0] * s, m[1] + n[1] * s]);
+    if (en && s0 === null) s0 = s;
+    if (s0 !== null && (!en || k === N)) {
+      const s1 = en ? s : s - paso,
+        c = (s0 + s1) / 2;
+      if (s0 <= 0.1 / f && s1 >= -0.1 / f && (!mejor || Math.abs(c) < Math.abs(mejor[2])))
+        mejor = [s0 - paso / 2, s1 + paso / 2, c];
+      s0 = null;
+    }
+  }
+  return mejor;
+}
+
 /* ---------- Vista previa mientras se marca ---------- */
 function m3Previa(g, d, traza) {
   const f = EPL.f || 1,
@@ -209,6 +304,41 @@ function m3Previa(g, d, traza) {
           Math.max(pts[0][1], q[1])
         );
     }
+  } else if (M3.t === "+" && M3.f === "pts" && pts.length) {
+    // El contorno marcado, el lado en curso y la línea que lo cerraría; el primer punto crece al acercarse (cerrar)
+    const P = q ? [...pts, q] : pts.slice(),
+      S = P.map(p => plAPant(p[0], p[1])),
+      ult = S[S.length - 1],
+      cerca = q && pts.length >= 3 && Math.hypot(S[0][0] - ult[0], S[0][1] - ult[1]) <= 8 * plDpr(),
+      linea = (A, rayas, ancho) => {
+        g.beginPath();
+        A.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.strokeStyle = acento;
+        g.lineWidth = ancho * d;
+        g.setLineDash(rayas ? rayas.map(v => v * d) : []);
+        g.stroke();
+      };
+    if (S.length >= 3) {
+      g.beginPath();
+      S.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.fillStyle = relleno;
+      g.fill();
+      linea([ult, S[0]], [4, 3], 1.2);
+    }
+    linea(S, null, 2);
+    g.setLineDash([]);
+    g.beginPath();
+    g.arc(S[0][0], S[0][1], (cerca ? 7 : 4) * d, 0, 2 * Math.PI);
+    g.fillStyle = cerca ? acento : osc ? "#111922" : "#fff";
+    g.fill();
+    g.lineWidth = 1.5 * d;
+    g.stroke();
+    // La medida de cada lado ya la pone el editor; aquí solo el aviso de cerrar, al costado (no la tapa)
+    if (cerca) {
+      g.font = `600 ${11.5 * d}px "IBM Plex Sans", Arial, sans-serif`;
+      plEtiqueta(g, "Cerrar el muro", S[0][0] - 14 * d, S[0][1] + 12 * d, acento, "right", "top");
+    }
   } else if (M3.t === "+" && M3.f === "3p" && pts.length === 2 && q) {
     const m = m3TresPuntos(pts[0], pts[1], q);
     if (m) banda(m);
@@ -244,6 +374,16 @@ function m3Previa(g, d, traza) {
 // Sus puntos (dibujo): extremos (a, b) y caras (s+, s−) del muro; esquinas (k0…k3) de la columna; centro y borde
 function m3Agarres(o) {
   if (!o) return [];
+  if (o.t === "p") {
+    const g = [],
+      N = o.pg.length / 2;
+    for (let i = 0; i < N; i++) g.push({ t: "v" + i, p: [o.pg[2 * i], o.pg[2 * i + 1]] });
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N;
+      g.push({ t: "m" + i, p: [(o.pg[2 * i] + o.pg[2 * j]) / 2, (o.pg[2 * i + 1] + o.pg[2 * j + 1]) / 2], chico: 1 });
+    }
+    return g;
+  }
   if (o.t === "c" && o.ci) {
     const { c, r } = m3Circ(o);
     return [
@@ -286,6 +426,20 @@ function m3AgarreMover(ag, q) {
   const o = ag.o,
     v = ag.orig,
     f = EPL.f || 1;
+  if (v.t === "p") {
+    // Una esquina se mueve; el medio de un lado agrega una esquina ahí y sigue arrastrándola
+    if (ag.t[0] === "m") {
+      const i = +ag.t.slice(1) + 1;
+      o.pg.splice(2 * i, 0, q[0], q[1]);
+      ag.t = "v" + i;
+    } else {
+      const i = +ag.t.slice(1);
+      o.pg[2 * i] = q[0];
+      o.pg[2 * i + 1] = q[1];
+    }
+    m3CajaPol(o);
+    return plSobreDibujar();
+  }
   if (ag.t === "cc") {
     const { r } = m3Circ(v);
     Object.assign(o, { x0: q[0] - r, y0: q[1] - r, x1: q[0] + r, y1: q[1] + r });
@@ -349,11 +503,11 @@ function m3AgarreMover(ag, q) {
 function m3AgarresDib(g, d) {
   const o = m3Elegido();
   if (!o) return;
-  const s = 7 * d;
   g.setLineDash([]);
   g.lineWidth = 1.5 * d;
-  m3Agarres(o).forEach(({ p }) => {
-    const [X, Y] = plAPant(p[0], p[1]);
+  m3Agarres(o).forEach(({ p, chico }) => {
+    const [X, Y] = plAPant(p[0], p[1]),
+      s = (chico ? 5 : 7) * d;
     g.fillStyle = PL_OSCURO ? "#111922" : "#fff";
     g.fillRect(X - s / 2, Y - s / 2, s, s);
     g.strokeStyle = PL_OSCURO ? "#6ecdc8" : "#0f5f5b";
@@ -361,12 +515,81 @@ function m3AgarresDib(g, d) {
   });
 }
 
+/* ---------- Ficha en Propiedades ---------- */
+// Ficha del muro o columna elegida, en Propiedades
+function m3Ficha(o) {
+  const f = EPL.f || 1,
+    campo = (k, h) => `<label class="ed-pf ed-pc"><span>${k}</span>${h}</label>`,
+    fila = (k, v) => `<div class="ed-pf"><span>${k}</span><b>${v}</b></div>`,
+    borrar =
+      '<div class="ed-pb"><button type="button" class="btn sec sm ed-del" data-m3f="borrar">Borrar</button></div>';
+  if (o.t === "c" && o.ci)
+    return (
+      `<div class="ed-pt">Columna circular del 3D<small>Solo para la vista 3D: el plano no cambia</small></div>` +
+      campo(
+        "Diámetro (m)",
+        `<input type="number" step="0.05" min="0.1" data-m3f="d" value="${m3Num(Math.abs(o.x1 - o.x0) * f)}">`
+      ) +
+      `<p class="pl-nota">Arrastre el cuadradito del centro para moverla y el del borde para cambiar su diámetro.</p>` +
+      borrar
+    );
+  if (o.t === "c")
+    return (
+      `<div class="ed-pt">Columna del 3D<small>Solo para la vista 3D: el plano no cambia</small></div>` +
+      fila("Medidas", `${fmt(Math.abs(o.x1 - o.x0) * f, 2)} × ${fmt(Math.abs(o.y1 - o.y0) * f, 2)} m`) +
+      borrar
+    );
+  const tipo = campo(
+      "Tipo",
+      `<select data-m3f="k">${Object.entries(M3_K)
+        .map(([k, v]) => `<option value="${k}"${(o.k || "muro") === k ? " selected" : ""}>${esc(v.n)}</option>`)
+        .join("")}</select>`
+    ),
+    alto = a =>
+      campo(
+        "Alto (m)",
+        `<input type="number" step="0.05" min="0" data-m3f="h" value="${a > 0 ? m3Num(a) : ""}" placeholder="hasta el techo" title="Vacío: hasta el techo">`
+      );
+  if (o.t === "p")
+    return (
+      `<div class="ed-pt">${esc((M3_K[o.k] || M3_K.muro).n)} por puntos<small>Solo para la vista 3D: el plano no cambia</small></div>` +
+      fila("Esquinas", String(o.pg.length / 2)) +
+      fila("Área en planta", fmt(m3AreaPol(o.pg) * f * f, 2) + " m²") +
+      tipo +
+      alto(m3Alto(o)) +
+      `<p class="pl-nota">Arrastre los cuadraditos de las esquinas para moverlas; los del medio de cada lado agregan una esquina (para seguir una curva).</p>` +
+      borrar
+    );
+  const L = fmt(Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * f, 2),
+    esp = campo(
+      "Espesor (m)",
+      `<input type="number" step="0.05" min="0.02" data-m3f="e" value="${m3Num(o.e || 0.15)}">`
+    );
+  if (o.t === "-") return `<div class="ed-pt">Tramo de muro quitado</div>${fila("Largo", L + " m")}${esp}${borrar}`;
+  const a = m3Alto(o);
+  return (
+    `<div class="ed-pt">${esc((M3_K[o.k] || M3_K.muro).n)} del 3D<small>Solo para la vista 3D: el plano no cambia</small></div>` +
+    fila("Largo", L + " m") +
+    tipo +
+    esp +
+    alto(a) +
+    `<p class="pl-nota">Arrastre los cuadraditos de sus extremos para cambiar el largo y los de sus caras para el espesor.</p>` +
+    borrar
+  );
+}
+
 /* ---------- Repetir la herramienta ---------- */
 // Nombre de lo que se repite, con su forma de marcar
 function m3NomRepetir() {
   if (M3.t === "c") return M3.cf === "cir" ? "Columna circular" : "Columna";
   const K = M3_K[M3.k] || M3_K.muro;
-  return M3.f === "3p" ? `${K.n} inclinado` : M3.f === "eje" ? `${K.n} por el eje` : K.n;
+  return M3.f === "pts"
+    ? `${K.n} por puntos`
+    : M3.f === "3p"
+      ? `${K.n} inclinado`
+      : M3.f === "eje"
+        ? `${K.n} por el eje`
+        : K.n;
 }
 function m3Repetir() {
   m3Dibujar(M3.t === "-" ? "+" : M3.t);

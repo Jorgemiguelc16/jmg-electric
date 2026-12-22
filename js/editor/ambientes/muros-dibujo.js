@@ -5,7 +5,8 @@
    - Muros (t "+"), con su tipo (M3_K: muro, muro bajo, mampara de vidrio), su espesor y su alto. Se marcan
      (M3.f): «auto», un clic dentro del muro del plano (lo toma entero, js/editor/ambientes/muros-marcar.js) o
      dos esquinas opuestas en diagonal; «3p», el muro inclinado por tres puntos (dos de una cara y uno de la otra);
-     «eje», clics seguidos por su eje (Esc termina), con «Ajustar a las líneas del plano». Los muros marcados por
+     «eje», clics seguidos por su eje (Esc termina), con «Ajustar a las líneas del plano»; «pts», punto por punto
+     (t "p": muro de cualquier forma, pg = sus vértices; se cierra en el primer punto o con Intro). Los muros marcados por
      sus caras (ex) son exactos; los marcados por el eje se prolongan medio espesor en las uniones (esquinas, tes,
      columnas) para cerrar la esquina; en el vano de una puerta, no.
    - Tramos quitados (t "-"): solo para los muros automáticos del plano (js/editor/ambientes/muros-3d.js).
@@ -16,11 +17,11 @@ const M3_K = {
   vidrio: { n: "Mampara de vidrio", e: 0.05, h: 0 }
 };
 // Herramienta: qué se dibuja (t), tipo de muro (k), espesor, alto del muro bajo, ajustar al plano, verlos en el plano
-// f: cómo se marca el muro (auto, 3p, eje); cf: cómo se marca la columna (auto: clic dentro o dos esquinas; cir)
+// f: cómo se marca el muro (auto, 3p, eje, pts); cf: cómo se marca la columna (auto: clic dentro o dos esquinas; cir)
 const M3 = { t: "+", k: "muro", e: 0.15, h: 1, aj: true, ver: true, f: "auto", cf: "auto" };
 const M3_DIB = new Map();
 // Alto del muro (m): 0 = hasta el techo
-const m3Alto = o => (o.t !== "+" ? 0 : o.h > 0 ? o.h : o.k === "bajo" ? 1 : 0);
+const m3Alto = o => (o.t !== "+" && o.t !== "p" ? 0 : o.h > 0 ? o.h : o.k === "bajo" ? 1 : 0);
 // Donde dos se cruzan gana el muro entero (3), luego el vidrio (2) y el muro bajo más alto (1)
 const m3Rango = (a, v) => (v ? 2 : a > 0 ? 1 : 3);
 // Los muros y columnas se ven en el plano mientras se dibujan, con la ventana abierta o si se pidió verlos siempre
@@ -34,6 +35,7 @@ function m3Toca(q, p, tol) {
     const { c, r } = m3Circ(q);
     return Math.hypot(p[0] - c[0], p[1] - c[1]) <= r + tol;
   }
+  if (q.t === "p") return m3EnPol(q.pg, p) || m3DistPol(q.pg, p) <= tol;
   if (q.t === "c")
     return (
       p[0] >= Math.min(q.x0, q.x1) - tol &&
@@ -51,8 +53,30 @@ function m3Toca(q, p, tol) {
 function m3Pintar(R, L) {
   const f = EPL.f || 1,
     llenos = L.filter(o => o.t !== "-");
+  // Celda c del muro de alto a (vidrio v, rango r): donde dos se cruzan gana el de más rango
+  const pon = (c, a, v, r) => {
+    if (R.wall[c]) {
+      const r0 = m3Rango(R.alto[c], R.vid[c]);
+      if (r0 > r || (r0 === r && (r !== 1 || R.alto[c] >= a))) return;
+    }
+    R.wall[c] = 1;
+    R.alto[c] = a;
+    R.vid[c] = v;
+    if (R.col) R.col[c] = 0;
+  };
   L.forEach(o => {
     if (o.t === "c" && o.ci) return;
+    // Muro punto por punto: las celdas dentro de su contorno
+    if (o.t === "p") {
+      const a = m3Alto(o),
+        v = o.k === "vidrio" ? 1 : 0,
+        r = m3Rango(a, v);
+      return m3Banda(R, [o.x0, o.y0], [1, 0], [0, 1], 0, o.x1 - o.x0, 0, o.y1 - o.y0, c => {
+        const x = R.X0 + ((c % R.W) + 0.5) * R.cel,
+          y = R.Y0 + (R.H - Math.floor(c / R.W) - 0.5) * R.cel;
+        if (m3EnPol(o.pg, [x, y])) pon(c, a, v, r);
+      });
+    }
     if (o.t === "c") {
       const a = [Math.min(o.x0, o.x1), Math.min(o.y0, o.y1)];
       return m3Banda(R, a, [1, 0], [0, 1], 0, Math.abs(o.x1 - o.x0), 0, Math.abs(o.y1 - o.y0), c => {
@@ -74,16 +98,7 @@ function m3Pintar(R, L) {
       a = m3Alto(o),
       v = o.k === "vidrio" ? 1 : 0,
       r = m3Rango(a, v);
-    m3Banda(R, [o.x0, o.y0], d, n, -une([o.x0, o.y0]), l + une([o.x1, o.y1]), -e, e, c => {
-      if (R.wall[c]) {
-        const r0 = m3Rango(R.alto[c], R.vid[c]);
-        if (r0 > r || (r0 === r && (r !== 1 || R.alto[c] >= a))) return;
-      }
-      R.wall[c] = 1;
-      R.alto[c] = a;
-      R.vid[c] = v;
-      if (R.col) R.col[c] = 0;
-    });
+    m3Banda(R, [o.x0, o.y0], d, n, -une([o.x0, o.y0]), l + une([o.x1, o.y1]), -e, e, c => pon(c, a, v, r));
   });
   /* Columnas circulares: el 3D las levanta como un cilindro (R.ci, m3AlModelo); en la rejilla su círculo queda sin
      muro (lo que pase por ahí lo tapa el cilindro) y como columna (no ensancha el vano de una puerta) */
@@ -148,6 +163,11 @@ function m3EspDib(L, a, d, n, largo) {
   const f = EPL.f || 1;
   let mejor = null;
   L.forEach(o => {
+    if (o.t === "p") {
+      const m = m3EspPol(o, a, d, n, largo);
+      if (m && (!mejor || Math.abs(m[2]) < Math.abs(mejor[2]))) mejor = m;
+      return;
+    }
     if (o.t !== "+") return;
     const l = Math.hypot(o.x1 - o.x0, o.y1 - o.y0);
     if (!(l > 0)) return;
@@ -294,6 +314,12 @@ function m3Orden(n) {
     return n
       ? `Designe la esquina opuesta del ${nom} (en diagonal)`
       : `Clic dentro de un muro del plano (lo toma entero) · o designe una esquina del ${nom} para marcarlo en diagonal`;
+  if (M3.f === "pts")
+    return n >= 3
+      ? `Designe la siguiente esquina · clic en el primer punto o <span class="pl-k">Intro</span> para cerrar el ${nom} · <span class="pl-k">Retroceso</span> quita la última`
+      : n
+        ? `Designe la siguiente esquina del contorno del ${nom} · <span class="pl-k">Retroceso</span> quita la última`
+        : `Designe una esquina del ${nom}: se marca su contorno punto por punto`;
   if (M3.f === "3p")
     return n === 2
       ? `Designe un punto de la otra cara del ${nom} (da su espesor)`
@@ -405,6 +431,21 @@ function m3Punto(n) {
     }
     return m3NuevoMuro(m.a, m.b, m.e, true, "en diagonal");
   }
+  // Punto por punto: el clic en el primer punto cierra el contorno (Intro también, m3PoliCerrar)
+  if (M3.t === "+" && M3.f === "pts") {
+    const u = P[n - 1],
+      v = P[n - 2];
+    if (n > 1 && Math.hypot(u[0] - v[0], u[1] - v[1]) * f < 0.005) PLH.pts.pop();
+    else if (n >= 4) {
+      const [X, Y] = plAPant(P[0][0], P[0][1]),
+        [x, y] = plAPant(u[0], u[1]);
+      if (Math.hypot(X - x, Y - y) <= 8 * plDpr()) {
+        PLH.pts.pop();
+        return m3PoliCerrar();
+      }
+    }
+    return plOrden();
+  }
   if (M3.t === "+" && M3.f === "3p") {
     if (n < 3) {
       if (n === 2 && Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) * f < 0.1) {
@@ -498,6 +539,19 @@ function m3Dib(g, d) {
         ].map(p => plAPant(p[0], p[1]));
         return traza(P, osc ? "rgba(110,205,200,.55)" : "rgba(24,128,124,.5)", osc ? "#6ecdc8" : "#0f5f5b", w);
       }
+      if (o.t === "p") {
+        const P = [];
+        for (let i = 0; i < o.pg.length; i += 2) P.push(plAPant(o.pg[i], o.pg[i + 1]));
+        return o.k === "vidrio"
+          ? traza(P, osc ? "rgba(140,190,235,.35)" : "rgba(60,130,200,.28)", osc ? "#8cbeeb" : "#2f6fb0", w)
+          : traza(
+              P,
+              osc ? "rgba(110,205,200,.28)" : "rgba(24,128,124,.22)",
+              osc ? "#6ecdc8" : "#18807c",
+              w,
+              o.k === "bajo" ? [5, 3] : null
+            );
+      }
       if (!(Math.hypot(o.x1 - o.x0, o.y1 - o.y0) > 0)) return;
       const P = m3BandaPant(o.x0, o.y0, o.x1, o.y1, (o.e || 0.15) / f / 2);
       if (o.t === "-") return traza(P, null, "#c62828", w, [6, 4]);
@@ -530,7 +584,11 @@ function m3Dib(g, d) {
 // Muro o columna bajo el punto p (dibujo), solo si se ven en el plano
 function m3Hit(p, r) {
   if (!m3Visible()) return null;
-  return m3Lista().find(o => m3Toca(o, p, o.t === "c" ? r : Math.max(r - (o.e || 0.15) / (EPL.f || 1) / 2, 0))) || null;
+  return (
+    m3Lista().find(o =>
+      m3Toca(o, p, o.t === "c" || o.t === "p" ? r : Math.max(r - (o.e || 0.15) / (EPL.f || 1) / 2, 0))
+    ) || null
+  );
 }
 const m3Num = v => fmt(v, 2).replace(",", ".");
 // Íconos de los modos: columna, muro, muro bajo, mampara de vidrio
@@ -563,54 +621,6 @@ const M3_MODOS = [
 ];
 // El muro o la columna elegida con un clic (su ficha va en el panel Propiedades)
 const m3Elegido = () => (AB.sel && m3Lista().find(q => q.id === AB.sel)) || null;
-// Ficha del muro o columna elegida, en Propiedades
-function m3Ficha(o) {
-  const f = EPL.f || 1,
-    campo = (k, h) => `<label class="ed-pf ed-pc"><span>${k}</span>${h}</label>`,
-    fila = (k, v) => `<div class="ed-pf"><span>${k}</span><b>${v}</b></div>`,
-    borrar =
-      '<div class="ed-pb"><button type="button" class="btn sec sm ed-del" data-m3f="borrar">Borrar</button></div>';
-  if (o.t === "c" && o.ci)
-    return (
-      `<div class="ed-pt">Columna circular del 3D<small>Solo para la vista 3D: el plano no cambia</small></div>` +
-      campo(
-        "Diámetro (m)",
-        `<input type="number" step="0.05" min="0.1" data-m3f="d" value="${m3Num(Math.abs(o.x1 - o.x0) * f)}">`
-      ) +
-      `<p class="pl-nota">Arrastre el cuadradito del centro para moverla y el del borde para cambiar su diámetro.</p>` +
-      borrar
-    );
-  if (o.t === "c")
-    return (
-      `<div class="ed-pt">Columna del 3D<small>Solo para la vista 3D: el plano no cambia</small></div>` +
-      fila("Medidas", `${fmt(Math.abs(o.x1 - o.x0) * f, 2)} × ${fmt(Math.abs(o.y1 - o.y0) * f, 2)} m`) +
-      borrar
-    );
-  const L = fmt(Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * f, 2),
-    esp = campo(
-      "Espesor (m)",
-      `<input type="number" step="0.05" min="0.02" data-m3f="e" value="${m3Num(o.e || 0.15)}">`
-    );
-  if (o.t === "-") return `<div class="ed-pt">Tramo de muro quitado</div>${fila("Largo", L + " m")}${esp}${borrar}`;
-  const a = m3Alto(o);
-  return (
-    `<div class="ed-pt">${esc((M3_K[o.k] || M3_K.muro).n)} del 3D<small>Solo para la vista 3D: el plano no cambia</small></div>` +
-    fila("Largo", L + " m") +
-    campo(
-      "Tipo",
-      `<select data-m3f="k">${Object.entries(M3_K)
-        .map(([k, v]) => `<option value="${k}"${(o.k || "muro") === k ? " selected" : ""}>${esc(v.n)}</option>`)
-        .join("")}</select>`
-    ) +
-    esp +
-    campo(
-      "Alto (m)",
-      `<input type="number" step="0.05" min="0" data-m3f="h" value="${a > 0 ? m3Num(a) : ""}" placeholder="hasta el techo" title="Vacío: hasta el techo">`
-    ) +
-    `<p class="pl-nota">Arrastre los cuadraditos de sus extremos para cambiar el largo y los de sus caras para el espesor.</p>` +
-    borrar
-  );
-}
 // Panel Propiedades: la herramienta en curso (modos y medidas) o la ficha de lo elegido
 function m3Props(c) {
   const o = !PLH.h && m3Elegido();
@@ -627,11 +637,13 @@ function m3Props(c) {
         : "Clic dentro de una columna del plano, rectangular o circular: la toma entera. Si no está dibujada, marque dos esquinas opuestas."
       : M3.f === "auto"
         ? 'Clic dentro de un muro del plano: al pasar el mouse se ilumina el muro que se tomará. Si no lo encuentra, clic en una esquina del muro (se pega a ella) y otro en la esquina opuesta. Clic derecho o <span class="pl-k">Esc</span> para terminar.'
-        : M3.f === "3p"
-          ? "Para muros inclinados: dos esquinas de una misma cara y un punto de la cara de enfrente, que da el espesor."
-          : `Clics seguidos por el medio del muro; ${M3.aj ? "el eje y el espesor salen de las líneas del plano" : "con el espesor escrito"}. <span class="pl-k">Esc</span> corta el muro para empezar otro; otro <span class="pl-k">Esc</span> termina.`;
+        : M3.f === "pts"
+          ? 'Para muros de cualquier forma (con varias esquinas o curvos): clic en cada esquina del contorno, en orden; para una curva, varios puntos seguidos. Se cierra con un clic en el primer punto o con <span class="pl-k">Intro</span>; <span class="pl-k">Retroceso</span> quita la última esquina.'
+          : M3.f === "3p"
+            ? "Para muros inclinados: dos esquinas de una misma cara y un punto de la cara de enfrente, que da el espesor."
+            : `Clics seguidos por el medio del muro; ${M3.aj ? "el eje y el espesor salen de las líneas del plano" : "con el espesor escrito"}. <span class="pl-k">Esc</span> corta el muro para empezar otro; otro <span class="pl-k">Esc</span> termina.`;
   c.innerHTML =
-    `<div class="ed-pt">Muros y columnas del 3D<small>${L.filter(q => q.t === "c").length} columnas · ${L.filter(q => q.t === "+").length} muros · solo para la vista 3D</small></div>` +
+    `<div class="ed-pt">Muros y columnas del 3D<small>${L.filter(q => q.t === "c").length} columnas · ${L.filter(q => q.t === "+" || q.t === "p").length} muros · solo para la vista 3D</small></div>` +
     `<div class="m3-modos">${M3_MODOS.map(([k, n, d]) => `<button type="button" class="m3-modo${k === md ? " on" : ""}" data-m3p="${k}" title="${esc(d)}" aria-pressed="${k === md}">${m3Ico(k)}<span>${n}</span></button>`).join("")}</div>` +
     (col
       ? campo(
@@ -646,6 +658,7 @@ function m3Props(c) {
           sel("f", M3.f, [
             ["auto", "Clic o diagonal"],
             ["3p", "Inclinado (3 ptos.)"],
+            ["pts", "Punto por punto"],
             ["eje", "Por el eje"]
           ])
         ) +
@@ -667,7 +680,7 @@ function m3Props(c) {
 // Pestaña «Muros y columnas» de la ventana: de dónde salen los muros y con qué se dibujan
 function m3Html() {
   const L = m3Lista(),
-    n = k => L.filter(o => (k === "c" ? o.t === "c" : o.t === "+" && (o.k || "muro") === k)).length,
+    n = k => L.filter(o => (k === "c" ? o.t === "c" : (o.t === "+" || o.t === "p") && (o.k || "muro") === k)).length,
     op = (v, t) => `<option value="${v}"${P3.muros === v ? " selected" : ""}>${t}</option>`;
   return `<p class="pl-nota">Dibuje sobre el plano lo que el 3D levanta: primero las columnas y después los muros. Elija qué dibujar: la ventana se cierra y las opciones quedan en el panel <b>Propiedades</b> mientras dibuja. Puertas y ventanas abren su vano en estos muros.</p><div class="m3-cartas">${M3_MODOS.map(([k, t, d]) => `<button type="button" class="m3-carta" data-m3modo="${k}">${m3Ico(k)}<b>${t}</b><small>${esc(d)}</small><em>${n(k) || ""}</em></button>`).join("")}</div><div class="ab-acc"><label class="chk">Muros del 3D <select data-ab="murosDe">${op("dib", "Dibujados")}${op("plano", "Automáticos del plano (de prueba)")}${op("areas", "De las áreas")}</select></label><label class="chk"><input type="checkbox" data-ab="m3ver"${M3.ver ? " checked" : ""}> Verlos en el plano</label>${P3.muros === "plano" ? '<button type="button" class="btn sm sec" data-ab="m3menos">Quitar un tramo</button>' : ""}<button type="button" class="btn sm sec" data-ab="m3todas"${L.length ? "" : " disabled"}>Borrar todos${L.length ? ` (${L.length})` : ""}</button></div>`;
 }
@@ -714,7 +727,7 @@ function m3Opcion(a, t) {
     if (v >= 0.1 && v <= 20) M3.h = Math.round(v * 1000) / 1000;
   } else if (a === "m3aj" || a === "aj") M3.aj = t.checked;
   else if (
-    (a === "f" && ["auto", "3p", "eje"].includes(t.value)) ||
+    (a === "f" && ["auto", "3p", "eje", "pts"].includes(t.value)) ||
     (a === "cf" && ["auto", "cir"].includes(t.value))
   ) {
     M3[a] = t.value;
