@@ -242,10 +242,6 @@ function dcAreasEdificio(R) {
   return { h, n: avisos.length };
 }
 // Avisos para la revisión del diseño (solo si el diseño tiene tableros con circuitos)
-function dcAvisos() {
-  if (!EPL || !dsD() || !dsD().els.some(e => (e.k === "tab" && e.nc) || e.ar)) return [];
-  return dcDatos().R.avisos;
-}
 function dcAbrir() {
   if (!EPL || !PL_MOD) return toast("Primero abra el plano de arquitectura");
   dsAsegurar();

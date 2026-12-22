@@ -1,5 +1,6 @@
-/* DISEÑO ELÉCTRICO · REVISIÓN, BIBLIOTECA Y TABLERO
-   Revisión del diseño, biblioteca de símbolos de la Norma DGE y ventana Tablero (nombre y circuitos).
+/* DISEÑO ELÉCTRICO · REVISIÓN DEL DISEÑO
+   Lo que revisa (dsVerificar) y su ventana (filtros por gravedad, recuadros y criterios). La biblioteca de símbolos y la
+   ventana Tablero están en js/editor/dibujo/biblioteca.js y tablero.js.
    Antes era parte de js/diseno.js (hasta la v3.2); se dividió por tema sin cambiar el código. Los archivos del editor comparten variables y se
    cargan en orden desde index.html (ver GUIA-DEL-CODIGO.md). */
 /* ---------- Revisión del diseño ----------
@@ -33,6 +34,14 @@ function dsGiroTotal(el) {
    mismo diseño): se recuerda la última y se devuelve mientras no cambie nada de lo que lee (el diseño y el plano del
    editor, los datos del proyecto, el último cálculo y el plano DXF); si algo cambia, se rehace. Mismo resultado */
 let DS_VERIF = null;
+// Datos del cálculo desde el plano para la revisión (con lo que hay en el editor); sin plano o con un error, null
+function dcDatosSeguro() {
+  try {
+    return EPL && dsD() ? dcDatos() : null;
+  } catch (e) {
+    return null;
+  }
+}
 function dsVerificar() {
   const k = [edSnap(), JSON.stringify(PROY), MODE],
     o = DS_VERIF;
@@ -81,19 +90,52 @@ function dsVerificar0() {
     "Empiece las tuberías en una salida del tablero: el circuito pasa solo a lo conectado."
   );
   /* Salidas por circuito: solo las que alimentan una carga (luminarias, tomacorrientes y cargas especiales), como en
-     el cálculo (clase del artefacto en PL_ART); los interruptores, cajas y comunicaciones no son salidas */
-  const grupos = new Map();
+     el cálculo (clase del artefacto en PL_ART); los interruptores, cajas y comunicaciones no son salidas.
+     - Luminarias y tomacorrientes no se mezclan: cada uno en su circuito.
+     - Alumbrado: como el cálculo, por la Regla 070-3000 según Parámetros: «según la carga» (hasta el 80 % del ITM de
+       referencia, con la potencia del cálculo desde el plano) o con el máximo de salidas.
+     - Tomacorrientes y lo demás: el máximo de salidas de esta ventana (criterio). */
+  const DC = dsD().els.some(e => (e.k === "tab" && e.nc) || e.ar) ? dcDatosSeguro() : null,
+    cP = DC ? DC.c : null,
+    potCir = (tab, cir) => DC?.R?.tabs.find(t => t.id === tab)?.circs.find(q => q.cir === cir)?.P,
+    grupos = new Map();
   sims.forEach(e => {
     if (!e.cir || !plArt(e.k)[0]) return;
     const k = (e.tab || "") + "|" + e.cir;
     (grupos.get(k) || grupos.set(k, []).get(k)).push(e);
   });
   grupos.forEach((l, k) => {
+    const tab = k.split("|")[0],
+      tb = por.get(tab),
+      nom = `${l[0].cir}${tb && tb.nom ? " de " + tb.nom : ""}`,
+      nAl = l.filter(e => plArt(e.k)[0] === "al").length,
+      nTo = l.filter(e => plArt(e.k)[0] === "to").length;
+    if (nAl && nTo)
+      return add(
+        "aviso",
+        `${nom}: mezcla ${nAl} luminaria${nAl > 1 ? "s" : ""} y ${nTo} tomacorriente${nTo > 1 ? "s" : ""}`,
+        l.map(e => e.id),
+        "El alumbrado y los tomacorrientes van en circuitos separados: pase unos a otro circuito."
+      );
+    // Alumbrado según la carga: la corriente del circuito, con la potencia y el factor de potencia del cálculo
+    if (nAl === l.length && cP && cP.alSal === "carga") {
+      const P = potCir(tab, l[0].cir);
+      if (!(P > 0)) return;
+      const I = P / (SIST.mono220.V * cP.fp),
+        lim = 0.8 * cP.alItm;
+      if (I > lim + 1e-9)
+        add(
+          "aviso",
+          `${nom}: ${fmt(I, 1)} A de alumbrado (${l.length} luminarias, ${fmt(P, 0)} W)`,
+          l.map(e => e.id),
+          `Más del 80 % del ITM de referencia de ${cP.alItm} A (${fmt(lim, 1)} A; Regla 070-3000(3), Parámetros): divídalo.`
+        );
+      return;
+    }
     if (l.length <= C.sal) return;
-    const tb = por.get(k.split("|")[0]);
     add(
       "aviso",
-      `${l[0].cir}${tb && tb.nom ? " de " + tb.nom : ""}: ${l.length} salidas`,
+      `${nom}: ${l.length} salidas`,
       l.map(e => e.id),
       `Más de ${C.sal} salidas en un circuito (criterio): considere dividirlo.`
     );
@@ -221,8 +263,9 @@ function dsVerificar0() {
   dpVerifNorma(add);
   dpVerifEquipos(add);
   // Datos para el cálculo: salidas sin potencia o sin recorrido, circuitos mezclados, tableros que no coinciden
-  dcAvisos().forEach(a => {
-    if (a.t === "info") return;
+  (DC?.R?.avisos || []).forEach(a => {
+    // La mezcla de alumbrado y tomacorrientes ya se avisa arriba, aunque el circuito tenga su tipo elegido
+    if (a.t === "info" || a.k === "tipo") return;
     // Un tablero que no está en el cálculo deja sus salidas sin calcular: es un aviso, con su botón «Renombrar»
     add(a.t === "error" || a.k === "nom" ? "aviso" : "info", a.m, a.ids.length ? a.ids : ["-"], DC_AYUDA[a.k] || "") &&
       a.ren &&

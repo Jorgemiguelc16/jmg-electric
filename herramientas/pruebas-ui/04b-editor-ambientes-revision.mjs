@@ -186,12 +186,12 @@ export default ({
     const w = dsVerificar().some(o => /sin interruptor diferencial/.test(o.t));
     LAST = L0; return [v, w]; })()`);
     ok(dif[0] && !dif[1], "150-700(13): tomacorriente del baño sin diferencial (y con ID-1, cumple)");
-    // Salidas por circuito: los interruptores no son salidas (como en el cálculo); 12 luminarias y su interruptor cumplen
+    // Salidas por circuito: los interruptores no son salidas (como en el cálculo); 12 tomacorrientes (y un interruptor) cumplen; el alumbrado va por la carga
     const sal = await J(`(() => { const X = ${OX}, Y = ${OY}, n = [];
-      for (let i = 0; i < 12; i++) n.push(dsAgregar({ t: "sim", k: "luz", x: X + 1 + i * 0.3, y: Y + 5, r: 0, capa: "E-ALUMBRADO", cir: "C-9", tab: "${R.tb}" }).id);
+      for (let i = 0; i < 12; i++) n.push(dsAgregar({ t: "sim", k: "toma", x: X + 1 + i * 0.3, y: Y + 5, r: 0, capa: "E-TOMACORRIENTES", cir: "C-9", tab: "${R.tb}" }).id);
       dsAgregar({ t: "sim", k: "int", x: X + 1, y: Y + 5.5, r: 0, capa: "E-ALUMBRADO", cir: "C-9", tab: "${R.tb}" });
       const a = dsVerificar().some(o => /^C-9.*salidas/.test(o.t));
-      dsAgregar({ t: "sim", k: "luz", x: X + 5, y: Y + 5, r: 0, capa: "E-ALUMBRADO", cir: "C-9", tab: "${R.tb}" });
+      dsAgregar({ t: "sim", k: "toma", x: X + 5, y: Y + 5, r: 0, capa: "E-TOMACORRIENTES", cir: "C-9", tab: "${R.tb}" });
       const b = dsVerificar().find(o => /^C-9.*salidas/.test(o.t));
       return [a, b ? b.t : ""]; })()`);
     ok(
@@ -798,6 +798,40 @@ export default ({
       await ev("revAbrir(); 1");
       ok((await ev("REV_F")) === "todo", "al abrir de nuevo, se ve todo");
       await clic('[data-rev="cerrar"]');
+    }
+  );
+
+  prueba(
+    "Revisión: alumbrado por la carga (070-3000), 12 salidas para tomacorrientes y sin mezclar luminarias con tomacorrientes",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      const r = await J(`(() => { const OX = ${OX}, OY = ${OY};
+      const tb = dsAgregar({ t: "sim", k: "tab", x: OX + 3, y: OY + 7.9, r: 180, capa: "E-TABLEROS", nom: "TG", nc: 4 }),
+        A = (k, cir, i, p) => dsAgregar({ t: "sim", k, x: OX + 0.3 * (i % 30), y: OY + 0.5 + (cir === "C-1" ? 0 : cir === "C-2" ? 1 : cir === "C-3" ? 2 : 3) + 0.25 * Math.floor(i / 30), r: 0, capa: k === "luz" ? "E-ALUMBRADO" : "E-TOMACORRIENTES", cir, tab: tb.id, ...(p ? { p } : {}) });
+      for (let i = 0; i < 21; i++) A("luz", "C-1", i, 25);
+      for (let i = 0; i < 13; i++) A("toma", "C-2", i);
+      A("luz", "C-3", 0); A("toma", "C-3", 1);
+      for (let i = 0; i < 30; i++) A("luz", "C-4", i, 100);
+      edCambio();
+      const L = dsVerificar0().map(o => o.t);
+      return { L, alSal: ctx(estado()).alSal };
+    })()`);
+      const tiene = re => r.L.filter(t => re.test(t));
+      ok(r.alSal === "carga", "Parámetros: alumbrado según la carga");
+      ok(
+        !tiene(/^C-1 de TG/).length,
+        `21 luminarias de 25 W en un circuito: sin aviso (${tiene(/^C-1/).join(" | ") || "nada"})`
+      );
+      ok(tiene(/^C-2 de TG: 13 salidas/).length === 1, "13 tomacorrientes: más de 12 salidas");
+      ok(
+        tiene(/mezcla/).length === 1 && /C-3 de TG: mezcla 1 luminaria y 1 tomacorriente/.test(tiene(/mezcla/)[0]),
+        `mezcla, un solo aviso: ${tiene(/mezcla/).join(" | ")}`
+      );
+      ok(
+        tiene(/^C-4 de TG: [\d.,]+ A de alumbrado/).length === 1,
+        `30 luminarias de 100 W: más del 80 % del ITM (${tiene(/^C-4/).join(" | ")})`
+      );
     }
   );
 };
