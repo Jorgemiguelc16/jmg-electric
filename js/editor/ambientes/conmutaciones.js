@@ -22,9 +22,9 @@ const CM_LARGO = 6;
 // Colores de los grupos en el plano
 const CM_COL = ["#1f6fd6", "#c2410c", "#2e7d32", "#7b1fa2", "#00838f", "#ad1457"];
 // sel: el grupo resaltado; G y clave: los grupos calculados y el estado del diseño con que se calcularon
-const CM = { sel: "", G: null, clave: "" };
+const CM = { sel: "", G: null, clave: -1 };
 // Estado del diseño (cambia con cada cambio y con deshacer o rehacer): los grupos se recalculan solo si cambió
-const cmClave = () => `${ED.hist.length}|${ED.redo.length}|${(ED.hist[ED.hist.length - 1] || "").length}`;
+const cmClave = () => ED.hist.ver;
 function cmGruposAlDia() {
   const k = cmClave();
   if (!CM.G || CM.clave !== k) {

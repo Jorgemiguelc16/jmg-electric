@@ -216,9 +216,8 @@ function toast(t) {
   clearTimeout(toast.k);
   toast.k = setTimeout(() => (x.hidden = true), 2200);
 }
-/* Deshacer / rehacer */
-const HIST = [],
-  REDO = [];
+/* Deshacer / rehacer: los últimos 60 estados del proyecto, cada paso solo con lo que cambió (js/proyectos/historial.js) */
+const HIST = histNuevo(60);
 let histT = null,
   histBlock = false;
 const snap = () => {
@@ -231,36 +230,25 @@ function histPush() {
   clearTimeout(histT);
   histT = setTimeout(() => {
     histT = null;
-    const s = snap();
-    if (HIST[HIST.length - 1] !== s) {
-      HIST.push(s);
-      if (HIST.length > 60) HIST.shift();
-      REDO.length = 0;
-    }
+    histPoner(HIST, snap());
     qaHist();
   }, 500);
 }
 function qaHist() {
   $("qaUndo").disabled = HIST.length < 2;
-  $("qaRedo").disabled = !REDO.length;
+  $("qaRedo").disabled = !HIST.adelante.length;
 }
 function histGo(dir) {
   if (histT) {
     clearTimeout(histT);
     histT = null;
-    const s = snap();
-    if (HIST[HIST.length - 1] !== s) {
-      HIST.push(s);
-      REDO.length = 0;
-    }
+    histPoner(HIST, snap());
   }
-  if (dir < 0 && HIST.length < 2) return;
-  if (dir > 0 && !REDO.length) return;
-  if (dir < 0) REDO.push(HIST.pop());
-  else HIST.push(REDO.pop());
+  const s = histMover(HIST, dir);
+  if (s === null) return;
   histBlock = true;
   const n = NODE;
-  aplicar(JSON.parse(HIST[HIST.length - 1]));
+  aplicar(JSON.parse(s));
   selNode(n);
   histBlock = false;
   qaHist();
@@ -495,8 +483,7 @@ $("wizard").addEventListener("click", e => {
   asistente(false);
   aplicar(o);
   VIEW = "unifilar";
-  HIST.length = 0;
-  REDO.length = 0;
+  histVaciar(HIST);
   abrirWS("vivienda");
   calcularAhora();
   if (conPlano) {

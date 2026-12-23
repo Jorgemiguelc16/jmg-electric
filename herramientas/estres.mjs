@@ -69,12 +69,12 @@ console.log(
   "tamaño del diseño:",
   await ev("(JSON.stringify(EPL).length / 1e6).toFixed(2) + ' MB'"),
   "· historial deshacer:",
-  await ev("ED.hist.length + ' copias = ' + (ED.hist.reduce((s, h) => s + h.length, 0) / 1e6).toFixed(1) + ' MB'")
+  await ev("ED.hist.length + ' estados = ' + (histPeso(ED.hist) / 1e6).toFixed(1) + ' MB'")
 );
 for (let i = 0; i < 40; i++) await ev(`dsD().els[0].x += 0.001; edCambio(); 1`);
 console.log(
   "deshacer tras 40 cambios:",
-  await ev("ED.hist.length + ' pasos = ' + (ED.hist.reduce((s, h) => s + h.length, 0) / 1e6).toFixed(0) + ' MB'"),
+  await ev("ED.hist.length + ' estados = ' + (histPeso(ED.hist) / 1e6).toFixed(1) + ' MB'"),
   "· deshacer funciona:",
   await ev("(() => { const x = dsD().els[0].x; edHist(-1); return dsD().els[0].x < x; })()")
 );

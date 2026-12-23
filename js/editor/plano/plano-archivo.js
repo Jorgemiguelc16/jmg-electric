@@ -29,7 +29,9 @@ let PL_MOD = null,
   EPL = null;
 // Editor: abierto, historial de deshacer de la copia y el plano tal como está en el proyecto (para saber si hay
 // cambios sin aplicar)
-const ED = { abierto: false, hist: [], redo: [], base: "null" };
+/* hist: deshacer y rehacer del editor (js/proyectos/historial.js): 80 pasos, cada uno solo con lo que cambió; con
+   proyectos muy grandes, unos 80 MB en total como tope (40 millones de caracteres, al menos 10 pasos) */
+const ED = { abierto: false, hist: histNuevo(80, 4e7), base: "null" };
 // Vista: punto del dibujo en el centro del lienzo y escala en píxeles del lienzo por unidad del dibujo
 const PLV = { cx: 0, cy: 0, s: 1 };
 // Herramienta activa y sus puntos; el cursor (en el dibujo), el punto enganchado y el objeto seleccionado
@@ -115,7 +117,7 @@ async function plLimpiarArchivos() {
     });
     // Sin la base de proyectos leída no se borra nada (podría faltar algún proyecto)
     if (typeof AL_LISTO !== "undefined" && AL_HAY && !AL_LISTO) return;
-    const enHist = k => [HIST, REDO, ED.hist, ED.redo].some(h => h.some(s => s.includes(k)));
+    const enHist = k => histIncluye(HIST, k) || histIncluye(ED.hist, k);
     const db = await plDb(),
       claves = await new Promise((ok, mal) => {
         const r = db.transaction("planos").objectStore("planos").getAllKeys();
@@ -273,8 +275,7 @@ function edAbrir(conArchivo) {
     dcRotulosAuto();
   }
   ED.base = edSnap();
-  ED.hist = [ED.base];
-  ED.redo = [];
+  histVaciar(ED.hist, ED.base);
   // Cómo estaba el proyecto al abrir el editor: «Descartar cambios» vuelve a esto
   ED.ini = ED.base;
   ED.iniPlano = PLANO ? clon(PLANO) : null;
@@ -320,15 +321,7 @@ function edCambio() {
     dsNombrarCajas();
     dcRotulosAuto();
   }
-  const s = edSnap();
-  if (ED.hist[ED.hist.length - 1] !== s) {
-    ED.hist.push(s);
-    if (ED.hist.length > 80) ED.hist.shift();
-    // Tope de memoria del deshacer: con proyectos grandes se guardan menos pasos (al menos 10), unos 80 MB en total
-    let tot = ED.hist.reduce((a, h) => a + h.length, 0);
-    while (ED.hist.length > 10 && tot > 4e7) tot -= ED.hist.shift().length;
-    ED.redo = [];
-  }
+  histPoner(ED.hist, edSnap());
   edEstado();
   plMostrar();
   elRender();
@@ -366,11 +359,9 @@ function edGuardarYa() {
   if (typeof edVivo === "function") edVivo();
 }
 function edHist(dir) {
-  if (dir < 0 && ED.hist.length < 2) return;
-  if (dir > 0 && !ED.redo.length) return;
-  if (dir < 0) ED.redo.push(ED.hist.pop());
-  else ED.hist.push(ED.redo.pop());
-  EPL = JSON.parse(ED.hist[ED.hist.length - 1]);
+  const s = histMover(ED.hist, dir);
+  if (s === null) return;
+  EPL = JSON.parse(s);
   dsAsegurar();
   DS_N = 0;
   edGuardarLuego();
@@ -398,7 +389,7 @@ function edEstado() {
   const pend = !!ED.tAuto || edSnap() !== ED.base,
     cambio = pend || ED.base !== ED.ini;
   $("edUndo").disabled = ED.hist.length < 2;
-  $("edRedo").disabled = !ED.redo.length;
+  $("edRedo").disabled = !ED.hist.adelante.length;
   // Otra pestaña guardó este proyecto después: esta ya no guarda (js/proyectos/almacen.js, PESTANA_VIEJA)
   const vieja = typeof PESTANA_VIEJA !== "undefined" && PESTANA_VIEJA;
   $("edSucio").hidden = !cambio && !vieja;
