@@ -176,7 +176,8 @@ function p3Paredes(G, P, z, h, D, V = []) {
       if (dist(v.a) > 0.35 || dist(v.b) > 0.35) return;
       const [v0, v1] = [t(v.a), t(v.b)].sort((x, y) => x - y).map(u => Math.max(0, Math.min(L, u)));
       if (v1 - v0 < 0.15 || v.z0 >= h - 0.02) return;
-      vanos.push({ v0, v1, z0: v.z0, z1: v.z1 });
+      // Con vidrio o nada encima (AB_ENC), el vano llega hasta arriba
+      vanos.push({ v0, v1, z0: v.z0, z1: v.enc && v.enc !== "muro" ? 99 : v.z1 });
       abRegistrar(G, v, a, d, n, w, v0, v1, z, h);
     });
     // Tramos llenos entre los vanos (los extremos se alargan el espesor, para cerrar las esquinas); en cada tramo,
@@ -484,6 +485,8 @@ function p3Modelo() {
           ambQ
         );
       else if (solido) abSueltas(G, V, q.z, hP || hT);
+      // Lo de encima de cada puerta y ventana (muro, vidrio o nada)
+      if (solido) abEncima(G);
       // El plano de arquitectura en líneas sobre el piso (los trazos que caen en la planta)
       if (P3.plano && typeof PL_MOD !== "undefined" && PL_MOD && Array.isArray(PL_MOD.trazos))
         PL_MOD.trazos.forEach(tr => {

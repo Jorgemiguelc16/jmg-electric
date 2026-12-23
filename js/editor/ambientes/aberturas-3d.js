@@ -10,15 +10,16 @@ function abVanos(dentro, M) {
     .map(o => {
       const z0 = abAlf(o),
         h = abAlto(o);
-      return { id: o.id, t: o.t, a: M(o.x0, o.y0), b: M(o.x1, o.y1), z0, z1: h > 0 ? z0 + h : 99 };
+      return { id: o.id, t: o.t, a: M(o.x0, o.y0), b: M(o.x1, o.y1), z0, z1: h > 0 ? z0 + h : 99, enc: abEnc(o) };
     });
 }
 // Una puerta del plano (arco) que ya está marcada como abertura no abre su vano dos veces
 function abTapaPuerta(h) {
   return !!abHit(h, 0.3 / (EPL.f || 1));
 }
-// Primer muro en el que cae cada abertura: allí se dibuja (origen en la cara del ambiente, hacia afuera n)
-function abRegistrar(G, v, o, d, n, w, u0, u1, z, h) {
+/* Primer muro en el que cae cada abertura: allí se dibuja (origen en la cara del ambiente, hacia afuera n). muro:
+   si está en un muro (que pone su dintel y su antepecho); h: el alto del muro, hasta donde llega lo de encima */
+function abRegistrar(G, v, o, d, n, w, u0, u1, z, h, muro = true) {
   G.abVan = G.abVan || {};
   if (G.abVan[v.id]) return;
   G.abVan[v.id] = {
@@ -31,7 +32,10 @@ function abRegistrar(G, v, o, d, n, w, u0, u1, z, h) {
     L: u1 - u0,
     zb: z,
     z0: v.z0,
-    z1: Math.min(v.z1, h)
+    z1: Math.min(v.z1, h),
+    hc: h,
+    enc: v.enc,
+    muro
   };
 }
 // Las que no caen en ningún muro (sin ambientes marcados): sobre su propia línea, con el espesor del muro
@@ -42,7 +46,36 @@ function abSueltas(G, V, z, h) {
     if (L < 0.2) return;
     const d = [(v.b[0] - v.a[0]) / L, (v.b[1] - v.a[1]) / L],
       n = [d[1], -d[0]];
-    abRegistrar(G, v, [v.a[0] - (n[0] * P3_MURO) / 2, v.a[1] - (n[1] * P3_MURO) / 2], d, n, P3_MURO, 0, L, z, h);
+    abRegistrar(G, v, [v.a[0] - (n[0] * P3_MURO) / 2, v.a[1] - (n[1] * P3_MURO) / 2], d, n, P3_MURO, 0, L, z, h, false);
+  });
+}
+/* Lo de encima de cada abertura hasta el techo (AB_ENC), como pared del modelo (G.muros, con la normal de la abertura
+   para que se quite con ella hacia la vista): sin muro a los lados, el muro de encima y el antepecho de las ventanas;
+   con vidrio, el panel de la sobreluz (su marco, en abPintar). Una vez por abertura */
+function abEncima(G) {
+  Object.values(G.abVan || {}).forEach(A => {
+    if (A.encH || A.t === "asc") return;
+    A.encH = 1;
+    const { o, d, n, w, L, zb } = A,
+      pt = (u, s) => [o[0] + d[0] * u + n[0] * s, o[1] + d[1] * u + n[1] * s],
+      // El ambiente de un lado o del otro (para su luz de noche)
+      ai = [-0.4, w + 0.4]
+        .map(s => pt(L / 2, s))
+        .map(p => G.amb.findIndex(q => q.z === zb && dentroP(q.P, p[0], p[1])))
+        .find(i => i >= 0),
+      pieza = (s0, s1, z0, z1, v) =>
+        G.muros.push({
+          P: [pt(0, s0), pt(L, s0), pt(L, s1), pt(0, s1)],
+          z0: zb + z0,
+          z1: zb + z1,
+          n,
+          ai: ai === undefined ? -1 : ai,
+          ...(v ? { v: 1 } : {})
+        });
+    if (!A.muro && A.z0 > 0.05) pieza(0, w, A.z0, 0);
+    if (!(A.hc - A.z1 > 0.05)) return;
+    if (A.enc === "vidrio") pieza(w / 2 - 0.01, w / 2 + 0.01, A.hc - 0.05, A.z1, true);
+    else if (A.enc !== "nada" && !A.muro) pieza(0, w, A.hc, A.z1);
   });
 }
 /* Dibujo de cada abertura. En su marco: u a lo largo (0…L), s en el espesor del muro (0 cara del ambiente … w),
@@ -114,6 +147,14 @@ function abPintar(op, vidrio, G, oculta = () => false) {
       e = 0.05;
     // Puerta de ascensor (js/editor/ambientes/zonas-3d.js)
     if (A.t === "asc") return zn3PuertaAsc(caja, A, z0, z1);
+    // Sobreluz de vidrio hasta arriba (abEncima): sus jambas y el travesaño de arriba, de madera o de aluminio
+    if (A.enc === "vidrio" && A.hc - z1 > 0.05) {
+      const [col, k] = A.t === "p1" || A.t === "p2" ? [MARCO, T3_MAT.madera] : [ALU, T3_MAT.metal];
+      caja(0, e, -0.01, w + 0.01, z1, A.hc, col, k);
+      caja(L - e, L, -0.01, w + 0.01, z1, A.hc, col, k);
+      caja(0, L, -0.01, w + 0.01, A.hc - 0.05, A.hc, col, k);
+      caja(0, L, -0.01, w + 0.01, z1, z1 + 0.04, col, k);
+    }
     if (A.t === "p1" || A.t === "p2") {
       marco(e, -0.01, w + 0.01, MARCO, T3_MAT.madera);
       const lib = L - 2 * e;

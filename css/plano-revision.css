@@ -540,6 +540,9 @@
 .abw-p select {
   grid-column: 2 / 4;
 }
+.abw-p select.abw-enc {
+  grid-column: auto;
+}
 .abw-p input[type="number"],
 .abw-p select,
 .abw-pie select {

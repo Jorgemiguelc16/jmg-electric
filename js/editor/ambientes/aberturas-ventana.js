@@ -150,8 +150,13 @@ function abAlzado(t, m) {
     }
     if (z > 0) d += r(-0.05, z - 0.04, w + 0.05, z, "mc");
   }
+  // Encima, hasta el techo (AB_ENC): vidrio con su marco o abierto; con muro, el dintel
+  const enc = AB_ENC[m.enc] && y1 < Hc - 0.02 ? m.enc : "muro",
+    yt = enc === "muro" ? y1 : Hc;
+  if (enc === "vidrio") d += r(0, y1, w, Hc, "mc") + vid(a, w - a, y1 + 0.04, Hc - 0.04);
+  else if (enc === "nada") d += r(0, y1, w, Hc, "va");
   // El muro alrededor (achurado suave), el piso y el techo de referencia
-  const muro = `<path class="mu" fill-rule="evenodd" d="M${X(-0.6).toFixed(1)},${Y(0).toFixed(1)}H${X(w + 0.6).toFixed(1)}V${Y(Hc).toFixed(1)}H${X(-0.6).toFixed(1)}Z M${X(0).toFixed(1)},${Y(y0).toFixed(1)}H${X(w).toFixed(1)}V${Y(y1).toFixed(1)}H${X(0).toFixed(1)}Z"/>`;
+  const muro = `<path class="mu" fill-rule="evenodd" d="M${X(-0.6).toFixed(1)},${Y(0).toFixed(1)}H${X(w + 0.6).toFixed(1)}V${Y(Hc).toFixed(1)}H${X(-0.6).toFixed(1)}Z M${X(0).toFixed(1)},${Y(y0).toFixed(1)}H${X(w).toFixed(1)}V${Y(yt).toFixed(1)}H${X(0).toFixed(1)}Z"/>`;
   const piso = `<path class="pi" d="M${X(-0.9).toFixed(1)},${Y(0).toFixed(1)}H${X(w + 0.9).toFixed(1)}"/><text class="rt" x="${X(w + 0.9).toFixed(1)}" y="${(Y(0) + 11).toFixed(1)}" text-anchor="end">piso</text>`;
   const techo = `<path class="te" d="M${X(-0.9).toFixed(1)},${Y(Hc).toFixed(1)}H${X(w + 0.9).toFixed(1)}"/><text class="rt" x="${X(w + 0.9).toFixed(1)}" y="${(Y(Hc) - 3).toFixed(1)}" text-anchor="end">techo</text>`;
   // Cotas: ancho abajo, alto a la derecha, alféizar a la izquierda
@@ -185,8 +190,8 @@ function abPuertasHtml(o, D, nP, nV, capas) {
           "Alto",
           abwNum('data-abf="h"', abAlto(o) > 0 ? abNum(abAlto(o)) : "", 0, "hasta el techo"),
           Number.isFinite(o.h) ? "m · propio" : "m · del tipo"
-        )}${abwProp("Alféizar", abwNum('data-abf="z"', abNum(abAlf(o)), 0), Number.isFinite(o.z) ? "m · propio" : "m · del tipo")}</div>` +
-          `<div class="abw-bs">${Number.isFinite(o.h) || Number.isFinite(o.z) ? '<button type="button" class="vw-btn" data-abf="tipo">Usar las medidas del tipo</button>' : ""}<button type="button" class="vw-btn" data-abv="${esc(o.id)}">Ver en el plano</button><button type="button" class="vw-btn" data-abf="borrar">Quitar</button><button type="button" class="vw-btn" data-ab="soltar">Soltar</button></div>`,
+        )}${abwProp("Alféizar", abwNum('data-abf="z"', abNum(abAlf(o)), 0), Number.isFinite(o.z) ? "m · propio" : "m · del tipo")}${abwProp("Encima", abEncSel('class="abw-enc" data-abf="enc"', abEnc(o)), o.enc ? "propio" : "del tipo")}</div>` +
+          `<div class="abw-bs">${Number.isFinite(o.h) || Number.isFinite(o.z) || o.enc ? '<button type="button" class="vw-btn" data-abf="tipo">Usar las medidas del tipo</button>' : ""}<button type="button" class="vw-btn" data-abv="${esc(o.id)}">Ver en el plano</button><button type="button" class="vw-btn" data-abf="borrar">Quitar</button><button type="button" class="vw-btn" data-ab="soltar">Soltar</button></div>`,
         "abw-sel"
       )
     : "";
@@ -194,7 +199,7 @@ function abPuertasHtml(o, D, nP, nV, capas) {
     ? `<div class="abw-lista">${deTipo
         .map(q => {
           const pr = Number.isFinite(q.h) || Number.isFinite(q.z);
-          return `<div class="abw-f${AB.sel === q.id ? " on" : ""}"><button type="button" class="abw-fn" data-abi="${esc(q.id)}" title="Elegirla para cambiar sus medidas">N.° ${L.indexOf(q) + 1}</button><span>${fmt(abAncho(q), 2)} × ${abAlto(q) > 0 ? fmt(abAlto(q), 2) : "techo"} m${abAlf(q) > 0 ? ` · alféizar ${fmt(abAlf(q), 2)}` : ""}${pr ? " · medidas propias" : ""}</span><button type="button" class="vw-btn chico" data-abv="${esc(q.id)}">Ver</button><button type="button" class="vw-btn chico" data-abq="${esc(q.id)}">Quitar</button></div>`;
+          return `<div class="abw-f${AB.sel === q.id ? " on" : ""}"><button type="button" class="abw-fn" data-abi="${esc(q.id)}" title="Elegirla para cambiar sus medidas">N.° ${L.indexOf(q) + 1}</button><span>${fmt(abAncho(q), 2)} × ${abAlto(q) > 0 ? fmt(abAlto(q), 2) : "techo"} m${abAlf(q) > 0 ? ` · alféizar ${fmt(abAlf(q), 2)}` : ""}${pr ? " · medidas propias" : ""}${abEnc(q) !== "muro" ? ` · encima: ${abEnc(q)}` : ""}</span><button type="button" class="vw-btn chico" data-abv="${esc(q.id)}">Ver</button><button type="button" class="vw-btn chico" data-abq="${esc(q.id)}">Quitar</button></div>`;
         })
         .join("")}</div>`
     : `<p class="abw-vacio">Todavía no hay ${esc(m.n.toLowerCase())} en el plano.</p>`;
@@ -217,7 +222,7 @@ function abPuertasHtml(o, D, nP, nV, capas) {
         "Alto",
         abwNum(`data-abc="${t}|h"`, m.h > 0 ? abNum(m.h) : "", 0, "hasta el techo"),
         "m · vacío: hasta el techo"
-      )}${abwProp("Alféizar", abwNum(`data-abc="${t}|z"`, abNum(m.z), 0), "m · del piso al borde inferior")}</div>` +
+      )}${abwProp("Alféizar", abwNum(`data-abc="${t}|z"`, abNum(m.z), 0), "m · del piso al borde inferior")}${abwProp("Encima", abEncSel(`class="abw-enc" data-abc="${t}|enc"`, abEncT(t)), "hasta el techo")}</div>` +
         `<p class="abw-nota">Criterio de dibujo para la vista 3D (editable). El ancho es el de la primera marca; cada abertura puede tener sus propias medidas.</p>` +
         (propio
           ? `<div class="abw-bs"><button type="button" class="vw-btn" data-ab="tipoIni">Medidas de origen</button></div>`

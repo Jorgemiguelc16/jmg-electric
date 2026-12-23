@@ -208,7 +208,9 @@ function planoValido(v) {
               y1: o.y1,
               ...(n(o.h) && o.h >= 0 && o.h < 20 ? { h: o.h } : {}),
               ...(n(o.z) && o.z >= 0 && o.z < 20 ? { z: o.z } : {}),
-              ...(o.s === 1 || o.s === -1 ? { s: o.s } : {})
+              ...(o.s === 1 || o.s === -1 ? { s: o.s } : {}),
+              // Encima de la abertura (muro, vidrio o nada; aberturas.js, AB_ENC)
+              ...(["muro", "vidrio", "nada"].includes(o.enc) ? { enc: o.enc } : {})
             }))
         }
       : {}),
@@ -220,7 +222,12 @@ function planoValido(v) {
               .slice(0, 20)
               .map(([k, c]) => [
                 k,
-                Object.fromEntries(["w", "h", "z"].filter(q => n(c[q]) && c[q] >= 0 && c[q] < 20).map(q => [q, c[q]]))
+                {
+                  ...Object.fromEntries(
+                    ["w", "h", "z"].filter(q => n(c[q]) && c[q] >= 0 && c[q] < 20).map(q => [q, c[q]])
+                  ),
+                  ...(["vidrio", "nada"].includes(c.enc) ? { enc: c.enc } : {})
+                }
               ])
           )
         }

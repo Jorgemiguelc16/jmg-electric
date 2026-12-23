@@ -32,6 +32,18 @@ function abMed(t) {
 const abAlto = o => (Number.isFinite(o.h) ? o.h : abMed(o.t).h),
   abAlf = o => (Number.isFinite(o.z) ? o.z : abMed(o.t).z),
   abAncho = o => Math.hypot(o.x1 - o.x0, o.y1 - o.y0) * (EPL.f || 1);
+/* Lo que va encima de la puerta o ventana hasta el techo, en el 3D (criterio de dibujo): muro (el dintel; sin muro
+   a los lados, una pieza de muro), vidrio (sobreluz con su marco) o nada (abierto). El de la abertura (o.enc) o el
+   de su tipo (EPL.abC); si no, muro */
+const AB_ENC = { muro: "Muro", vidrio: "Vidrio", nada: "Nada" },
+  abEncT = t => (AB_ENC[abMed(t).enc] ? abMed(t).enc : "muro"),
+  abEnc = o => (AB_ENC[o.enc] ? o.enc : abEncT(o.t)),
+  abEncSel = (atr, v) =>
+    `<select ${atr} title="Encima de la puerta o ventana, hasta el techo: muro (dintel), vidrio (sobreluz) o nada (abierto)">${Object.entries(
+      AB_ENC
+    )
+      .map(([k, n]) => `<option value="${k}"${k === v ? " selected" : ""}>${n}</option>`)
+      .join("")}</select>`;
 // s: hacia qué lado abre la hoja (+1: a la izquierda de a→b; −1: a la derecha); sin s, hacia el ambiente
 function abNueva(t, a, b, s) {
   if (!Array.isArray(EPL.abs)) EPL.abs = [];
@@ -303,7 +315,7 @@ function abFichaHtml(o, x) {
     .map(([k, v]) => `<option value="${k}"${k === o.t ? " selected" : ""}>${esc(v.n)}</option>`)
     .join(
       ""
-    )}</select></label><label>Ancho (m) <input type="number" step="0.05" min="0.2" data-${x}="w" value="${abNum(abAncho(o))}"></label><label>Alto (m) <input type="number" step="0.05" min="0" data-${x}="h" value="${alto > 0 ? abNum(alto) : ""}" placeholder="techo" title="0: hasta el techo"></label><label>Alféizar (m) <input type="number" step="0.05" min="0" data-${x}="z" value="${abNum(abAlf(o))}"></label>${Number.isFinite(o.h) || Number.isFinite(o.z) ? `<button type="button" class="btn sm sec" data-${x}="tipo" title="Alto ${abNum(m.h) || "hasta el techo"} y alféizar ${abNum(m.z)} m">Medidas del tipo</button>` : ""}<button type="button" class="btn sm sec" data-${x}="borrar">Borrar</button></div>`;
+    )}</select></label><label>Ancho (m) <input type="number" step="0.05" min="0.2" data-${x}="w" value="${abNum(abAncho(o))}"></label><label>Alto (m) <input type="number" step="0.05" min="0" data-${x}="h" value="${alto > 0 ? abNum(alto) : ""}" placeholder="techo" title="0: hasta el techo"></label><label>Alféizar (m) <input type="number" step="0.05" min="0" data-${x}="z" value="${abNum(abAlf(o))}"></label><label>Encima ${abEncSel(`data-${x}="enc"`, abEnc(o))}</label>${Number.isFinite(o.h) || Number.isFinite(o.z) || o.enc ? `<button type="button" class="btn sm sec" data-${x}="tipo" title="Alto ${abNum(m.h) || "hasta el techo"} y alféizar ${abNum(m.z)} m">Medidas del tipo</button>` : ""}<button type="button" class="btn sm sec" data-${x}="borrar">Borrar</button></div>`;
 }
 // Las dos pestañas: muros y columnas (muros-ventana.js) y puertas y ventanas (aberturas-ventana.js)
 function abRender() {
@@ -329,10 +341,16 @@ function abCambiar(id, campo, valor) {
   } else if (campo === "tipo") {
     delete o.h;
     delete o.z;
+    delete o.enc;
   } else if (campo === "t") {
     o.t = AB_TIPOS[valor] ? valor : o.t;
     delete o.h;
     delete o.z;
+  } else if (campo === "enc") {
+    // Igual al de su tipo: sin el suyo (sigue al tipo)
+    if (!AB_ENC[valor]) return;
+    if (valor === abEncT(o.t)) delete o.enc;
+    else o.enc = valor;
   } else {
     // El alto vacío: hasta el techo
     const v = campo === "h" && !String(valor).trim() ? 0 : parseFloat(String(valor).replace(",", "."));
@@ -408,8 +426,16 @@ $("abDlg").addEventListener("change", e => {
   }
   if (/^m3/.test(t.dataset.ab || "")) return m3Opcion(t.dataset.ab, t);
   if (t.dataset.abc) {
-    const [k, c] = t.dataset.abc.split("|"),
-      v = c === "h" && !t.value.trim() ? 0 : parseFloat(t.value.replace(",", "."));
+    const [k, c] = t.dataset.abc.split("|");
+    if (c === "enc") {
+      EPL.abC = EPL.abC || {};
+      EPL.abC[k] = { ...(EPL.abC[k] || {}), enc: AB_ENC[t.value] ? t.value : "muro" };
+      if (EPL.abC[k].enc === "muro") delete EPL.abC[k].enc;
+      if (!Object.keys(EPL.abC[k]).length) delete EPL.abC[k];
+      edCambio();
+      return abRender();
+    }
+    const v = c === "h" && !t.value.trim() ? 0 : parseFloat(t.value.replace(",", "."));
     if (!Number.isFinite(v) || v < 0) return abRender();
     EPL.abC = EPL.abC || {};
     EPL.abC[k] = { ...(EPL.abC[k] || {}), [c]: Math.round(v * 1000) / 1000 };
