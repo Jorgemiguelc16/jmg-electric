@@ -1,5 +1,6 @@
 /* Pruebas de la interfaz · Deshacer incremental (js/proyectos/historial.js): cada paso guarda solo lo que cambió y
-   deshacer y rehacer devuelven exactamente el mismo estado.
+   deshacer y rehacer devuelven exactamente el mismo estado. Copia del diseño de cada cambio (edSnapTurno): se hace
+   pocas veces y nunca queda vieja.
    Se cargan desde herramientas/pruebas-ui.mjs, en el orden del nombre del archivo; reciben los ayudantes comunes. */
 export default ({ prueba, ev, J, ejemplo, OX, OY, abrirPlano }) => {
   prueba(
@@ -66,6 +67,37 @@ export default ({ prueba, ev, J, ejemplo, OX, OY, abrirPlano }) => {
       ok(e.vuelve && e.nLuz0 === 0, "deshacer los 25 deja el diseño exactamente como estaba");
       ok(e.rehace && e.redoVacio, "rehacer los 25 deja el diseño exactamente como quedó, sin nada más por rehacer");
       ok(e.limpio, "al final el diseño vuelve al inicio (para las pruebas siguientes)");
+    }
+  );
+  prueba(
+    "Copia del diseño de un cambio: pocas por cambio y nunca vieja (lo agregado sin edCambio se ve en la revisión)",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      const r = await J(`(() => {
+      const o = JSON.stringify;
+      let n = 0;
+      JSON.stringify = function (v, ...a) { if (v === EPL) n++; return o.call(this, v, ...a); };
+      try {
+        const X = ${OX} + 1600, Y = ${OY}, u = 1 / EPL.f, n0 = dsD().els.length;
+        dsAgregar({ t: 'sim', k: 'luz', x: X, y: Y, r: 0, capa: 'E-ALUMBRADO' });
+        n = 0;
+        edCambio(); edEstado(); dsVerificar(); dsVerificar(); edGuardarYa();
+        const copias = n;
+        // Sin edCambio, en la misma tarea: la copia del momento ya no vale
+        dsAgregar({ t: 'sim', k: 'luz', x: X + u, y: Y, r: 0, capa: 'E-ALUMBRADO' });
+        const alDia = edSnapTurno() === edSnap();
+        dsD().els = dsD().els.slice(0, n0);
+        edCambio();
+        return { copias, alDia, limpio: dsD().els.length === n0 };
+      } finally { JSON.stringify = o; }
+    })()`);
+      ok(
+        r.copias <= 2,
+        `un cambio, la barra, dos revisiones y el guardado: ${r.copias} copias del diseño en texto (antes, unas 8)`
+      );
+      ok(r.alDia, "lo agregado sin edCambio en la misma tarea está en la copia que lee la revisión");
+      ok(r.limpio, "lo agregado se quita (para las pruebas siguientes)");
     }
   );
 };

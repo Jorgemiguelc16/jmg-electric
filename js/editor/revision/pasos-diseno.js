@@ -233,16 +233,8 @@ function edPasosEstado() {
     ints = sims.filter(dsEsInt),
     tomas = sims.filter(e => plArt(e.k)[0] === "to"),
     esp = sims.filter(e => plArt(e.k)[0] === "esp"),
-    areaDe = (x, y) => {
-      let m = null,
-        ma = 0;
-      areas.forEach(a => {
-        if (!plDentro(x, y, a.pts)) return;
-        const s = plAreaPol(a.pts);
-        if (!m || s < ma) (m = a), (ma = s);
-      });
-      return m;
-    },
+    // El ambiente más chico que contiene el punto (js/editor/ambientes/area-piso.js)
+    areaDe = apMenorEn(areas),
     letras = new Map(),
     conInt = new Set();
   ints.forEach(s => {

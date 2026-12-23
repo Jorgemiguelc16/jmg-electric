@@ -103,7 +103,7 @@ function dpVerifNorma(add) {
     sims = D.els.filter(e => e.t === "sim" && dsVis(e)),
     amb = D.els.filter(e => e.t === "lin" && e.ar && e.ar.amb && e.pts.length >= 6),
     // Ambiente de un punto: el más pequeño que lo contiene
-    ambDe = (x, y) => amb.filter(a => apContiene(a, x, y)).sort((a, b) => apGeo(a).s - apGeo(b).s)[0] || null,
+    ambDe = apMenorEn(amb),
     nom = a => a.ar.n || (ambTipo(a.ar.amb) || { n: "Ambiente" }).n,
     m = v => fmt(v, 2),
     clase = e => dsClase(e),

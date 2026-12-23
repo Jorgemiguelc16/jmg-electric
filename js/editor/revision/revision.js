@@ -43,7 +43,7 @@ function dcDatosSeguro() {
   }
 }
 function dsVerificar() {
-  const k = [edSnap(), JSON.stringify(PROY), MODE],
+  const k = [edSnapTurno(), JSON.stringify(PROY), MODE],
     o = DS_VERIF;
   if (o && o.last === LAST && o.mod === PL_MOD && o.k.every((v, i) => v === k[i])) return o.out.slice();
   const out = dsVerificar0();

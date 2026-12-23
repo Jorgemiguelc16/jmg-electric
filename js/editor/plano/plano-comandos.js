@@ -14,12 +14,19 @@ function plPanel() {
     $("plPlantas").innerHTML = "";
     return;
   }
-  const P = EPL.plantas;
+  const P = EPL.plantas,
+    // Elementos de cada planta, contados en una sola pasada (antes, una pasada por planta)
+    nPl = new Map();
+  if (P.length && dsD())
+    dsD().els.forEach(el => {
+      const i = dpPlantaEl(el);
+      nPl.set(i, (nPl.get(i) || 0) + 1);
+    });
   $("plNPl").textContent = P.length || "";
   $("plPlantas").innerHTML = P.length
     ? P.map(
         (p, i) =>
-          `<div class="pl-fila" data-plp="${i}"><button type="button" class="pl-nom" data-plv="${i}" title="Ver la planta">${esc(p.n)}</button><select class="pl-piso" data-plpi="${i}" title="Piso del cálculo al que pertenece esta planta (sus áreas, tableros y montantes)" aria-label="Piso del cálculo">${DP_PISOS.map(([v, t]) => `<option value="${v}"${v === plPisoPlanta(p, i) ? " selected" : ""}>${t}</option>`).join("")}</select><span class="pl-dim">${(n => (n ? n + " elem. · " : ""))(dsD() ? dsD().els.filter(el => dpPlantaEl(el) === i).length : 0)}${plFm(p.x1 - p.x0)} × ${plFm(p.y1 - p.y0)} m</span><button type="button" class="pl-x" data-plq="${i}" title="Quitar la planta (el dibujo no cambia)" aria-label="Quitar la planta">×</button></div>`
+          `<div class="pl-fila" data-plp="${i}"><button type="button" class="pl-nom" data-plv="${i}" title="Ver la planta">${esc(p.n)}</button><select class="pl-piso" data-plpi="${i}" title="Piso del cálculo al que pertenece esta planta (sus áreas, tableros y montantes)" aria-label="Piso del cálculo">${DP_PISOS.map(([v, t]) => `<option value="${v}"${v === plPisoPlanta(p, i) ? " selected" : ""}>${t}</option>`).join("")}</select><span class="pl-dim">${(n => (n ? n + " elem. · " : ""))(nPl.get(i) || 0)}${plFm(p.x1 - p.x0)} × ${plFm(p.y1 - p.y0)} m</span><button type="button" class="pl-x" data-plq="${i}" title="Quitar la planta (el dibujo no cambia)" aria-label="Quitar la planta">×</button></div>`
       ).join("")
     : `<p class="pl-nota">Encuadre cada planta del edificio con <b>Encuadrar planta</b>: así se ve con un clic.</p>`;
 }
@@ -502,7 +509,7 @@ function edAutoguardar(forzar) {
   const t = Date.now();
   if (!forzar && t - (ED.recT || 0) < 30000) return;
   ED.recT = t;
-  const s = edSnap();
+  const s = edSnapTurno();
   try {
     if (s === ED.base) {
       localStorage.removeItem(ED_REC);

@@ -257,6 +257,23 @@ async function plCargarGuardado() {
 
 /* ---------- Editor: abrir, cambios, deshacer, aplicar, aceptar y cancelar ---------- */
 const edSnap = () => JSON.stringify(EPL);
+/* La copia de este momento, para quien solo la lee (la barra de estado, la revisión, la copia de recuperación): la
+   hacen edCambio y el guardado, después de todos sus cambios, y las demás funciones de la misma tarea la reusan en vez
+   de volver a pasar todo el diseño a texto (en un edificio de 12 pisos eran 9 copias por cambio). Vale mientras sea el
+   mismo diseño (EPL, con los mismos elementos), nada lo haya marcado como cambiado (dsIdxSucio) y no termine la tarea
+   (microtarea, como apGeo). Quien solo lee no la crea: sin una copia vigente, hace la suya (algo que agrega elementos
+   y revisa en la misma tarea, sin edCambio, ve lo último). Para guardar o para el historial de deshacer, edSnap. */
+const ED_TURNO = { s: null, epl: null, v: -1, n: -1 };
+const edNEls = () => (EPL && EPL.dis && Array.isArray(EPL.dis.els) ? EPL.dis.els.length : -1);
+function edTurnoPoner(s) {
+  if (ED_TURNO.s === null) queueMicrotask(() => (ED_TURNO.s = null));
+  Object.assign(ED_TURNO, { s, epl: EPL, v: DS_IDXV, n: edNEls() });
+  return s;
+}
+const edSnapTurno = () =>
+  ED_TURNO.s !== null && ED_TURNO.epl === EPL && ED_TURNO.v === DS_IDXV && ED_TURNO.n === edNEls()
+    ? ED_TURNO.s
+    : edSnap();
 function edAbrir(conArchivo) {
   ED.abierto = true;
   // Inicio de esta sesión del editor: solo se ofrece recuperar lo guardado antes
@@ -321,7 +338,7 @@ function edCambio() {
     dsNombrarCajas();
     dcRotulosAuto();
   }
-  histPoner(ED.hist, edSnap());
+  histPoner(ED.hist, edTurnoPoner(edSnap()));
   edEstado();
   plMostrar();
   elRender();
@@ -348,9 +365,11 @@ function edGuardarYa() {
     avisoPestana();
     return edEstado();
   }
-  if (ED.abierto && edSnap() !== ED.base) {
-    PLANO = EPL ? clon(EPL) : null;
-    ED.base = edSnap();
+  const s = ED.abierto ? edTurnoPoner(edSnap()) : null;
+  if (ED.abierto && s !== ED.base) {
+    // La misma copia sirve para el proyecto (igual que clon(EPL)) y como lo ya guardado
+    PLANO = EPL ? JSON.parse(s) : null;
+    ED.base = s;
     saveDraft();
     if (PROY.calPlano === "1") calcularAhora();
     edAutoguardar(true);
@@ -386,7 +405,7 @@ function edHist(dir) {
 }
 // Barra del editor: deshacer y rehacer, y si el diseño ya está guardado en el proyecto
 function edEstado() {
-  const pend = !!ED.tAuto || edSnap() !== ED.base,
+  const pend = !!ED.tAuto || edSnapTurno() !== ED.base,
     cambio = pend || ED.base !== ED.ini;
   $("edUndo").disabled = ED.hist.length < 2;
   $("edRedo").disabled = !ED.hist.adelante.length;

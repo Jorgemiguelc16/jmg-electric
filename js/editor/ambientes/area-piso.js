@@ -49,6 +49,24 @@ function apContiene(e, x, y) {
   const r = apGeo(e).r;
   return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3] && plDentro(x, y, e.pts);
 }
+/* El área más chica de la lista que contiene el punto (la primera de la lista si dos miden igual): en qué ambiente
+   está cada salida. Prepara una vez el rectángulo y la superficie de cada área y descarta por el rectángulo antes de
+   mirar el polígono (el mismo resultado que recorrer cada área con plDentro y plAreaPol, mucho más rápido) */
+function apMenorEn(lista) {
+  const G = lista.map(a => {
+    const g = apGeo(a);
+    return [a, g.r, g.s];
+  });
+  return (x, y) => {
+    let m = null,
+      ma = 0;
+    for (const [a, r, s] of G) {
+      if (x < r[0] || x > r[2] || y < r[1] || y > r[3] || !plDentro(x, y, a.pts)) continue;
+      if (!m || s < ma) (m = a), (ma = s);
+    }
+    return m;
+  };
+}
 // a dentro de b: su centro en b, b mayor y de la misma planta y del mismo departamento (edificio)
 function apDentro(a, b) {
   if (a === b || (a.ar.dep ?? -1) !== (b.ar.dep ?? -1)) return false;
@@ -98,8 +116,13 @@ function apMigrar() {
 // Áreas que se suman dos veces: se cuentan y están dentro de otra que también se cuenta
 function apDobles() {
   const A = apAreas(),
-    C = A.filter(e => e.ar.tp !== "no");
-  return C.filter(e => C.some(o => apDentro(e, o)));
+    C = A.filter(e => e.ar.tp !== "no"),
+    // Solo se comparan las del mismo departamento y la misma planta (apDentro no acepta otras): el mismo resultado,
+    // sin comparar cada área con todas
+    clave = e => `${e.ar.dep ?? -1}|${apGeo(e).pl}`,
+    G = new Map();
+  C.forEach(e => (G.get(clave(e)) || G.set(clave(e), []).get(clave(e))).push(e));
+  return C.filter(e => G.get(clave(e)).some(o => apDentro(e, o)));
 }
 function apNoContar(ids) {
   const s = new Set(ids);

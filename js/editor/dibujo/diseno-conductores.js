@@ -11,7 +11,14 @@ function dsRedCond(D, tri) {
     tol = 0.01 / (EPL && EPL.f > 0 ? EPL.f : 1),
     tres = typeof DP_3V !== "undefined" ? DP_3V : new Set(),
     grupos = new Map(),
+    // Los símbolos de cada circuito («tablero|circuito»), en el orden del diseño: una pasada para todos los circuitos
+    simsDe = new Map(),
     out = new Map();
+  D.els.forEach(s => {
+    if (s.t !== "sim") return;
+    const k = s.tab + "|" + s.cir;
+    (simsDe.get(k) || simsDe.set(k, []).get(k)).push(s);
+  });
   D.els.forEach(t => {
     if (t.t !== "tub" || t.ali || !t.cir || !t.tab || !Array.isArray(t.pts) || t.pts.length < 4) return;
     new Set([t.cir, ...(t.cx || [])]).forEach(c => {
@@ -85,7 +92,7 @@ function dsRedCond(D, tri) {
     }
     // Artefactos del circuito unidos al tablero: interruptores por letra, luminarias encendidas por ellos y cargas
     const N = s => "D:" + s.id,
-      sims = D.els.filter(s => s.t === "sim" && s.tab === tab && s.cir === cir && par.has(N(s))),
+      sims = (simsDe.get(k) || []).filter(s => s.tab === tab && s.cir === cir && par.has(N(s))),
       ints = sims.filter(dsEsInt),
       sinLetra = ints.filter(s => !s.enc),
       porL = new Map(),
