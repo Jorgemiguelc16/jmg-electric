@@ -50,6 +50,12 @@ plLienzo.addEventListener("pointerdown", e => {
   plCapturar(e);
   PLH.abajo = [X, Y];
   if (PLH.h) return;
+  // Cuadradito de la puerta o ventana elegida (js/editor/ambientes/aberturas-mover.js)
+  const aba = abAgarreEn(X, Y);
+  if (aba) {
+    PLH.abag = aba;
+    return;
+  }
   // Pinzamiento del muro o la columna del 3D elegida (js/editor/ambientes/muros-marcar.js)
   const m3a = m3AgarreEn(X, Y);
   if (m3a) {
@@ -73,11 +79,17 @@ plLienzo.addEventListener("pointerdown", e => {
     ab = !suma && (abHit(p, (6 * plDpr()) / PLV.s) || m3Hit(p, (6 * plDpr()) / PLV.s)),
     elId = id && dsD().els.find(x => x.id === id);
   if (ab && (!elId || elId.ar)) {
-    PLH.abajo = null;
     // Un muro o columna del 3D (js/editor/ambientes/muros-dibujo.js): su ficha en Propiedades
-    return ab.x0 !== undefined && m3Lista().includes(ab) ? m3Elegir(ab.id) : abAbrir(ab.id);
+    if (m3Lista().includes(ab)) {
+      PLH.abajo = null;
+      return m3Elegir(ab.id);
+    }
+    // Una puerta o ventana: se elige (su ficha en Propiedades) y, si se arrastra, se mueve
+    abElegir(ab.id);
+    PLH.abag = abArrastre(ab, "cuerpo", p);
+    return;
   }
-  if (m3Elegido()) {
+  if (m3Elegido() || abElegida()) {
     AB.sel = null;
     edProps();
     plSobreDibujar();
@@ -106,6 +118,12 @@ plLienzo.addEventListener("pointermove", e => {
     const q = PLH.eng ? [PLH.eng[0], PLH.eng[1]] : p;
     $("plXY").textContent = `X ${plFm(q[0])}   Y ${plFm(q[1])} m`;
     return m3AgarreMover(PLH.m3ag, q);
+  }
+  // Puerta o ventana: se mueve o cambia su ancho (js/editor/ambientes/aberturas-mover.js)
+  if (PLH.abag) {
+    if (!lejos && !PLH.abag.mov) return;
+    PLH.abag.mov = true;
+    return abAgarreMover(PLH.abag, p, e.shiftKey);
   }
   // Pinzamiento: la curvatura y la línea de cota siguen al cursor; lo demás se engancha
   if (PLH.agarre) {
@@ -159,6 +177,12 @@ plLienzo.addEventListener("pointerup", e => {
     lejos = Math.hypot(X - PLH.abajo[0], Y - PLH.abajo[1]) > 6 * plDpr();
   const abajo = PLH.abajo;
   PLH.abajo = null;
+  if (PLH.abag) {
+    const ag = PLH.abag;
+    PLH.abag = null;
+    PLH.eng = null;
+    return abAgarreSoltar(ag);
+  }
   if (PLH.m3ag) {
     const ag = PLH.m3ag;
     PLH.m3ag = null;
@@ -211,13 +235,17 @@ plLienzo.addEventListener("dblclick", e => {
     e.preventDefault();
     plTerminarRecorrido();
   } else if (dsTerminar()) e.preventDefault();
-  else if (!PLH.h && dsD()) {
-    // Doble clic en un tablero: su ventana de circuitos
+  else if (!PLH.h) {
+    // Doble clic en un tablero: su ventana de circuitos; en otro elemento, Propiedades; en una puerta o ventana, su
+    // ventana con todas sus medidas
     const [X, Y] = plMouse(e),
       p = plADib(X, Y),
-      id = dsHit(p[0], p[1], (6 * plDpr()) / PLV.s),
-      el = id && dsD().els.find(x => x.id === id);
-    if (el) el.k === "tab" ? tabAbrir(id) : elAbrir(id);
+      r = (6 * plDpr()) / PLV.s,
+      id = dsD() ? dsHit(p[0], p[1], r) : null,
+      el = id && dsD().els.find(x => x.id === id),
+      ab = abHit(p, r);
+    if (ab && (!el || el.ar)) abAbrir(ab.id);
+    else if (el) el.k === "tab" ? tabAbrir(id) : elAbrir(id);
   }
 });
 // Herramientas que aceptan una longitud escrita (desde el último punto, en la dirección del cursor)
@@ -349,6 +377,7 @@ addEventListener("keydown", e => {
     }
     if (PLH.h) return plHerr(null);
     if (!PLH.h && m3Elegido()) return m3Elegir(null);
+    if (!PLH.h && abElegida()) return abElegir(null);
     if (DS_SEL.size || PLH.obj >= 0 || PL_ASEL.size) {
       DS_SEL.clear();
       PL_ASEL.clear();
@@ -372,6 +401,11 @@ addEventListener("keydown", e => {
     if (PLH.h === "rec") plTerminarRecorrido();
     else dsTerminar();
   } else if (e.key === "Delete" || e.key === "Supr") {
+    // Una puerta o ventana elegida (js/editor/ambientes/aberturas-mover.js)
+    if (!PLH.h && abElegida()) {
+      e.preventDefault();
+      return abCambiar(AB.sel, "borrar");
+    }
     // Un muro o columna del 3D elegida (js/editor/ambientes/muros-dibujo.js)
     if (!PLH.h && m3Elegido()) {
       e.preventDefault();

@@ -320,13 +320,97 @@ export default ({
       const a2 = await J("EPL.abs.map(o => +abAncho(o).toFixed(3))");
       ok(a2.length === 2 && Math.abs(a2[1] - 1.2) < 0.005, `ancho escrito: 1.20 m (${JSON.stringify(a2)})`);
       await ev("plHerr(null); 1");
-      // Clic en la marca (encima del borde del área): su ficha, y se cambia el ancho
+      // Clic en la marca (encima del borde del área): la elige, con su ficha en Propiedades y sus cuadraditos
       const [cx, cy] = await J("[(EPL.abs[0].x0 + EPL.abs[0].x1) / 2, (EPL.abs[0].y0 + EPL.abs[0].y1) / 2]");
       await clicPlano(cx, cy, 0);
       await esperar(100);
       ok(
+        await J(
+          "$('abDlg').hidden && AB.sel === EPL.abs[0].id && abElegida() === EPL.abs[0] && !!$('edPropC').querySelector('[data-abp=w]') && /Arrástrela/.test($('edPropC').textContent)"
+        ),
+        "clic en la marca: la elige, con su ficha en Propiedades (antes que el área)"
+      );
+      const ab0 = await J("JSON.stringify(EPL.abs[0])");
+      // El cuadradito del extremo: cambia el ancho a lo largo, con el otro extremo fijo
+      await arrastrarPlano([OX + 2.5 * u, OY], [OX + 3.1 * u, OY + 0.25 * u]);
+      const w1 = await J(
+        "(() => { const o = EPL.abs[0], v = " +
+          ab0 +
+          "; return [o.x0 === v.x0 && o.y0 === v.y0, Math.abs(o.y1 - o.y0) < 1e-9, +abAncho(o).toFixed(3)]; })()"
+      );
+      ok(w1[0] && w1[1] && w1[2] > 1.7, `el cuadradito del extremo cambia el ancho a lo largo (${w1[2]} m)`);
+      await ctrlZ();
+      await esperar(80);
+      ok(await J("JSON.stringify(EPL.abs[0]) === JSON.stringify(" + ab0 + ")"), "Ctrl+Z: vuelve a su ancho");
+      // Arrastrar la marca: se mueve entera, con el mismo ancho
+      await ev("abElegir(EPL.abs[0].id); 1");
+      await arrastrarPlano([OX + 1.75 * u, OY], [OX + 2.15 * u, OY + 0.02 * u]);
+      const mv = await J(
+        "(() => { const o = EPL.abs[0]; return [+((o.x0 + o.x1) / 2 - " +
+          OX +
+          ").toFixed(4), +abAncho(o).toFixed(3)]; })()"
+      );
+      ok(
+        Math.abs(mv[0] - 2.15 * u) < 0.03 * u && Math.abs(mv[1] - 1.5) < 0.001,
+        `arrastrar la marca la mueve con el mismo ancho (${JSON.stringify(mv)})`
+      );
+      ok(
+        await J("/ancho 1[.,]50/.test($('edPropC').innerHTML) || !!$('edPropC').querySelector('[data-abp=w]')"),
+        "su ficha sigue en Propiedades"
+      );
+      await ctrlZ();
+      await esperar(80);
+      ok(await J("JSON.stringify(EPL.abs[0]) === JSON.stringify(" + ab0 + ")"), "Ctrl+Z: vuelve a su lugar");
+      // Encima de otra: al soltar vuelve a donde estaba
+      ok(
+        await J(
+          "(() => { const o = EPL.abs[0], q = EPL.abs[1], v = JSON.stringify(o), ag = abArrastre(o, 'cuerpo', [(o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2]); ag.mov = true; abAgarreMover(ag, [(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2], true); o.x0 = q.x0; o.y0 = q.y0; o.x1 = q.x1; o.y1 = q.y1; abAgarreSoltar(ag); return JSON.stringify(o) === v; })()"
+        ),
+        "encima de otra: al soltar vuelve a donde estaba"
+      );
+      // Supr la borra (Ctrl+Z la devuelve) y Esc la suelta
+      await ev("abElegir(EPL.abs[0].id); 1");
+      await teclaE("Delete", "Delete", 46);
+      await esperar(80);
+      ok(await J("EPL.abs.length === 1 && !AB.sel"), "Supr: borra la elegida");
+      await ctrlZ();
+      await esperar(80);
+      ok(
+        await J("EPL.abs.length === 2 && JSON.stringify(EPL.abs[0]) === JSON.stringify(" + ab0 + ")"),
+        "Ctrl+Z: vuelve"
+      );
+      await ev("abElegir(EPL.abs[0].id); 1");
+      await teclaE("Escape", "Escape", 27);
+      await esperar(60);
+      ok(await J("!AB.sel && !$('edPropC').querySelector('[data-abp]')"), "Esc: la suelta");
+      // Doble clic en la marca: la ventana con todas sus medidas, y se cambia el ancho
+      {
+        const [X, Y] = await J(
+          `(() => { const [X, Y] = plAPant(${cx}, ${cy}), r = plBase.getBoundingClientRect(); return [r.left + (X * r.width) / plBase.width, r.top + (Y * r.height) / plBase.height]; })()`
+        );
+        for (const n of [1, 2]) {
+          await cdp("Input.dispatchMouseEvent", {
+            type: "mousePressed",
+            x: X,
+            y: Y,
+            button: "left",
+            buttons: 1,
+            clickCount: n
+          });
+          await cdp("Input.dispatchMouseEvent", {
+            type: "mouseReleased",
+            x: X,
+            y: Y,
+            button: "left",
+            buttons: 0,
+            clickCount: n
+          });
+        }
+        await esperar(120);
+      }
+      ok(
         await J("!$('abDlg').hidden && AB.sel === EPL.abs[0].id && /Elegida/.test($('abLista').textContent)"),
-        "clic en la marca: su ficha (antes que el área)"
+        "doble clic en la marca: su ventana, con ella elegida"
       );
       await ev(
         "(() => { const w = document.querySelector('#abLista [data-abf=w]'); w.value = '2'; w.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"

@@ -21,7 +21,7 @@ function plHerr(h) {
   PLH.h = h;
   PLH.pts = [];
   PLH.sel = [];
-  PLH.m3ag = null;
+  PLH.m3ag = PLH.abag = null;
   PLH.med = null;
   PLH.eng = null;
   PLH.arr = PLH.marco = PLH.alin = PLH.agarre = null;
@@ -271,6 +271,8 @@ function edProps() {
   }
   // Muros y columnas del 3D: la herramienta o lo elegido (js/editor/ambientes/muros-dibujo.js)
   if (PLH.h === "muro3" || (!PLH.h && m3Elegido())) return m3Props(c);
+  // Una puerta o ventana elegida (js/editor/ambientes/aberturas-mover.js)
+  if (!PLH.h && abProps(c)) return;
   if (PLH.h === "abprev") return abPrevProps(c);
   if (DS_SEL.size && !PLH.h) return dsProps(c);
   // En el 3D: lo que se ve (js/editor/ambientes/planta-3d-nav.js)

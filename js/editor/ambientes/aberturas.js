@@ -163,6 +163,8 @@ function abDib(g, d) {
     }
   });
   g.restore();
+  // Los cuadraditos de la elegida (js/editor/ambientes/aberturas-mover.js)
+  abAgarresDib(g, d);
 }
 // Abertura bajo el punto p (dibujo), a menos de r
 function abHit(p, r) {
@@ -409,6 +411,8 @@ function abCambiar(id, campo, valor) {
   }
   edCambio();
   if (!$("abDlg").hidden) abRender();
+  // La ficha de la elegida en Propiedades (js/editor/ambientes/aberturas-mover.js)
+  else if (campo === "borrar" || abElegida()) edProps();
   plSobreDibujar();
 }
 $("abDlg").addEventListener("click", e => {
