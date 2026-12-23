@@ -26,7 +26,9 @@
     "manual-casos": "node herramientas/manual-casos.js",
     "estres": "node herramientas/estres.mjs",
     "edificio": "node herramientas/edificio-prueba.mjs",
-    "verificar": "npm run revisar && npm run revisar-formato && npm run tipos && npm test && npm run pruebas-planos && npm run pruebas-dxf && npm run pruebas-pdf && npm run pruebas-excel && npm run pruebas-reglas && npm run pruebas-ui"
+    "huella-3d": "node herramientas/edificio-prueba.mjs 3 2 --huella-3d",
+    "verificar": "node herramientas/verificar.mjs",
+    "subir-version": "node herramientas/version.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

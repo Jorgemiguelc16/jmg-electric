@@ -2,7 +2,7 @@
    herramientas/pruebas-excel.mjs): lo abre con el protocolo DevTools, carga index.html y espera a que la plataforma
    esté lista. Chrome se busca en la ruta habitual de Windows; otra ruta se indica con la variable CHROME. */
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -21,11 +21,12 @@ export async function abrirApp() {
     console.log("No se encontró Chrome ni Edge; indique la ruta con la variable CHROME.");
     process.exit(1);
   }
-  const PUERTO = 9400 + Math.floor(Math.random() * 400),
-    perfil = mkdtempSync(join(tmpdir(), "jmg-ui-")),
+  /* Puerto 0: Chrome elige uno libre y lo escribe en DevToolsActivePort de su perfil. Así dos pruebas con Chrome
+     pueden correr a la vez (npm run verificar corre el Excel junto con la interfaz) sin tocar el mismo puerto */
+  const perfil = mkdtempSync(join(tmpdir(), "jmg-ui-")),
     nav = spawn(CHROME, [
       "--headless=new",
-      `--remote-debugging-port=${PUERTO}`,
+      "--remote-debugging-port=0",
       `--user-data-dir=${perfil}`,
       "--no-first-run",
       // El lector de PDF es un módulo: abierto desde un archivo local, Chrome lo pide así
@@ -37,6 +38,8 @@ export async function abrirApp() {
   for (let i = 0; i < 60 && !ws; i++) {
     await esperar(250);
     try {
+      const PUERTO = +readFileSync(join(perfil, "DevToolsActivePort"), "utf8").split("\n")[0];
+      if (!PUERTO) continue;
       const t = await (await fetch(`http://127.0.0.1:${PUERTO}/json/new?about:blank`, { method: "PUT" })).json();
       ws = new WebSocket(t.webSocketDebuggerUrl);
     } catch (e) {}

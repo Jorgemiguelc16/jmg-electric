@@ -44,17 +44,18 @@ Un archivo, un tema, hasta ~800 líneas; una ventana nueva, un archivo nuevo. Ma
 
 Entre cambio y cambio: `npm run mapa -- texto` (dónde está algo: pantalla, funciones, estilos, pruebas) y
 `npm run probar` (solo las pruebas de lo que cambió; `-- palabra` suma las de ese tema). Antes de publicar, todo:
-`npm run verificar` = ESLint + orden de carga + Prettier + cálculo (34 casos) + cálculo desde plano + planos (huellas) + DXF + PDF + Excel + interfaz (Chrome).
+`npm run verificar` (~2½ min, en paralelo) = ESLint + orden de carga + Prettier + tipos + cálculo (34 casos) + cálculo desde plano + planos (huellas) + DXF + PDF + huella 3D + Excel + reglas + interfaz (Chrome, 3 grupos).
 
 - Cambio intencional de planos/Excel: revisar y `npm run pruebas-planos -- --actualizar` / `npm run pruebas-excel -- --actualizar`.
+- Cambio intencional de la vista 3D: `npm run huella-3d -- --guardar`. Velocidad: `npm run edificio -- 12 4`, `npm run estres`.
 - Prueba de UI nueva para cada función nueva (`herramientas/pruebas-ui.mjs`); del cálculo desde plano en `herramientas/pruebas-calc-plano.js`.
 
 ## Publicar
 
-- **Sitio de pruebas** (rama `diseno` → remoto `beta`, carpeta `/jmg-electric-beta/`): subir `?v=3.3.0-bN` en `index.html`
-  (todas las apariciones), commit, `git checkout diseno && git merge --ff-only orden`, volver a `orden`, `git push beta diseno:main`.
+- **Sitio de pruebas** (rama `diseno` → remoto `beta`, carpeta `/jmg-electric-beta/`): `npm run subir-version -- 3.5.0-bN`
+  (todas las `?v=` de `index.html`), commit, `git checkout diseno && git merge --ff-only orden`, volver a `orden`, `git push beta diseno:main`.
 - **Oficial** (`origin/main`, tags `vX.Y.Z`): solo con aprobación; antes actualizar manual (`manual/`), PDF, `NOVEDADES`
-  y ayudas de cada criterio nuevo; versión en `?v=` y `package.json`.
+  y ayudas de cada criterio nuevo; versión con `npm run subir-version -- X.Y.Z` (`?v=`, `package.json`, `VERSION`).
 - Trabajo diario en la rama `orden`.
 
 ## Seguridad (pendiente)

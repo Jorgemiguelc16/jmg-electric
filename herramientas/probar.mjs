@@ -78,6 +78,9 @@ if (hay(/^js\/(editor\/(plano|laminas|dibujo)|exportar)\/|^herramientas\/dxf/))
     ["DXF", "node", ["herramientas/pruebas-dxf.js"]],
     ["Planos en PDF", "node", ["herramientas/pruebas-pdf.mjs"]]
   );
+// Vista 3D: la huella de la escena del edificio de prueba (debe salir idéntica)
+if (hay(/-3d[a-z-]*\.js$|^js\/planos\/(vista-iso|modelo-tableros)\.js$|^js\/base\/formato\.js$/))
+  pasos.push(["Vista 3D (huella)", "node", ["herramientas/edificio-prueba.mjs", "3", "2", "--huella-3d"]]);
 if (hay(/^js\/(exportar|calculo|base|resultados)\//))
   pasos.push(["Excel (muestra de 9 casos)", "node", ["herramientas/pruebas-excel.mjs", "--muestra"]]);
 // Reglas de la nube: si cambian las reglas o el código que lee y escribe en la nube

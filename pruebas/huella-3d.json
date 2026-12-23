@@ -1,0 +1,20 @@
+{
+ "3 pisos × 2": {
+  "normal": {
+   "huella": "e68afd25",
+   "numeros": 3094560
+  },
+  "rx": {
+   "huella": "8c8a187b",
+   "numeros": 2986560
+  },
+  "linea": {
+   "huella": "723e423b",
+   "numeros": 2986560
+  },
+  "todo": {
+   "huella": "95c38c97",
+   "numeros": 3038400
+  }
+ }
+}

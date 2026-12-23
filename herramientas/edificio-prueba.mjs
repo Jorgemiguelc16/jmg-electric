@@ -6,7 +6,11 @@
    el diseño hecho mide lo que el usuario siente: un cambio, deshacer, dibujar, mover el cursor, la revisión, el
    cálculo, la vista 3D y el guardado, y el tamaño del proyecto y de la memoria.
    Uso: npm run edificio -- [pisos] [departamentos por piso] [--json archivo]   (por defecto 7 pisos y 4 por piso)
-   Los tiempos dependen de la computadora: sirven para comparar antes y después de un cambio en la misma máquina. */
+   Los tiempos dependen de la computadora: sirven para comparar antes y después de un cambio en la misma máquina.
+   --huella-3d: en vez de medir, saca la huella de la escena 3D (el modelo y todos sus vértices, en cuatro modos:
+   normal, Rayos X, paredes en línea y todo el edificio) y la compara con la guardada en pruebas/huella-3d.json; con
+   --guardar, la guarda. El edificio sale igual cada vez (los ids son números seguidos): sirve para comprobar que un
+   cambio del código de la vista 3D no cambia lo que se ve. «npm run huella-3d» (3 pisos y 2 departamentos). */
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -17,7 +21,9 @@ const args = process.argv.slice(2),
   salidaJson = iJ >= 0 ? args[iJ + 1] : null,
   nums = args.filter((a, i) => /^\d+$/.test(a) && (iJ < 0 || i !== iJ + 1)).map(Number),
   PISOS = nums[0] || 7,
-  DEPS = nums[1] || 4;
+  DEPS = nums[1] || 4,
+  HUELLA_3D = args.includes("--huella-3d"),
+  GUARDAR = args.includes("--guardar");
 
 /* ---------- El plano: el de ejemplo repetido (DXF R12, en metros) ---------- */
 // Cada departamento ocupa 15 × 12 m (la vivienda y sus cotas); los pisos van uno al lado del otro, a 40 m
@@ -141,6 +147,49 @@ R.tam.porTipo = await J(
   `(() => { const c = {}; dsD().els.forEach(e => { const k = e.t === "sim" ? (DS_CAT[e.k] ? DS_SIS[DS_CAT[e.k].s].capa : e.k) : e.ar ? "área" : e.t; c[k] = (c[k] || 0) + 1; }); return c; })()`
 );
 console.log(`\nDiseño: ${R.tam.elementos} elementos`, R.tam.porTipo, "\n");
+if (HUELLA_3D) {
+  const h = await J(`(() => {
+    const fnv = (h, x) => { const t = String(x); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
+    const arr = (h, v) => { if (!v) return fnv(h, "null"); for (let i = 0; i < v.length; i++) h = fnv(h, v[i]); return fnv(h, "|" + v.length); };
+    const modos = { normal: {}, rx: { rx: true, tub: true, sal: true }, linea: { pared: "linea" }, todo: { sel: "todo", pared: "fondo", tub: true, sal: true, plano: true } };
+    const P0 = JSON.parse(JSON.stringify(P3)), res = {};
+    for (const [k, c] of Object.entries(modos)) {
+      Object.assign(P3, JSON.parse(JSON.stringify(P0)), c);
+      const G = p3Modelo(), E = p3Escena(G);
+      let h = fnv(2166136261, JSON.stringify(G, (kk, v) => (typeof v === "function" ? "fn" : v)));
+      for (const n of ["op", "pa", "ar", "bl"]) h = arr(h, E[n]);
+      (E.tr || []).forEach(q => { h = fnv(arr(h, q.v), q.alfa); });
+      res[k] = { huella: h.toString(16), numeros: (E.op || []).length };
+    }
+    Object.assign(P3, P0);
+    return res;
+  })()`);
+  const archivo = join(raiz, "pruebas", "huella-3d.json"),
+    clave = `${PISOS} pisos × ${DEPS}`,
+    todas = (() => {
+      try {
+        return JSON.parse(readFileSync(archivo, "utf8"));
+      } catch (e) {
+        return {};
+      }
+    })(),
+    antes = todas[clave];
+  let mal = 0;
+  for (const [k, v] of Object.entries(h)) {
+    const igual = antes && antes[k] && antes[k].huella === v.huella;
+    if (antes && !igual) mal++;
+    console.log(
+      `${!antes ? "·" : igual ? "✔" : "✘"} 3D ${k.padEnd(7)} ${v.huella}  (${v.numeros} números)${antes && !igual ? `  antes ${antes[k] ? antes[k].huella : "—"}` : ""}`
+    );
+  }
+  if (GUARDAR || !antes) {
+    todas[clave] = h;
+    writeFileSync(archivo, JSON.stringify(todas, null, 1) + "\n");
+    console.log(`Huella guardada en pruebas/huella-3d.json (${clave})`);
+  } else console.log(mal ? `✘ La escena 3D cambió en ${mal} modo(s)` : "✔ La escena 3D es la misma que la guardada");
+  cerrar();
+  process.exit(mal && !GUARDAR ? 1 : 0);
+}
 const med = async (nom, js, n = 3) => {
   const r = await J(
     `(async () => { const ts = []; for (let i = 0; i < ${n}; i++) { const a = performance.now(); await (async () => { ${js} })(); ts.push(performance.now() - a); } return [Math.min(...ts), Math.max(...ts)]; })()`
