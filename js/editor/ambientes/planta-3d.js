@@ -268,6 +268,19 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
       camino.push(w1 ? [...w1, u.q.z + h1] : P3D(t.pts[t.pts.length - 2], t.pts[t.pts.length - 1], u, h1));
       m.v += Math.abs(lv - h1);
     }
+    // En una caja de paso la tubería llega hasta su cara (el plano la deja en el borde del símbolo); solo el dibujo
+    [
+      [s0, 0, 1],
+      [s1, camino.length - 1, camino.length - 2]
+    ].forEach(([sc, j]) => {
+      if (!sc || !DS_CAJA_PASO.has(sc.k) || camino.length < 2) return;
+      const C = P3D(sc.x, sc.y, u, lv),
+        F = camino[j],
+        dx = C[0] - F[0],
+        dy = C[1] - F[1],
+        d = Math.hypot(dx, dy);
+      if (d > 0.05 && d < 0.4) camino[j] = [F[0] + (dx * (d - 0.05)) / d, F[1] + (dy * (d - 0.05)) / d, F[2]];
+    });
     G.tubs.push({
       id: t.id,
       cirs: t.ali ? [] : [t.cir, ...(t.cx || [])].filter(Boolean).map(c => `${t.tab}|${c}`),
@@ -307,8 +320,44 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
     sims = els.filter(s => s.t === "sim");
   sims.forEach(s => {
     const u = (PL_PASO.has(s.k) || DP_MON.has(s.k)) && ubic(s);
-    if (u) G.cajas.push({ id: s.id, p: P3D(s.x, s.y, u, nivelDe(s)) });
+    if (!u) return;
+    const lv = nivelDe(s),
+      p = P3D(s.x, s.y, u, lv),
+      // Caja de paso (no de montante): empotrada como en la obra, en la losa, en el contrapiso o en el muro
+      nv = !DS_CAJA_PASO.has(s.k) ? null : lv >= hT - 1e-6 ? "techo" : lv <= 0 ? "piso" : "pared";
+    G.cajas.push({
+      id: s.id,
+      p,
+      ...(nv ? { nv, zb: u.q.z, hT } : {}),
+      ...(nv === "pared"
+        ? {
+            muro: p3MuroCerca(
+              p[0],
+              p[1],
+              G.amb.filter(a => Math.abs(a.z - u.q.z) < 1e-6)
+            )
+          }
+        : {})
+    });
   });
+  // Lo que en la obra va en una caja (js/editor/dibujo/cajas-paso.js): en naranja, la caja por la que pasa una
+  // tubería sin unirse y el vértice de una derivación sin caja
+  const CP = dsCajasPaso(),
+    enCaja = id => G.cajas.find(c => c.id === id);
+  G.cpAviso = [
+    ...CP.pasan
+      .map(q => enCaja(q.caja))
+      .filter(Boolean)
+      .map(c => c.p),
+    ...CP.deriv
+      .map(q => {
+        const o = por.get(q.otra),
+          u = o && ubic(o);
+        return u && nivel.has(o.id) ? P3D(q.p[0], q.p[1], u, nivel.get(o.id)) : null;
+      })
+      .filter(Boolean)
+  ];
+  G.cpN = [CP.pasan.length, CP.deriv.length];
   plCadenas(sims, por).forEach(ch =>
     ch.slice(1).forEach((b, j) => {
       const a = ch[j],
@@ -562,6 +611,11 @@ function p3Modelo() {
   // Noche o mapa de iluminancia: la luz en el piso de cada ambiente
   p3Luz(G);
   p3LuzRotulos(G);
-  G.notas = `${G.sinFlujo ? `${G.sinFlujo} luminaria${G.sinFlujo > 1 ? "s" : ""} sin tipo ni potencia: no se sabe cuánta luz ${G.sinFlujo > 1 ? "dan" : "da"} (Pasos del diseño › Iluminación › Tipos de luminaria). ` : ""}${P3.luz !== "dia" ? "Iluminancia: la media de cada ambiente es la del cálculo de iluminación (método de los lúmenes, EM.010); su reparto en el piso es una estimación punto por punto, con luminarias de reparto lambertiano (criterio de la simulación). " : ""}${G.ref && P3.col ? "La línea naranja es la columna de referencia (el punto base de cada planta). " : ""}${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}${solido ? (G.murosPlano === "dib" ? "Muros y columnas dibujados. " : G.murosPlano ? "Muros automáticos del plano de arquitectura. " : `Muros de los contornos de las áreas${P3.muros === "dib" ? " (dibuje las columnas y los muros en «Muros y puertas» para que salgan exactos)" : P3.muros === "plano" ? " (el plano no tiene muros reconocibles)" : ""}. `) : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
+  const [cpP, cpD] = G.cpN || [0, 0],
+    cpTxt =
+      P3.tub && cpP + cpD
+        ? `En naranja: ${[cpP ? `${cpP} ${cpP === 1 ? "tubería que pasa" : "tuberías que pasan"} por una caja sin unirse` : "", cpD ? `${cpD} ${cpD === 1 ? "derivación" : "derivaciones"} sin caja` : ""].filter(Boolean).join(" y ")} (Revisión del diseño: Unir a la caja, Poner caja). `
+        : "";
+  G.notas = `${cpTxt}${G.sinFlujo ? `${G.sinFlujo} luminaria${G.sinFlujo > 1 ? "s" : ""} sin tipo ni potencia: no se sabe cuánta luz ${G.sinFlujo > 1 ? "dan" : "da"} (Pasos del diseño › Iluminación › Tipos de luminaria). ` : ""}${P3.luz !== "dia" ? "Iluminancia: la media de cada ambiente es la del cálculo de iluminación (método de los lúmenes, EM.010); su reparto en el piso es una estimación punto por punto, con luminarias de reparto lambertiano (criterio de la simulación). " : ""}${G.ref && P3.col ? "La línea naranja es la columna de referencia (el punto base de cada planta). " : ""}${P3.sal ? `${nS} salida${nS === 1 ? "" : "s"} a su altura de montaje (la del cálculo). ` : ""}${mt ? `Tuberías: ${fmt(mt.h, 1)} m de recorrido y ${fmt(mt.v, 1)} m de tramos verticales y montantes, medidos como en el cálculo. ` : ""}${solido ? (G.murosPlano === "dib" ? "Muros y columnas dibujados. " : G.murosPlano ? "Muros automáticos del plano de arquitectura. " : `Muros de los contornos de las áreas${P3.muros === "dib" ? " (dibuje las columnas y los muros en «Muros y puertas» para que salgan exactos)" : P3.muros === "plano" ? " (el plano no tiene muros reconocibles)" : ""}. `) : ""}Entrepiso ${fmt(hEnt, 2)} m, techo ${fmt(hT, 2)} m (Parámetros › Alturas).`;
   return G;
 }

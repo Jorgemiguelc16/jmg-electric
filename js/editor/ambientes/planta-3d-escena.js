@@ -233,6 +233,31 @@ function p3Escena(G) {
       if (tipo === "luz") p3Placa(op, muro, z, 0.09, 0.08, 0.006, LZ, T3_MAT.luz, 0.05);
       return;
     }
+    // Tomacorriente en el piso (09-93-14/16): caja de piso al ras del acabado, con su marco de acero inoxidable, la
+    // tapa de protección (con su bisagra y su ranura para levantarla) y un punto del color de su sistema
+    if (/Piso$/.test(k)) {
+      const zp = z - hr + 0.012,
+        q = (r, a, b, col, m) =>
+          op.caja({ x0: x - r, x1: x + r, y0: y - r, y1: y + r, z0: zp + a, z1: zp + b }, col, m);
+      q(0.07, 0.005, 0, res ? c : C("#b7bec5"), T3_MAT.metal);
+      q(0.058, 0.008, 0.005, res ? c : C("#cfd4d9"), T3_MAT.metal);
+      op.caja(
+        { x0: x - 0.05, x1: x + 0.05, y0: y + 0.052, y1: y + 0.056, z0: zp + 0.01, z1: zp + 0.008 },
+        C("#8e969e"),
+        T3_MAT.metal
+      );
+      op.caja(
+        { x0: x - 0.018, x1: x + 0.018, y0: y - 0.05, y1: y - 0.044, z0: zp + 0.0085, z1: zp + 0.0075 },
+        OSCURO,
+        T3_MAT.plastico
+      );
+      op.caja(
+        { x0: x + 0.035, x1: x + 0.045, y0: y - 0.05, y1: y - 0.04, z0: zp + 0.009, z1: zp + 0.008 },
+        c,
+        T3_MAT.plastico
+      );
+      return;
+    }
     // Sin muro cerca o al ras del piso: una caja
     const zc = z + Math.max(0, 0.08 - hr);
     op.caja(
@@ -259,14 +284,51 @@ function p3Escena(G) {
       op.cil(a, b, 0.016, 0.016, R || vs ? GRIS : C(p3SisCol(sis) || DS_SIS.tubT.col), T3_MAT.plastico, 10);
   });
   G.mon.forEach(({ p: [a, b] }) => op.cil(a, b, 0.032, 0.032, MON, T3_MAT.galvanizado, 14));
-  G.cajas.forEach(({ p: [x, y, z] }) =>
+  /* Cajas de paso de 100 × 100 × 50 mm (criterio, la del metrado), empotradas con la tapa al ras: en la losa (la
+     tapa en el techo), en el contrapiso (la tapa en el piso) o en el muro; con Rayos X, a la vista con sus tuberías.
+     Las de los montantes y las que no tienen nivel, una caja */
+  const TAPA = C("#c4cbd1"),
+    TORN = C("#6f7880"),
+    caja = (x, y, r, a, b, col, k = T3_MAT.galvanizado) =>
+      op.caja({ x0: x - r, x1: x + r, y0: y - r, y1: y + r, z0: a, z1: b }, col, k);
+  G.cajas.forEach(({ p: [x, y, z], nv, zb, hT, muro }) => {
+    if (nv === "techo") {
+      const zt = zb + hT;
+      caja(x, y, 0.05, P3.rx ? zt : zt + 0.05, P3.rx ? zt - 0.05 : zt, CAJA);
+      const zl = P3.rx ? zt - 0.05 : zt;
+      caja(x, y, 0.056, zl, zl - 0.003, TAPA);
+      [-1, 1].forEach(sg => caja(x + sg * 0.038, y + sg * 0.038, 0.005, zl - 0.003, zl - 0.0045, TORN, T3_MAT.metal));
+      return;
+    }
+    if (nv === "piso") {
+      const zp = zb + 0.012;
+      caja(x, y, 0.05, P3.rx ? zp + 0.05 : zp, P3.rx ? zp : zp - 0.05, CAJA);
+      const zl = P3.rx ? zp + 0.05 : zp;
+      caja(x, y, 0.056, zl + 0.003, zl, TAPA);
+      [-1, 1].forEach(sg => caja(x + sg * 0.038, y + sg * 0.038, 0.005, zl + 0.0045, zl + 0.003, TORN, T3_MAT.metal));
+      return;
+    }
+    if (nv === "pared" && muro) {
+      // La tapa al ras del muro y la caja adentro (con Rayos X se ve la caja)
+      p3Placa(op, muro, z, 0.112, 0.112, 0.004, TAPA, T3_MAT.galvanizado);
+      [-1, 1].forEach(sg =>
+        p3Placa(op, muro, z + sg * 0.038, 0.01, 0.01, 0.002, TORN, T3_MAT.metal, 0.004, sg * 0.038)
+      );
+      return;
+    }
     op.caja(
       { x0: x - 0.06, x1: x + 0.06, y0: y - 0.06, y1: y + 0.06, z0: z + 0.05, z1: z - 0.05 },
       CAJA,
       T3_MAT.galvanizado,
       0.008
-    )
-  );
+    );
+  });
+  // Lo que en la obra va en una caja (js/editor/dibujo/cajas-paso.js): un aro naranja (Revisión del diseño)
+  if (P3.tub)
+    (G.cpAviso || []).forEach(([x, y, z]) => {
+      op.cil([x, y, z - 0.004], [x, y, z + 0.004], 0.1, 0.1, C("#e8771e"), T3_MAT.luz, 24);
+      op.cil([x, y, z - 0.006], [x, y, z + 0.006], 0.075, 0.075, C("#fff3e6"), T3_MAT.luz, 24);
+    });
   const L = G.lineas;
   for (let j = 0; j + 5 < L.length; j += 6) arista(L.slice(j, j + 3), L.slice(j + 3, j + 6));
   return fin();

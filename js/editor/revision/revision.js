@@ -151,6 +151,20 @@ function dsVerificar0() {
         `Más de ${C.cur}° entre dos cajas o artefactos (criterio; verifique la regla del CNE): ponga una caja de paso.`
       ) && (out[out.length - 1].caja = t.id);
   });
+  // Cajas de paso por las que pasa una tubería sin unirse, y derivaciones sin caja (js/editor/dibujo/cajas-paso.js)
+  const CP = dsCajasPaso();
+  add(
+    "aviso",
+    s(CP.pasan.length, "tubería pasa por una caja sin unirse a ella", "tuberías pasan por una caja sin unirse a ella"),
+    [...new Set(CP.pasan.flatMap(q => [q.caja, q.tub]))],
+    "La caja quedó encima de la tubería: únala, para que la tubería llegue a la caja y salga de ella."
+  ) && (out[out.length - 1].unir = CP.pasan.map(q => q.caja + "|" + q.tub).join(","));
+  add(
+    "aviso",
+    s(CP.deriv.length, "derivación sin caja", "derivaciones sin caja"),
+    [...new Set(CP.deriv.flatMap(q => [q.tub, q.otra]))],
+    "Una tubería sale de otra sin caja: en la obra la derivación va en una caja de paso (criterio; verifique la regla del CNE)."
+  ) && (out[out.length - 1].deriv = CP.deriv.map(q => q.tub + "|" + q.fin).join(","));
   // Tuberías repetidas entre los mismos dos puntos: se juntan en una que lleva todos los circuitos
   dsTubRepetidas().forEach(g => {
     const tb = por.get(g[0].tab);
@@ -368,7 +382,7 @@ function revRender() {
   );
   // Cada observación con su ícono, su texto y sus botones (el índice i es el de REV_L)
   const fila = (o, i) =>
-    `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}${o.voltear ? `<button type="button" class="vw-btn" data-revv="${o.voltear}" title="Círculo al muro y líneas de llegada hacia el ambiente">Voltear</button>` : ""}${o.nocontar ? `<button type="button" class="vw-btn" data-revn="${o.nocontar}" title="Las pone en «No se cuenta»: su superficie ya está en el área que las encierra">No contarlas</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`;
+    `<div class="rev-it ${o.nivel}"><i>${o.nivel === "seg" ? "⛔" : o.nivel === "aviso" ? "⚠" : "ℹ"}</i><span>${o.nivel === "seg" ? '<em class="rev-seg">Seguridad</em>' : ""}${esc(o.t)}<small>${esc(o.d)}</small></span><span class="pla-b">${o.ren ? `<button type="button" class="vw-btn" data-revr="${i}" title="Le pone al tablero el nombre que tiene en el cálculo">Renombrar a ${esc(o.ren.nom)}</button>` : ""}${o.caja ? `<button type="button" class="vw-btn" data-revc="${o.caja}" title="Parte la tubería en el medio de su recorrido con una caja de paso">Poner caja</button>` : ""}${o.unir ? `<button type="button" class="vw-btn" data-revu="${o.unir}" title="Parte cada tubería en su caja: dos tuberías que llegan a la caja">Unir a la caja</button>` : ""}${o.deriv ? `<button type="button" class="vw-btn" data-revd="${o.deriv}" title="Una caja de paso en cada derivación, con las tuberías unidas a ella">Poner caja</button>` : ""}${o.juntar ? `<button type="button" class="vw-btn" data-revj="${o.juntar}" title="Deja una sola tubería con todos los circuitos y sus conductores">Juntar</button>` : ""}${o.voltear ? `<button type="button" class="vw-btn" data-revv="${o.voltear}" title="Círculo al muro y líneas de llegada hacia el ambiente">Voltear</button>` : ""}${o.nocontar ? `<button type="button" class="vw-btn" data-revn="${o.nocontar}" title="Las pone en «No se cuenta»: su superficie ya está en el área que las encierra">No contarlas</button>` : ""}<button type="button" class="vw-btn" data-revi="${i}" title="Elige y muestra estos elementos">Ver</button></span></div>`;
   // Un recuadro por gravedad (el de seguridad primero), solo los del filtro elegido
   const grupos = Object.keys(REV_NIV)
     .filter(k => REV_F === "todo" || REV_F === k)
@@ -422,6 +436,16 @@ $("revDlg").addEventListener("click", e => {
   const pn = e.target.closest("[data-revn]");
   if (pn) {
     apNoContar(pn.dataset.revn.split(","));
+    return revRender();
+  }
+  const pu = e.target.closest("[data-revu]");
+  if (pu) {
+    dsUnirCajas(pu.dataset.revu.split(","));
+    return revRender();
+  }
+  const pd = e.target.closest("[data-revd]");
+  if (pd) {
+    dsCajasDeriv(pd.dataset.revd.split(","));
     return revRender();
   }
   const pj = e.target.closest("[data-revj]");
