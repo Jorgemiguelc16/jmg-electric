@@ -1,7 +1,8 @@
 # JMG - ELECTRIC · notas para Claude
 
 Plataforma web de diseño y cálculo de instalaciones eléctricas interiores (CNE-Utilización, EM.010, símbolos DGE).
-Página estática (HTML/CSS/JS sin framework ni compilación) en GitHub Pages; cuentas y nube con Firebase (compat 10.12).
+Página estática (HTML/CSS/JS sin framework ni compilación) en Firebase Hosting (oficial `jmg-electric.web.app`, pruebas
+`jmg-electric-beta.web.app`; desde la v3.5.1); cuentas y nube con Firebase (compat 10.12).
 El detalle de la arquitectura está en **`GUIA-DEL-CODIGO.md`** → leer la sección que haga falta, no todo el código.
 
 ## Reglas que no se rompen
@@ -71,4 +72,6 @@ Entre cambio y cambio: `npm run mapa -- texto` (dónde está algo: pantalla, fun
 La `apiKey` de Firebase en `js/cuenta/acceso.js` es pública por diseño: la seguridad la dan las reglas de Firestore,
 que están en `firestore.rules` (`usuarios`, `config`, `proyectos`, `proyectos-beta`) con pruebas en el simulador
 (`npm run pruebas-reglas`). Cualquier cambio en lo que la app lee o escribe en la nube debe reflejarse en las reglas y en
-sus pruebas. Pendiente: restringir la clave por dominio.
+sus pruebas. La clave está restringida por dominio en Google Cloud (las dos direcciones `*.web.app` nuevas, la del
+proyecto, `github.io` mientras dura la mudanza y `localhost:8080`); también deben estar en los dominios autorizados de
+Authentication. Una dirección nueva va en los dos lugares.
