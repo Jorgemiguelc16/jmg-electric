@@ -13,7 +13,7 @@ const CALIBRE_LDS = [
   ["Monofásico", 3, "máximo", "N.° 06", 16, "TW/THW"],
   ["Monofásico", 6, "mínimo", "N.° 10", 6, "TW/THW"],
   ["Monofásico", 6, "máximo", "N.° 06", 16, "TW/THW"],
-  ["Monofásico", 10, "máximo", "N.° 06", 16, "TW/THW"],
+  ["Monofásico", 10, "mínimo", "N.° 06", 16, "TW/THW"],
   ["Trifásico", 10, "mínimo", "N.° 10", 6, "TW/THW"],
   ["Trifásico", 10, "máximo", "N.° 06", 16, "TW/THW"],
   ["Trifásico", 20, "mínimo", "N.° 06", 16, "THW"],

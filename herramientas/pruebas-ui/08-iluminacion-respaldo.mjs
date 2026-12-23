@@ -1,4 +1,5 @@
-/* Pruebas de la interfaz · Niveles de iluminación y respaldo de todos los proyectos.
+/* Pruebas de la interfaz · Niveles de iluminación, respaldo de todos los proyectos y la mudanza a Firebase Hosting
+   (sitio de pruebas por su dirección, aviso en la dirección vieja con su respaldo, derechos de autor).
    Se cargan desde herramientas/pruebas-ui.mjs, en el orden del nombre del archivo; reciben los ayudantes comunes. */
 export default ({
   prueba,
@@ -137,4 +138,38 @@ export default ({
       `(() => { window.descargarLocal = __desc; const L = libLoad(); Object.keys(L).forEach(k => delete L[k]); libSave(L); return 1; })()`
     );
   });
+
+  prueba(
+    "Mudanza: el sitio de pruebas se reconoce por su dirección; en la dirección vieja, aviso con la nueva y el respaldo (y Ocultar); derechos de autor en el ingreso y en Acerca de",
+    async ok => {
+      const r = await J(`(() => {
+        const beta = [sitioBeta('/', 'jmg-electric-beta.web.app'), sitioBeta('/', 'jmg-electric.web.app'), sitioBeta('/jmg-electric-beta/', 'localhost'), sitioBeta('/jmg-electric/', 'jorgemiguelc16.github.io')];
+        mudAviso('jmg-electric.web.app');
+        const nueva = !!document.querySelector('.mudanza');
+        let pidio = 0;
+        const rd = window.respDescargar;
+        window.respDescargar = () => pidio++;
+        mudAviso('jorgemiguelc16.github.io');
+        const m = document.querySelector('.mudanza'), con = document.body.classList.contains('con-mudanza');
+        const enlace = m && m.querySelector('a.btn').getAttribute('href');
+        m.querySelector('[data-mud="resp"]').click();
+        m.querySelector('[data-mud="ocultar"]').click();
+        window.respDescargar = rd;
+        const t = s => (document.querySelector(s) || {}).textContent.replace(/\\s+/g, ' ');
+        return { beta, nueva, con, enlace, pidio, quitado: !document.querySelector('.mudanza') && !document.body.classList.contains('con-mudanza'),
+          ingreso: /© 2026 Jorge Miguel Condori Huayllani\\. Todos los derechos reservados/.test(t('.acc-pie')),
+          acerca: /Todos los derechos reservados/.test(t('.derechos')) && /D\\. Leg\\. 822/.test(t('.derechos')) };
+      })()`);
+      ok(
+        JSON.stringify(r.beta) === "[true,false,true,false]",
+        "el sitio de pruebas se reconoce por su dirección " + JSON.stringify(r.beta)
+      );
+      ok(
+        !r.nueva && r.con && r.enlace === "https://jmg-electric.web.app/" && r.pidio === 1 && r.quitado,
+        "el aviso sale solo en la dirección vieja, lleva a la nueva, descarga el respaldo y se oculta " +
+          JSON.stringify(r)
+      );
+      ok(r.ingreso && r.acerca, "derechos de autor en el ingreso y en Acerca de");
+    }
+  );
 };

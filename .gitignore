@@ -7,3 +7,12 @@ _t.html
 
 # Normas en PDF del proyectista (solo en esta computadora; algunas son de pago)
 /CODIGOS APLICADOS/
+
+# Registros del simulador de Firebase (npm run pruebas-reglas)
+firestore-debug.log
+firebase-debug.log
+ui-debug.log
+
+# Carpeta que se publica en Firebase Hosting (la arma npm run preparar-sitio)
+/sitio/
+.firebase/

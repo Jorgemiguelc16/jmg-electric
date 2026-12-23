@@ -27,7 +27,7 @@ El detalle de la arquitectura está en **`GUIA-DEL-CODIGO.md`** → leer la secc
 | `interfaz/`, `resultados/`, `cuenta/` | UI general, resultados/metrado/presupuesto, Firebase (acceso, admin, nube)                                                                                                                                                                                                             |
 | `proyectos/`                          | datos del proyecto (`proyectos.js`), validar al abrir (`validar.js`), almacén, guardado y versiones (`almacen.js`), lista (`biblioteca.js`), .json y respaldo                                                                                                                          |
 
-Todo se carga con `<script>` en `index.html` (orden importa; `npm run revisar` lo controla). Estilos en `css/` (30 archivos, tokens en `temas.css`/`paletas.css`).
+Todo se carga con `<script>` en `index.html` (orden importa; `npm run revisar` lo controla). Estilos en `css/` (34 archivos, tokens en `temas.css`/`paletas.css`).
 
 ### Vocabulario del editor (nombres en el código)
 
@@ -44,20 +44,31 @@ Un archivo, un tema, hasta ~800 líneas; una ventana nueva, un archivo nuevo. Ma
 
 Entre cambio y cambio: `npm run mapa -- texto` (dónde está algo: pantalla, funciones, estilos, pruebas) y
 `npm run probar` (solo las pruebas de lo que cambió; `-- palabra` suma las de ese tema). Antes de publicar, todo:
-`npm run verificar` = ESLint + orden de carga + Prettier + cálculo (34 casos) + cálculo desde plano + planos (huellas) + DXF + PDF + Excel + interfaz (Chrome).
+`npm run verificar` (~2½ min, en paralelo) = ESLint + orden de carga + Prettier + tipos + cálculo (34 casos) + cálculo desde plano + planos (huellas) + DXF + PDF + huella 3D + Excel + reglas + interfaz (Chrome, 3 grupos).
 
 - Cambio intencional de planos/Excel: revisar y `npm run pruebas-planos -- --actualizar` / `npm run pruebas-excel -- --actualizar`.
+- Cambio intencional de la vista 3D: `npm run huella-3d -- --guardar`. Velocidad: `npm run edificio -- 12 4`, `npm run estres`.
 - Prueba de UI nueva para cada función nueva (`herramientas/pruebas-ui.mjs`); del cálculo desde plano en `herramientas/pruebas-calc-plano.js`.
 
 ## Publicar
 
-- **Sitio de pruebas** (rama `diseno` → remoto `beta`, carpeta `/jmg-electric-beta/`): subir `?v=3.3.0-bN` en `index.html`
-  (todas las apariciones), commit, `git checkout diseno && git merge --ff-only orden`, volver a `orden`, `git push beta diseno:main`.
-- **Oficial** (`origin/main`, tags `vX.Y.Z`): solo con aprobación; antes actualizar manual (`manual/`), PDF, `NOVEDADES`
-  y ayudas de cada criterio nuevo; versión en `?v=` y `package.json`.
+- **Sitio de pruebas** (rama `diseno`): `npm run subir-version -- 3.5.0-bN` (todas las `?v=` de `index.html`), commit,
+  `git checkout diseno && git merge --ff-only orden`, volver a `orden`; publicar en `jmg-electric-beta.web.app`.
+- **Oficial** (rama `main`, tags `vX.Y.Z`): solo con aprobación; antes actualizar manual (`manual/`), PDF, `NOVEDADES`
+  y ayudas de cada criterio nuevo; versión con `npm run subir-version -- X.Y.Z` (`?v=`, `package.json`, `VERSION`);
+  publicar en `jmg-electric.web.app`.
+- **Firebase Hosting** (proyecto `jmg-electric-c3904`, destinos `beta` y `oficial` en `.firebaserc`):
+  `npm run preparar-sitio -- diseno --probar` (o `main`) arma `sitio/` solo con lo de la plataforma (nada de
+  herramientas, pruebas ni guías; aviso de derechos en cada .js/.css) y lo prueba; luego
+  `npx firebase deploy --only hosting:beta` (u `hosting:oficial`). Necesita `npx firebase login` (lo hace Jorge).
+- **Mudanza (en curso)**: los sitios viejos de GitHub Pages (`origin/main`, `beta` → `jorgemiguelc16.github.io`) muestran
+  el aviso de mudanza (`js/interfaz/mudanza.js`) hasta que Jorge ponga privados los repositorios; después solo Firebase.
+- `BETA` se reconoce por la dirección (`sitioBeta`: `jmg-electric-beta.*` o la ruta `/jmg-electric-beta/`).
 - Trabajo diario en la rama `orden`.
 
 ## Seguridad (pendiente)
 
-La `apiKey` de Firebase en `js/cuenta/acceso.js` es pública por diseño. Lo que falta: reglas de Firestore en el repo
-(`usuarios`, `config`, `proyectos`, `proyectos-beta`) con pruebas, y restringir la clave por dominio.
+La `apiKey` de Firebase en `js/cuenta/acceso.js` es pública por diseño: la seguridad la dan las reglas de Firestore,
+que están en `firestore.rules` (`usuarios`, `config`, `proyectos`, `proyectos-beta`) con pruebas en el simulador
+(`npm run pruebas-reglas`). Cualquier cambio en lo que la app lee o escribe en la nube debe reflejarse en las reglas y en
+sus pruebas. Pendiente: restringir la clave por dominio.
