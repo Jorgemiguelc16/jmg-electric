@@ -62,9 +62,13 @@ function t3Luces(v) {
     return { d, s, u: t3cruz(s, d), c: l.slice(3) };
   });
 }
+/* Piezas iguales (salidas y cajas de la planta): un molde y, por cada copia, su lugar ia y su dirección ie (el eje x
+   del molde; el y, a 90°). Lo que no es molde lleva ia = 0 e ie = (1, 0) fijos (t3Luz): queda tal cual, sin cambiar
+   ningún número */
 const T3_VS = `#version 300 es
-in vec3 p;in vec3 n;in vec3 c;in float k;uniform mat4 m;out vec3 vp,vn,vc;flat out float vk;
-void main(){vp=p;vn=n;vc=c;vk=k;gl_Position=m*vec4(p,1.);}`;
+in vec3 p;in vec3 n;in vec3 c;in float k;in vec3 ia;in vec2 ie;uniform mat4 m;out vec3 vp,vn,vc;flat out float vk;
+void main(){vec2 j=vec2(-ie.y,ie.x);vp=vec3(ia.xy+p.x*ie+p.y*j,ia.z+p.z);vn=vec3(n.x*ie+n.y*j,n.z);vc=c;vk=k;
+gl_Position=m*vec4(vp,1.);}`;
 const T3_FS = `#version 300 es
 precision highp float;precision highp sampler2DArrayShadow;
 in vec3 vp,vn,vc;flat in float vk;out vec4 sal;
@@ -132,11 +136,15 @@ const T3_MF = `#version 300 es
 precision highp float;uniform sampler2D a;uniform float f;in vec2 u;out vec4 sal;void main(){sal=vec4(texture(a,u).rgb*f,1.);}`;
 // Profundidad vista desde una luz
 const T3_SV = `#version 300 es
-in vec3 p;uniform vec3 cen,d,s,u;uniform float rad;void main(){vec3 q=(p-cen)/rad;gl_Position=vec4(dot(q,s),dot(q,u),-dot(q,d),1.);}`;
+in vec3 p;in vec3 ia;in vec2 ie;uniform vec3 cen,d,s,u;uniform float rad;void main(){
+vec3 q=(vec3(ia.xy+p.x*ie+p.y*vec2(-ie.y,ie.x),ia.z+p.z)-cen)/rad;gl_Position=vec4(dot(q,s),dot(q,u),-dot(q,d),1.);}`;
 const T3_SF = `#version 300 es
 precision mediump float;void main(){}`;
+// Lugares fijos de los datos de cada vértice, los mismos en todos los programas (ia e ie, los de las copias de un molde)
+const T3_CAMPOS = ["p", "n", "c", "k", "ia", "ie"];
 function t3Programa(gl, v, f) {
   const g = gl.createProgram();
+  T3_CAMPOS.forEach((x, i) => gl.bindAttribLocation(g, i, x));
   [
     [gl.VERTEX_SHADER, v],
     [gl.FRAGMENT_SHADER, f]
@@ -164,6 +172,7 @@ function t3Luz(gl) {
     [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE],
     [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]
   ].forEach(([a, b]) => gl.texParameteri(A, a, b));
+  t3SinCopia(gl);
   return {
     pg: t3Programa(gl, T3_VS, T3_FS),
     pl: t3Programa(gl, T3_LV, T3_LF),
@@ -177,8 +186,13 @@ function t3Luz(gl) {
     va: gl.createVertexArray()
   };
 }
-// Guarda, para cada luz de la tanda v, lo que alumbra de la malla (datos: la deja lista para pintar)
-function t3Sombras(T, v, cen, rad, datos, n) {
+// Lo que no es copia de un molde: en su lugar (ia = 0) y sin girar (ie = (1, 0))
+function t3SinCopia(gl) {
+  gl.vertexAttrib3f(4, 0, 0, 0);
+  gl.vertexAttrib2f(5, 1, 0);
+}
+// Guarda, para cada luz de la tanda v, lo que alumbra de la escena (pinta(programa): la dibuja)
+function t3Sombras(T, v, cen, rad, pinta) {
   const { gl, L } = T,
     U = x => gl.getUniformLocation(L.ps, x);
   L.ejes = t3Luces(v);
@@ -193,14 +207,13 @@ function t3Sombras(T, v, cen, rad, datos, n) {
   gl.polygonOffset(1.5, 2);
   gl.uniform3fv(U("cen"), cen);
   gl.uniform1f(U("rad"), rad);
-  datos(L.ps);
   L.ejes.forEach(({ d, s, u }, i) => {
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, L.som, 0, i);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.uniform3fv(U("d"), d);
     gl.uniform3fv(U("s"), s);
     gl.uniform3fv(U("u"), u);
-    gl.drawArrays(gl.TRIANGLES, 0, n);
+    pinta(L.ps);
   });
   gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -259,7 +272,7 @@ function t3Promedio(T, n) {
   }
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
-  for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+  for (let i = 0; i < T3_CAMPOS.length; i++) gl.disableVertexAttribArray(i);
   gl.bindTexture(gl.TEXTURE_2D, L.copia);
   gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
   gl.useProgram(L.pm);

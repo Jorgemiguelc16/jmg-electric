@@ -200,12 +200,15 @@ function t3Malla() {
   };
 }
 /* Constructor de una escena: op (opacos), tr (transparentes, cada uno con su centro, para pintarlos de atrás a
-   adelante), pa (la pared, que se desvanece en su borde), ar (aristas) y las piezas que las llenan */
+   adelante), pa (la pared, que se desvanece en su borde), ar (aristas), ins (moldes de las piezas iguales con sus
+   copias) y las piezas que las llenan */
 function t3Obra() {
   const op = t3Malla(),
     pa = t3Malla(),
     tr = [],
     ar = [],
+    moldes = new Map(),
+    tramos = [],
     arista = (a, b) => ar.push(...a, ...b),
     vidrio = (f, c, alfa) => {
       const m = t3Malla();
@@ -219,6 +222,29 @@ function t3Obra() {
     ar,
     arista,
     vidrio,
+    /* Pieza opaca que se repite igual (una salida, una caja): clave, lo que la distingue (forma, colores, materiales);
+       fr = { x, y, z, d, n }, su lugar y sus ejes en la planta (d y n de largo 1 y a 90°); dibuja(m, fr) la dibuja en
+       la malla m con esos ejes. Se dibuja una sola vez, como molde, en su sitio (0, 0, 0) con d = (±1, 0) y n = (0, 1),
+       y de cada copia se guarda solo su lugar y su dirección: en la pantalla, lo mismo. Si d y n van al revés (el muro
+       con su interior a la derecha), el molde se dibuja con d = (−1, 0), para que la copia solo gire y no se refleje.
+       Con T3.sinMoldes (pruebas) se dibuja entera en la malla opaca, como antes, y se anota su tramo */
+    pieza(clave, fr, dibuja) {
+      const s = fr.d[0] * fr.n[1] - fr.d[1] * fr.n[0] < 0 ? -1 : 1,
+        K = s < 0 ? clave + "|−" : clave,
+        inst = [fr.x, fr.y, fr.z, s * fr.d[0], s * fr.d[1]];
+      if (typeof T3 !== "undefined" && T3.sinMoldes) {
+        const a = op.v.length;
+        dibuja(op, fr);
+        return tramos.push([K, a, op.v.length, inst]);
+      }
+      let q = moldes.get(K);
+      if (!q) {
+        const m = t3Malla();
+        dibuja(m, { x: 0, y: 0, z: 0, d: [s, 0], n: [0, 1] });
+        moldes.set(K, (q = { clave: K, v: m.v, i: [] }));
+      }
+      q.i.push(...inst);
+    },
     // Aristas de una caja
     marco({ x0, x1, y0, y1, z0, z1 }) {
       const e = [
@@ -240,7 +266,15 @@ function t3Obra() {
       if (h.r) vidrio(m => m.cil([h.cx, h.cy, z0], [h.cx, h.cy, z1], h.r, h.r, col, k, 40), [h.cx, h.cy, z], alfa);
       else vidrio(m => m.caja({ ...h, z0, z1 }, col, k), [(h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, z], alfa);
     },
-    fin: (extra = {}) => ({ op: op.v, pa: pa.v, tr, ar, ...extra })
+    fin: (extra = {}) => ({
+      op: op.v,
+      pa: pa.v,
+      tr,
+      ar,
+      ins: [...moldes.values()].filter(q => q.v.length && q.i.length),
+      ...(tramos.length ? { tramos } : {}),
+      ...extra
+    })
   };
 }
 // Área con signo de un polígono [[x, y]…] (positiva si va contra el reloj)

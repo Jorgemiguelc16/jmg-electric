@@ -29,7 +29,7 @@ const p3Octogonal = k => metOcto(k) || MET_OCTO.n;
 /* Escena: losas, pisos, paredes, salidas, tuberías y montantes. Con un circuito resaltado (P3.res), lo suyo brilla
    en su color y las demás tuberías quedan en gris */
 function p3Escena(G) {
-  const { op, arista, vidrio, fin } = t3Obra(),
+  const { op, arista, vidrio, pieza, fin } = t3Obra(),
     R = P3.res,
     C = t3rgb,
     LOSA = C("#cfcac1"),
@@ -173,8 +173,13 @@ function p3Escena(G) {
   zn3Pintar(op, arista, G);
   // Puertas, ventanas y portones en sus vanos (no en las paredes quitadas hacia la vista)
   abPintar(op, vidrio, G, abre);
-  // Salidas
-  const OCTO = C("#a7b1ba");
+  /* Salidas: cada una es una pieza (t3Obra, js/ventanas/mallas-3d.js), dibujada una vez como molde por cada forma y
+     colores, y repetida en su lugar: lo del techo y el piso, solo corrido (fT); lo del muro, con los ejes del muro (fM) */
+  const OCTO = C("#a7b1ba"),
+    fT = (x, y, z) => ({ x, y, z, d: [1, 0], n: [0, 1] }),
+    fM = (m, z) => ({ x: m.q[0], y: m.q[1], z, d: m.d, n: m.n }),
+    mu = f => ({ q: [f.x, f.y], d: f.d, n: f.n }),
+    clave = (...a) => JSON.stringify(a);
   G.sims.forEach(({ k, p: [x, y, z], hr, techo, tipo, muro, col, cir, sis }) => {
     // De otro sistema (P3.sis): en gris o no se dibuja
     const vs = p3SisVer(sis);
@@ -185,86 +190,94 @@ function p3Escena(G) {
       c = res ? resC : vs ? GRIS : C(col);
     if (techo) {
       // Caja octogonal de la salida (100 mm), sobre el techo: la tubería llega a ella y la luminaria cuelga debajo
-      if (tipo === "luz") {
-        const o = p3Octogonal(k);
-        op.cil([x, y, z], [x, y, z + o.h], 0.054, 0.054, OCTO, T3_MAT.galvanizado, 8);
-      }
-      const r = tipo === "luz" ? 0.15 : 0.07,
+      const o = tipo === "luz" ? p3Octogonal(k) : null,
+        r = tipo === "luz" ? 0.15 : 0.07,
         luz = tipo === "luz",
         // De noche, toda la luminaria encendida (se ve también desde arriba)
-        brilla = luz && P3.luz === "noche";
-      op.cil([x, y, z], [x, y, z - 0.025], r, r, brilla ? LZ : res ? c : BL, brilla ? T3_MAT.luz : T3_MAT.plastico, 28);
-      op.cil(
-        [x, y, z - 0.025],
-        [x, y, z - 0.035],
-        r * 0.8,
-        r * 0.8,
-        luz ? LZ : c,
-        luz ? T3_MAT.luz : T3_MAT.plastico,
-        28
-      );
-      return;
+        brilla = luz && P3.luz === "noche",
+        [cA, mA] = brilla ? [LZ, T3_MAT.luz] : [res ? c : BL, T3_MAT.plastico],
+        [cB, mB] = luz ? [LZ, T3_MAT.luz] : [c, T3_MAT.plastico];
+      return pieza(clave("techo", o && o.h, r, cA, mA, cB, mB), fT(x, y, z), (m, f) => {
+        if (o) m.cil([f.x, f.y, f.z], [f.x, f.y, f.z + o.h], 0.054, 0.054, OCTO, T3_MAT.galvanizado, 8);
+        m.cil([f.x, f.y, f.z], [f.x, f.y, f.z - 0.025], r, r, cA, mA, 28);
+        m.cil([f.x, f.y, f.z - 0.025], [f.x, f.y, f.z - 0.035], r * 0.8, r * 0.8, cB, mB, 28);
+      });
     }
     if (muro) {
       if (tipo === "tab") {
         // Gabinete: su borde de arriba a la altura del tablero
-        p3Placa(op, muro, z - 0.2, 0.3, 0.4, 0.09, res ? c : C("#d4d8dd"), T3_MAT.pintura);
-        p3Placa(op, muro, z - 0.2, 0.26, 0.36, 0.004, C("#c3c8ce"), T3_MAT.pintura, 0.09);
-        p3Placa(op, muro, z - 0.2, 0.012, 0.06, 0.012, OSCURO, T3_MAT.plastico, 0.094);
-        return;
+        const cG = res ? c : C("#d4d8dd");
+        return pieza(clave("tab", cG), fM(muro, z - 0.2), (m, f) => {
+          const w = mu(f);
+          p3Placa(m, w, f.z, 0.3, 0.4, 0.09, cG, T3_MAT.pintura);
+          p3Placa(m, w, f.z, 0.26, 0.36, 0.004, C("#c3c8ce"), T3_MAT.pintura, 0.09);
+          p3Placa(m, w, f.z, 0.012, 0.06, 0.012, OSCURO, T3_MAT.plastico, 0.094);
+        });
       }
       // Tomacorriente doble: placa horizontal con las dos tomas lado a lado; interruptor: placa vertical
       if (tipo === "toma") {
-        p3Placa(op, muro, z, 0.12, 0.075, 0.01, res ? c : BL, T3_MAT.plastico);
-        [-0.028, 0.028].forEach(dl =>
-          p3Placa(op, muro, z + 0.004, 0.026, 0.034, 0.004, OSCURO, T3_MAT.plastico, 0.009, dl)
-        );
-        // Un punto del color de su sistema, para distinguirla
-        p3Placa(op, muro, z - 0.028, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
-        return;
+        const cP = res ? c : BL;
+        return pieza(clave("toma", cP, c), fM(muro, z), (m, f) => {
+          const w = mu(f);
+          p3Placa(m, w, f.z, 0.12, 0.075, 0.01, cP, T3_MAT.plastico);
+          [-0.028, 0.028].forEach(dl =>
+            p3Placa(m, w, f.z + 0.004, 0.026, 0.034, 0.004, OSCURO, T3_MAT.plastico, 0.009, dl)
+          );
+          // Un punto del color de su sistema, para distinguirla
+          p3Placa(m, w, f.z - 0.028, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
+        });
       }
       if (tipo === "int") {
-        p3Placa(op, muro, z, 0.075, 0.12, 0.01, res ? c : BL, T3_MAT.plastico);
-        p3Placa(op, muro, z, 0.028, 0.05, 0.008, res ? c : C("#e9e9e4"), T3_MAT.plastico, 0.009);
-        p3Placa(op, muro, z - 0.048, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
-        return;
+        const cP = res ? c : BL,
+          cT = res ? c : C("#e9e9e4");
+        return pieza(clave("int", cP, cT, c), fM(muro, z), (m, f) => {
+          const w = mu(f);
+          p3Placa(m, w, f.z, 0.075, 0.12, 0.01, cP, T3_MAT.plastico);
+          p3Placa(m, w, f.z, 0.028, 0.05, 0.008, cT, T3_MAT.plastico, 0.009);
+          p3Placa(m, w, f.z - 0.048, 0.012, 0.008, 0.003, c, T3_MAT.plastico, 0.01);
+        });
       }
-      p3Placa(op, muro, z, 0.12, 0.12, 0.05, res ? c : tipo === "luz" ? BL : c, T3_MAT.plastico);
-      if (tipo === "luz") p3Placa(op, muro, z, 0.09, 0.08, 0.006, LZ, T3_MAT.luz, 0.05);
-      return;
+      const cC = res ? c : tipo === "luz" ? BL : c;
+      return pieza(clave("pared", cC, tipo === "luz" && LZ), fM(muro, z), (m, f) => {
+        const w = mu(f);
+        p3Placa(m, w, f.z, 0.12, 0.12, 0.05, cC, T3_MAT.plastico);
+        if (tipo === "luz") p3Placa(m, w, f.z, 0.09, 0.08, 0.006, LZ, T3_MAT.luz, 0.05);
+      });
     }
     // Tomacorriente en el piso (09-93-14/16): caja de piso al ras del acabado, con su marco de acero inoxidable, la
     // tapa de protección (con su bisagra y su ranura para levantarla) y un punto del color de su sistema
     if (/Piso$/.test(k)) {
-      const zp = z - hr + 0.012,
-        q = (r, a, b, col, m) =>
-          op.caja({ x0: x - r, x1: x + r, y0: y - r, y1: y + r, z0: zp + a, z1: zp + b }, col, m);
-      q(0.07, 0.005, 0, res ? c : C("#b7bec5"), T3_MAT.metal);
-      q(0.058, 0.008, 0.005, res ? c : C("#cfd4d9"), T3_MAT.metal);
-      op.caja(
-        { x0: x - 0.05, x1: x + 0.05, y0: y + 0.052, y1: y + 0.056, z0: zp + 0.01, z1: zp + 0.008 },
-        C("#8e969e"),
-        T3_MAT.metal
-      );
-      op.caja(
-        { x0: x - 0.018, x1: x + 0.018, y0: y - 0.05, y1: y - 0.044, z0: zp + 0.0085, z1: zp + 0.0075 },
-        OSCURO,
-        T3_MAT.plastico
-      );
-      op.caja(
-        { x0: x + 0.035, x1: x + 0.045, y0: y - 0.05, y1: y - 0.04, z0: zp + 0.009, z1: zp + 0.008 },
-        c,
-        T3_MAT.plastico
-      );
-      return;
+      const [cM, cT] = res ? [c, c] : [C("#b7bec5"), C("#cfd4d9")];
+      return pieza(clave("piso", cM, cT, c), fT(x, y, z - hr + 0.012), (m, f) => {
+        const q = (r, a, b, col, mt) =>
+          m.caja({ x0: f.x - r, x1: f.x + r, y0: f.y - r, y1: f.y + r, z0: f.z + a, z1: f.z + b }, col, mt);
+        q(0.07, 0.005, 0, cM, T3_MAT.metal);
+        q(0.058, 0.008, 0.005, cT, T3_MAT.metal);
+        m.caja(
+          { x0: f.x - 0.05, x1: f.x + 0.05, y0: f.y + 0.052, y1: f.y + 0.056, z0: f.z + 0.01, z1: f.z + 0.008 },
+          C("#8e969e"),
+          T3_MAT.metal
+        );
+        m.caja(
+          { x0: f.x - 0.018, x1: f.x + 0.018, y0: f.y - 0.05, y1: f.y - 0.044, z0: f.z + 0.0085, z1: f.z + 0.0075 },
+          OSCURO,
+          T3_MAT.plastico
+        );
+        m.caja(
+          { x0: f.x + 0.035, x1: f.x + 0.045, y0: f.y - 0.05, y1: f.y - 0.04, z0: f.z + 0.009, z1: f.z + 0.008 },
+          c,
+          T3_MAT.plastico
+        );
+      });
     }
     // Sin muro cerca o al ras del piso: una caja
-    const zc = z + Math.max(0, 0.08 - hr);
-    op.caja(
-      { x0: x - 0.06, x1: x + 0.06, y0: y - 0.06, y1: y + 0.06, z0: zc + 0.08, z1: zc - 0.08 },
-      c,
-      T3_MAT.plastico,
-      0.012
+    pieza(clave("caja", c), fT(x, y, z + Math.max(0, 0.08 - hr)), (m, f) =>
+      m.caja(
+        { x0: f.x - 0.06, x1: f.x + 0.06, y0: f.y - 0.06, y1: f.y + 0.06, z0: f.z + 0.08, z1: f.z - 0.08 },
+        c,
+        T3_MAT.plastico,
+        0.012
+      )
     );
   });
   // Tuberías en el color de su circuito; alimentadores, gruesos y oscuros; montantes y cajas de paso, galvanizados
@@ -289,38 +302,46 @@ function p3Escena(G) {
      Las de los montantes y las que no tienen nivel, una caja */
   const TAPA = C("#c4cbd1"),
     TORN = C("#6f7880"),
-    caja = (x, y, r, a, b, col, k = T3_MAT.galvanizado) =>
-      op.caja({ x0: x - r, x1: x + r, y0: y - r, y1: y + r, z0: a, z1: b }, col, k);
+    caja = (m, x, y, r, a, b, col, k = T3_MAT.galvanizado) =>
+      m.caja({ x0: x - r, x1: x + r, y0: y - r, y1: y + r, z0: a, z1: b }, col, k),
+    rx = !!P3.rx;
   G.cajas.forEach(({ p: [x, y, z], nv, zb, hT, muro }) => {
-    if (nv === "techo") {
-      const zt = zb + hT;
-      caja(x, y, 0.05, P3.rx ? zt : zt + 0.05, P3.rx ? zt - 0.05 : zt, CAJA);
-      const zl = P3.rx ? zt - 0.05 : zt;
-      caja(x, y, 0.056, zl, zl - 0.003, TAPA);
-      [-1, 1].forEach(sg => caja(x + sg * 0.038, y + sg * 0.038, 0.005, zl - 0.003, zl - 0.0045, TORN, T3_MAT.metal));
-      return;
-    }
-    if (nv === "piso") {
-      const zp = zb + 0.012;
-      caja(x, y, 0.05, P3.rx ? zp + 0.05 : zp, P3.rx ? zp : zp - 0.05, CAJA);
-      const zl = P3.rx ? zp + 0.05 : zp;
-      caja(x, y, 0.056, zl + 0.003, zl, TAPA);
-      [-1, 1].forEach(sg => caja(x + sg * 0.038, y + sg * 0.038, 0.005, zl + 0.0045, zl + 0.003, TORN, T3_MAT.metal));
-      return;
-    }
-    if (nv === "pared" && muro) {
-      // La tapa al ras del muro y la caja adentro (con Rayos X se ve la caja)
-      p3Placa(op, muro, z, 0.112, 0.112, 0.004, TAPA, T3_MAT.galvanizado);
-      [-1, 1].forEach(sg =>
-        p3Placa(op, muro, z + sg * 0.038, 0.01, 0.01, 0.002, TORN, T3_MAT.metal, 0.004, sg * 0.038)
-      );
-      return;
-    }
-    op.caja(
-      { x0: x - 0.06, x1: x + 0.06, y0: y - 0.06, y1: y + 0.06, z0: z + 0.05, z1: z - 0.05 },
-      CAJA,
-      T3_MAT.galvanizado,
-      0.008
+    if (nv === "techo")
+      return pieza(clave("cTecho", rx), fT(x, y, zb + hT), (m, f) => {
+        const zt = f.z;
+        caja(m, f.x, f.y, 0.05, rx ? zt : zt + 0.05, rx ? zt - 0.05 : zt, CAJA);
+        const zl = rx ? zt - 0.05 : zt;
+        caja(m, f.x, f.y, 0.056, zl, zl - 0.003, TAPA);
+        [-1, 1].forEach(sg =>
+          caja(m, f.x + sg * 0.038, f.y + sg * 0.038, 0.005, zl - 0.003, zl - 0.0045, TORN, T3_MAT.metal)
+        );
+      });
+    if (nv === "piso")
+      return pieza(clave("cPiso", rx), fT(x, y, zb + 0.012), (m, f) => {
+        const zp = f.z;
+        caja(m, f.x, f.y, 0.05, rx ? zp + 0.05 : zp, rx ? zp : zp - 0.05, CAJA);
+        const zl = rx ? zp + 0.05 : zp;
+        caja(m, f.x, f.y, 0.056, zl + 0.003, zl, TAPA);
+        [-1, 1].forEach(sg =>
+          caja(m, f.x + sg * 0.038, f.y + sg * 0.038, 0.005, zl + 0.0045, zl + 0.003, TORN, T3_MAT.metal)
+        );
+      });
+    // En el muro: la tapa al ras del muro y la caja adentro (con Rayos X se ve la caja)
+    if (nv === "pared" && muro)
+      return pieza(clave("cPared"), fM(muro, z), (m, f) => {
+        const w = mu(f);
+        p3Placa(m, w, f.z, 0.112, 0.112, 0.004, TAPA, T3_MAT.galvanizado);
+        [-1, 1].forEach(sg =>
+          p3Placa(m, w, f.z + sg * 0.038, 0.01, 0.01, 0.002, TORN, T3_MAT.metal, 0.004, sg * 0.038)
+        );
+      });
+    pieza(clave("cSuelta"), fT(x, y, z), (m, f) =>
+      m.caja(
+        { x0: f.x - 0.06, x1: f.x + 0.06, y0: f.y - 0.06, y1: f.y + 0.06, z0: f.z + 0.05, z1: f.z - 0.05 },
+        CAJA,
+        T3_MAT.galvanizado,
+        0.008
+      )
     );
   });
   // Lo que en la obra va en una caja (js/editor/dibujo/cajas-paso.js): un aro naranja (Revisión del diseño)

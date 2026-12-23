@@ -265,6 +265,28 @@ function t3Dibujar(tanda = 0) {
       const q = gl.getAttribLocation(g, nom);
       gl.enableVertexAttribArray(q);
       gl.vertexAttribPointer(q, n, gl.FLOAT, false, paso, desde);
+      return q;
+    },
+    /* Piezas iguales: cada molde una vez en la tarjeta gráfica y sus copias (lugar y dirección de cada una, 5
+       números) en una sola llamada. En las sombras (programa ps) solo hace falta la posición */
+    moldes = g => {
+      (E.ins || []).forEach(({ v, i }) => {
+        datos(v);
+        campo(g, "p", 3, 40, 0);
+        if (g === pg) {
+          campo(g, "n", 3, 40, 12);
+          campo(g, "c", 3, 40, 24);
+          campo(g, "k", 1, 40, 36);
+        }
+        datos(i);
+        const q = [campo(g, "ia", 3, 20, 0), campo(g, "ie", 2, 20, 12)];
+        q.forEach(x => gl.vertexAttribDivisor(x, 1));
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, cuantos(v) / 10, cuantos(i) / 5);
+        q.forEach(x => {
+          gl.vertexAttribDivisor(x, 0);
+          gl.disableVertexAttribArray(x);
+        });
+      });
     },
     caras = (v, alfa) => {
       datos(v);
@@ -280,21 +302,17 @@ function t3Dibujar(tanda = 0) {
     cen = [(l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2, (l.z + (l.zt || 0)) / 2],
     rad = Math.hypot(l.x1 - l.x0, l.y1 - l.y0, (l.zt || 0.15) - l.z) * 0.54,
     sueltos = () => {
-      for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+      for (let i = 0; i < T3_CAMPOS.length; i++) gl.disableVertexAttribArray(i);
     };
+  t3SinCopia(gl);
   if (E.som !== tanda) {
-    t3Sombras(
-      T3,
-      tanda,
-      cen,
-      rad,
-      g => {
-        datos(E.op);
-        sueltos();
-        campo(g, "p", 3, 40, 0);
-      },
-      cuantos(E.op) / 10
-    );
+    t3Sombras(T3, tanda, cen, rad, g => {
+      datos(E.op);
+      sueltos();
+      campo(g, "p", 3, 40, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, cuantos(E.op) / 10);
+      moldes(g);
+    });
     E.som = tanda;
     sueltos();
   }
@@ -341,6 +359,7 @@ function t3Dibujar(tanda = 0) {
   }
   gl.cullFace(gl.BACK);
   caras(E.op, 1);
+  moldes(pg);
   // Lo transparente, de atrás a adelante y sin tapar lo demás
   gl.enable(gl.BLEND);
   gl.depthMask(false);
@@ -559,9 +578,15 @@ const t3Html = (casillas = [["cotas", "Cotas y números"]]) => {
 // Suelta las mallas de la tarjeta gráfica y el modelo de la vista (al montar otro o al cerrar la vista 3D)
 function t3Soltar() {
   if (T3.E && T3.gl) {
-    [T3.E.op, T3.E.bl, T3.E.pa, T3.E.ar, T3.E.tx, ...T3.E.tr.map(q => q.v)].forEach(
-      v => v && v.b && T3.gl.deleteBuffer(v.b)
-    );
+    [
+      T3.E.op,
+      T3.E.bl,
+      T3.E.pa,
+      T3.E.ar,
+      T3.E.tx,
+      ...T3.E.tr.map(q => q.v),
+      ...(T3.E.ins || []).flatMap(q => [q.v, q.i])
+    ].forEach(v => v && v.b && T3.gl.deleteBuffer(v.b));
     if (T3.E.tx) T3.gl.deleteTexture(T3.E.tx.img);
   }
   T3.E = null;
@@ -587,7 +612,9 @@ function t3Montar(c, G, escena, nombre, rehacer) {
     bl: d(E.bl),
     pa: E.pa && E.pa.length ? d(E.pa) : null,
     ar: d(E.ar),
-    tr: E.tr.map(q => ({ ...q, v: d(q.v) }))
+    tr: E.tr.map(q => ({ ...q, v: d(q.v) })),
+    // Moldes de las piezas iguales y sus copias
+    ins: (E.ins || []).map(q => ({ v: d(q.v), i: d(q.i) }))
   };
   if (G.textos && G.textos.length) T3.E.tx = t3Textos(G.textos);
   T3.esq = t3Extremos(G);

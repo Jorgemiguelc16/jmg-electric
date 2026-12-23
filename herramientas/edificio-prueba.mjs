@@ -10,11 +10,14 @@
    --huella-3d: en vez de medir, saca la huella de la escena 3D (el modelo y todos sus vértices, en cuatro modos:
    normal, Rayos X, paredes en línea y todo el edificio) y la compara con la guardada en pruebas/huella-3d.json; con
    --guardar, la guarda. El edificio sale igual cada vez (los ids son números seguidos): sirve para comprobar que un
-   cambio del código de la vista 3D no cambia lo que se ve. «npm run huella-3d» (3 pisos y 2 departamentos). */
+   cambio del código de la vista 3D no cambia lo que se ve. «npm run huella-3d» (3 pisos y 2 departamentos). La huella
+   se saca pieza por pieza (T3.sinMoldes) y además se comprueba que los moldes de las piezas iguales y sus copias caen
+   sobre esas piezas (herramientas/moldes-3d.mjs). */
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { abrirApp, esperar, raiz } from "./chrome.mjs";
+import { COMPARAR_MOLDES } from "./moldes-3d.mjs";
 
 const args = process.argv.slice(2),
   iJ = args.indexOf("--json"),
@@ -152,17 +155,21 @@ if (HUELLA_3D) {
     const fnv = (h, x) => { const t = String(x); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; };
     const arr = (h, v) => { if (!v) return fnv(h, "null"); for (let i = 0; i < v.length; i++) h = fnv(h, v[i]); return fnv(h, "|" + v.length); };
     const modos = { normal: {}, rx: { rx: true, tub: true, sal: true }, linea: { pared: "linea" }, todo: { sel: "todo", pared: "fondo", tub: true, sal: true, plano: true } };
-    const P0 = JSON.parse(JSON.stringify(P3)), res = {};
+    const P0 = JSON.parse(JSON.stringify(P3)), res = {}, mol = {}, comparar = ${COMPARAR_MOLDES};
     for (const [k, c] of Object.entries(modos)) {
       Object.assign(P3, JSON.parse(JSON.stringify(P0)), c);
+      // La huella, pieza por pieza (como antes de los moldes); y los moldes, comparados con eso
+      T3.sinMoldes = true;
       const G = p3Modelo(), E = p3Escena(G);
+      T3.sinMoldes = false;
+      mol[k] = comparar(E, p3Escena(G));
       let h = fnv(2166136261, JSON.stringify(G, (kk, v) => (typeof v === "function" ? "fn" : v)));
       for (const n of ["op", "pa", "ar", "bl"]) h = arr(h, E[n]);
       (E.tr || []).forEach(q => { h = fnv(arr(h, q.v), q.alfa); });
       res[k] = { huella: h.toString(16), numeros: (E.op || []).length };
     }
     Object.assign(P3, P0);
-    return res;
+    return { res, mol };
   })()`);
   const archivo = join(raiz, "pruebas", "huella-3d.json"),
     clave = `${PISOS} pisos × ${DEPS}`,
@@ -175,7 +182,15 @@ if (HUELLA_3D) {
     })(),
     antes = todas[clave];
   let mal = 0;
-  for (const [k, v] of Object.entries(h)) {
+  for (const [k, m] of Object.entries(h.mol)) {
+    if (!m.ok) mal++;
+    console.log(
+      m.ok
+        ? `✔ moldes ${k.padEnd(7)} ${m.piezas} piezas = ${m.moldes} moldes × sus copias; diferencia de redondeo ${m.dp.toExponential(1)} m; números ${m.numeros.antes} → ${m.numeros.ahora}`
+        : `✘ moldes ${k.padEnd(7)} ${m.error || `diferencia ${m.dp} m, normales ${m.dn}`}`
+    );
+  }
+  for (const [k, v] of Object.entries(h.res)) {
     const igual = antes && antes[k] && antes[k].huella === v.huella;
     if (antes && !igual) mal++;
     console.log(
@@ -183,7 +198,7 @@ if (HUELLA_3D) {
     );
   }
   if (GUARDAR || !antes) {
-    todas[clave] = h;
+    todas[clave] = h.res;
     writeFileSync(archivo, JSON.stringify(todas, null, 1) + "\n");
     console.log(`Huella guardada en pruebas/huella-3d.json (${clave})`);
   } else console.log(mal ? `✘ La escena 3D cambió en ${mal} modo(s)` : "✔ La escena 3D es la misma que la guardada");
