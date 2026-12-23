@@ -10,7 +10,18 @@ function abVanos(dentro, M) {
     .map(o => {
       const z0 = abAlf(o),
         h = abAlto(o);
-      return { id: o.id, t: o.t, a: M(o.x0, o.y0), b: M(o.x1, o.y1), z0, z1: h > 0 ? z0 + h : 99, enc: abEnc(o) };
+      return {
+        id: o.id,
+        t: o.t,
+        a: M(o.x0, o.y0),
+        b: M(o.x1, o.y1),
+        z0,
+        z1: h > 0 ? z0 + h : 99,
+        enc: abEnc(o),
+        s: o.s,
+        mat: abMat(o),
+        bi: o.bi
+      };
     });
 }
 // Una puerta del plano (arco) que ya está marcada como abertura no abre su vano dos veces
@@ -22,6 +33,15 @@ function abTapaPuerta(h) {
 function abRegistrar(G, v, o, d, n, w, u0, u1, z, h, muro = true) {
   G.abVan = G.abVan || {};
   if (G.abVan[v.id]) return;
+  // La hoja abre hacia −n (adentro del ambiente); con su lado elegido (v.s: +1 a la izquierda de a→b), desde la otra
+  // cara si hace falta
+  const l = Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]) || 1,
+    nl = [-(v.b[1] - v.a[1]) / l, (v.b[0] - v.a[0]) / l],
+    vol = (v.s === 1 || v.s === -1) && -(n[0] * nl[0] + n[1] * nl[1]) * v.s < 0;
+  if (vol) {
+    o = [o[0] + n[0] * w, o[1] + n[1] * w];
+    n = [-n[0], -n[1]];
+  }
   G.abVan[v.id] = {
     id: v.id,
     t: v.t,
@@ -29,6 +49,8 @@ function abRegistrar(G, v, o, d, n, w, u0, u1, z, h, muro = true) {
     d,
     n,
     w,
+    mat: v.mat,
+    bi: v.bi,
     L: u1 - u0,
     zb: z,
     z0: v.z0,
@@ -122,7 +144,7 @@ function abPintar(op, vidrio, G, oculta = () => false) {
         if (abajo) caja(0, L, s0, s1, z0, z0 + e, col, k);
       },
       // Hoja abatible: bisagra en u = ub (dir +1 abre hacia u creciente), girada ang hacia adentro del ambiente
-      hoja = (ub, dir, ancho, ang) => {
+      hoja = (ub, dir, ancho, ang, mat = "madera") => {
         const a = (ang * Math.PI) / 180,
           v = [d[0] * dir * Math.cos(a) - n[0] * Math.sin(a), d[1] * dir * Math.cos(a) - n[1] * Math.sin(a)],
           p = [-v[1], v[0]],
@@ -134,7 +156,43 @@ function abPintar(op, vidrio, G, oculta = () => false) {
             [H[0] + v[0] * ancho + p[0] * e, H[1] + v[1] * ancho + p[1] * e],
             [H[0] + p[0] * e, H[1] + p[1] * e]
           ];
-        op.losa(Q, zb + z1 - 0.012, zb + z0 + 0.01, MADERA, T3_MAT.madera);
+        // De madera, de acero o de vidrio templado (con su canto de aluminio)
+        if (mat === "vidrio") {
+          const M2 = [(Q[0][0] + Q[3][0]) / 2, (Q[0][1] + Q[3][1]) / 2],
+            E2 = [M2[0] + v[0] * ancho, M2[1] + v[1] * ancho];
+          vidrio(
+            m =>
+              m.cara(
+                [
+                  [...M2, zb + z0 + 0.01],
+                  [...E2, zb + z0 + 0.01],
+                  [...E2, zb + z1 - 0.012],
+                  [...M2, zb + z1 - 0.012]
+                ],
+                VID,
+                T3_MAT.vidrio
+              ),
+            [(M2[0] + E2[0]) / 2, (M2[1] + E2[1]) / 2, zb + (z0 + z1) / 2],
+            0.3
+          );
+          [0, ancho - 0.03].forEach(a0 => {
+            const P0 = [H[0] + v[0] * a0, H[1] + v[1] * a0],
+              q = [
+                P0,
+                [P0[0] + v[0] * 0.03, P0[1] + v[1] * 0.03],
+                [P0[0] + v[0] * 0.03 + p[0] * e, P0[1] + v[1] * 0.03 + p[1] * e],
+                [P0[0] + p[0] * e, P0[1] + p[1] * e]
+              ];
+            op.losa(q, zb + z1 - 0.012, zb + z0 + 0.01, ALU, T3_MAT.metal);
+          });
+        } else
+          op.losa(
+            Q,
+            zb + z1 - 0.012,
+            zb + z0 + 0.01,
+            mat === "metal" ? METAL : MADERA,
+            mat === "metal" ? T3_MAT.metal : T3_MAT.madera
+          );
         // Manija a 1 m
         const M = [H[0] + v[0] * (ancho - 0.07), H[1] + v[1] * (ancho - 0.07)],
           r = 0.018;
@@ -149,20 +207,27 @@ function abPintar(op, vidrio, G, oculta = () => false) {
     if (A.t === "asc") return zn3PuertaAsc(caja, A, z0, z1);
     // Sobreluz de vidrio hasta arriba (abEncima): sus jambas y el travesaño de arriba, de madera o de aluminio
     if (A.enc === "vidrio" && A.hc - z1 > 0.05) {
-      const [col, k] = A.t === "p1" || A.t === "p2" ? [MARCO, T3_MAT.madera] : [ALU, T3_MAT.metal];
+      const [col, k] =
+        (A.t === "p1" || A.t === "p2") && (A.mat || "madera") === "madera"
+          ? [MARCO, T3_MAT.madera]
+          : [ALU, T3_MAT.metal];
       caja(0, e, -0.01, w + 0.01, z1, A.hc, col, k);
       caja(L - e, L, -0.01, w + 0.01, z1, A.hc, col, k);
       caja(0, L, -0.01, w + 0.01, A.hc - 0.05, A.hc, col, k);
       caja(0, L, -0.01, w + 0.01, z1, z1 + 0.04, col, k);
     }
-    if (A.t === "p1" || A.t === "p2") {
-      marco(e, -0.01, w + 0.01, MARCO, T3_MAT.madera);
+    // Vano sin puerta: solo la abertura (sin marco ni hoja)
+    if (A.t === "p0") return;
+    if (A.t === "p1" || A.t === "p2" || A.t === "pm") {
+      const mat = A.mat || (A.t === "pm" ? "metal" : "madera");
+      if (mat === "madera") marco(e, -0.01, w + 0.01, MARCO, T3_MAT.madera);
+      else marco(e, -0.01, w + 0.01, mat === "metal" ? METAL : ALU, T3_MAT.metal);
       const lib = L - 2 * e;
-      if (A.t === "p1") hoja(e, 1, lib, 55);
-      else {
-        hoja(e, 1, lib / 2, 40);
-        hoja(L - e, -1, lib / 2, 40);
-      }
+      if (A.t === "p2") {
+        hoja(e, 1, lib / 2, 40, mat);
+        hoja(L - e, -1, lib / 2, 40, mat);
+      } else if (A.bi) hoja(L - e, -1, lib, 55, mat);
+      else hoja(e, 1, lib, 55, mat);
       return;
     }
     if (A.t === "pc") {

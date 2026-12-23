@@ -13,6 +13,8 @@ const AB_TIPOS = {
   p2: { n: "Puerta de dos hojas", c: "Puerta 2H", w: 1.6, h: 2.1, z: 0 },
   pc: { n: "Puerta corrediza", c: "Corrediza", w: 1.8, h: 2.1, z: 0 },
   pv: { n: "Puerta o mampara de vidrio", c: "Mampara", w: 1.2, h: 2.1, z: 0 },
+  pm: { n: "Puerta metálica", c: "Metálica", w: 0.9, h: 2.1, z: 0, mat: "metal" },
+  p0: { n: "Vano sin puerta", c: "Vano", w: 0.9, h: 2.1, z: 0 },
   pg: { n: "Portón de garaje", c: "Portón", w: 2.8, h: 2.4, z: 0 },
   v: { n: "Ventana", c: "Ventana", w: 1.5, h: 1.2, z: 0.9 },
   vb: { n: "Ventana alta (baño)", c: "V. alta", w: 0.6, h: 0.4, z: 1.8 },
@@ -35,6 +37,10 @@ const abAlto = o => (Number.isFinite(o.h) ? o.h : abMed(o.t).h),
 /* Lo que va encima de la puerta o ventana hasta el techo, en el 3D (criterio de dibujo): muro (el dintel; sin muro
    a los lados, una pieza de muro), vidrio (sobreluz con su marco) o nada (abierto). El de la abertura (o.enc) o el
    de su tipo (EPL.abC); si no, muro */
+const abMatSel = (atr, v) =>
+  `<select ${atr} title="Material de la hoja (criterio de dibujo)">${Object.entries(AB_MAT)
+    .map(([k, n]) => `<option value="${k}"${k === v ? " selected" : ""}>${n}</option>`)
+    .join("")}</select>`;
 const AB_ENC = { muro: "Muro", vidrio: "Vidrio", nada: "Nada" },
   abEncT = t => (AB_ENC[abMed(t).enc] ? abMed(t).enc : "muro"),
   abEnc = o => (AB_ENC[o.enc] ? o.enc : abEncT(o.t)),
@@ -44,6 +50,29 @@ const AB_ENC = { muro: "Muro", vidrio: "Vidrio", nada: "Nada" },
     )
       .map(([k, n]) => `<option value="${k}"${k === v ? " selected" : ""}>${n}</option>`)
       .join("")}</select>`;
+/* Hoja de las puertas batientes (una o dos hojas y la metálica): su material (o.mat, si no el de su tipo: madera, la
+   metálica de acero) y hacia dónde abre (o.s) y en qué lado va la bisagra (o.bi: al otro extremo). Criterio de dibujo */
+const AB_MAT = { madera: "Madera", metal: "Metálica", vidrio: "Vidrio" },
+  abHoja = t => ["p1", "p2", "pm"].includes(t),
+  abMat = o => (AB_MAT[o.mat] ? o.mat : abMed(o.t).mat || "madera");
+// Lado hacia el que abre hoy (+1: a la izquierda de a→b): el suyo o, sin él, hacia el ambiente (como el 3D)
+function abLadoAbre(o) {
+  if (o.s === 1 || o.s === -1) return o.s;
+  const f = EPL.f || 1,
+    l = Math.hypot(o.x1 - o.x0, o.y1 - o.y0) || 1,
+    c = [(o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2],
+    n = [-(o.y1 - o.y0) / l, (o.x1 - o.x0) / l],
+    A = typeof apAreas === "function" ? apAreas() : [],
+    // Los ambientes (sin el área del piso)
+    Q = A.filter(a => !apEsPiso(a, A)).map(a => {
+      const k = dsCurva(a),
+        P = [];
+      for (let i = 0; i + 1 < k.length; i += 2) P.push([k[i], k[i + 1]]);
+      return P;
+    }),
+    hay = sg => Q.some(P => dentroP(P, c[0] + (n[0] * sg * 0.4) / f, c[1] + (n[1] * sg * 0.4) / f));
+  return hay(1) && !hay(-1) ? 1 : -1;
+}
 // s: hacia qué lado abre la hoja (+1: a la izquierda de a→b; −1: a la derecha); sin s, hacia el ambiente
 function abNueva(t, a, b, s) {
   if (!Array.isArray(EPL.abs)) EPL.abs = [];
@@ -315,7 +344,7 @@ function abFichaHtml(o, x) {
     .map(([k, v]) => `<option value="${k}"${k === o.t ? " selected" : ""}>${esc(v.n)}</option>`)
     .join(
       ""
-    )}</select></label><label>Ancho (m) <input type="number" step="0.05" min="0.2" data-${x}="w" value="${abNum(abAncho(o))}"></label><label>Alto (m) <input type="number" step="0.05" min="0" data-${x}="h" value="${alto > 0 ? abNum(alto) : ""}" placeholder="techo" title="0: hasta el techo"></label><label>Alféizar (m) <input type="number" step="0.05" min="0" data-${x}="z" value="${abNum(abAlf(o))}"></label><label>Encima ${abEncSel(`data-${x}="enc"`, abEnc(o))}</label>${Number.isFinite(o.h) || Number.isFinite(o.z) || o.enc ? `<button type="button" class="btn sm sec" data-${x}="tipo" title="Alto ${abNum(m.h) || "hasta el techo"} y alféizar ${abNum(m.z)} m">Medidas del tipo</button>` : ""}<button type="button" class="btn sm sec" data-${x}="borrar">Borrar</button></div>`;
+    )}</select></label><label>Ancho (m) <input type="number" step="0.05" min="0.2" data-${x}="w" value="${abNum(abAncho(o))}"></label><label>Alto (m) <input type="number" step="0.05" min="0" data-${x}="h" value="${alto > 0 ? abNum(alto) : ""}" placeholder="techo" title="0: hasta el techo"></label><label>Alféizar (m) <input type="number" step="0.05" min="0" data-${x}="z" value="${abNum(abAlf(o))}"></label><label>Encima ${abEncSel(`data-${x}="enc"`, abEnc(o))}</label>${abHoja(o.t) ? `<label>Hoja ${abMatSel(`data-${x}="mat"`, abMat(o))}</label><button type="button" class="btn sm sec" data-${x}="voltear" title="La hoja abre hacia el otro lado del muro">Voltear la hoja</button>${o.t !== "p2" ? `<button type="button" class="btn sm sec" data-${x}="bisagra" title="La bisagra al otro extremo de la puerta">Bisagra al otro lado</button>` : ""}` : ""}${Number.isFinite(o.h) || Number.isFinite(o.z) || o.enc ? `<button type="button" class="btn sm sec" data-${x}="tipo" title="Alto ${abNum(m.h) || "hasta el techo"} y alféizar ${abNum(m.z)} m">Medidas del tipo</button>` : ""}<button type="button" class="btn sm sec" data-${x}="borrar">Borrar</button></div>`;
 }
 // Las dos pestañas: muros y columnas (muros-ventana.js) y puertas y ventanas (aberturas-ventana.js)
 function abRender() {
@@ -346,6 +375,16 @@ function abCambiar(id, campo, valor) {
     o.t = AB_TIPOS[valor] ? valor : o.t;
     delete o.h;
     delete o.z;
+    delete o.mat;
+  } else if (campo === "voltear") {
+    o.s = -abLadoAbre(o);
+  } else if (campo === "bisagra") {
+    if (o.bi) delete o.bi;
+    else o.bi = 1;
+  } else if (campo === "mat") {
+    if (!AB_MAT[valor]) return;
+    if (valor === (abMed(o.t).mat || "madera")) delete o.mat;
+    else o.mat = valor;
   } else if (campo === "enc") {
     // Igual al de su tipo: sin el suyo (sigue al tipo)
     if (!AB_ENC[valor]) return;

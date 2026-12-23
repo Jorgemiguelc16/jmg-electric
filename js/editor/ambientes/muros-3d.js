@@ -290,6 +290,8 @@ function m3AlModelo(G, R, V, M, z, h, ambQ) {
         z1,
         hc: h,
         enc: v.enc,
+        mat: v.mat,
+        bi: v.bi,
         muro: !!esp
       };
     }
@@ -365,7 +367,18 @@ function m3Vanos(dentro) {
     .map(o => {
       const z0 = abAlf(o),
         h = abAlto(o);
-      return { id: o.id, t: o.t, a: [o.x0, o.y0], b: [o.x1, o.y1], z0, z1: h > 0 ? z0 + h : 99, s: o.s, enc: abEnc(o) };
+      return {
+        id: o.id,
+        t: o.t,
+        a: [o.x0, o.y0],
+        b: [o.x1, o.y1],
+        z0,
+        z1: h > 0 ? z0 + h : 99,
+        s: o.s,
+        enc: abEnc(o),
+        mat: abMat(o),
+        bi: o.bi
+      };
     });
   PL_MOD.trazos.filter(dpEsBarrido).forEach(t => {
     const c = dpRadiosCerrada(t)[0];

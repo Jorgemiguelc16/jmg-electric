@@ -286,8 +286,8 @@ export default ({
       // La ventana: elegir el tipo y marcar en el plano
       await clic('#editor [data-pl="abert"]');
       ok(
-        await J("!$('abDlg').hidden && $('abLista').querySelectorAll('[data-abtipo]').length === 8"),
-        "la ventana muestra los 8 tipos"
+        await J("!$('abDlg').hidden && $('abLista').querySelectorAll('[data-abtipo]').length === 10"),
+        "la ventana muestra los 10 tipos"
       );
       await clic('#abDlg [data-abtipo="v"]');
       ok(
@@ -582,6 +582,82 @@ export default ({
       ok(b.enc === "nada" && b.m === 0 && b.v === 0, "Nada: abierto hasta arriba " + r);
       ok((await J("JSON.stringify(dsD())")) === calc0, "el diseño eléctrico no cambia");
       await ev("p3Modo(false); EPL.abs = []; EPL.m3 = []; delete EPL.abC; EPL.plantas = []; edCambio(); 1");
+    }
+  );
+
+  prueba(
+    "Puertas: metálica y vano sin puerta, material de la hoja (madera, metálica, vidrio), voltear la hoja y bisagra al otro lado, en 2D y en el 3D",
+    async ok => {
+      await ejemplo("uni");
+      await abrirPlano();
+      await ev(
+        "document.body.classList.remove('sin-acceso'); $('acceso').hidden = true; Object.assign(P3, { sel: 'todo', pared: 'solida', luz: 'dia', muros: 'dib' }); 1"
+      );
+      const ids = await J(`(() => {
+        const X = ${OX} + 1200, Y = ${OY}, u = 1 / EPL.f;
+        EPL.plantas = [{ n: "Piso hojas", x0: X - u, y0: Y - u, x1: X + 9 * u, y1: Y + 9 * u, bx: X, by: Y }];
+        EPL.abs = [];
+        dsAgregar({ t: "lin", c: true, capa: "E-AREAS", pts: [X, Y, X + 6 * u, Y, X + 6 * u, Y + 4 * u, X, Y + 4 * u], ar: { tp: "tech", n: "Sala hojas", amb: "sala" } });
+        EPL.m3 = [{ t: "+", x0: X, y0: Y, x1: X + 6 * u, y1: Y, e: 0.15 }];
+        const a = abNueva("p1", [X + 1 * u, Y], [X + 1.9 * u, Y]),
+          b = abNueva("pm", [X + 2.5 * u, Y], [X + 3.4 * u, Y]),
+          c = abNueva("p0", [X + 4 * u, Y], [X + 4.9 * u, Y]);
+        edCambio();
+        return JSON.stringify([a.id, b.id, c.id]);
+      })()`);
+      const [ia, ib, ic] = JSON.parse(ids),
+        calc0 = await J("JSON.stringify(dsD())"),
+        van = id => `P3_G.abVan[${JSON.stringify(id)}]`;
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(900);
+      const r0 = await J(
+        `(() => { const a = ${van(ia)}, b = ${van(ib)}, c = ${van(ic)}; return { a: [a.mat || "madera", a.n[1]], b: b.mat, c: !!c && c.t }; })()`
+      );
+      ok(
+        r0.a[0] === "madera" && r0.b === "metal" && r0.c === "p0",
+        "la metálica, de acero; el vano sin puerta, abierto " + JSON.stringify(r0)
+      );
+      // En la ventana: hoja de vidrio, voltearla y la bisagra al otro lado
+      await ev(`p3Modo(false); abAbrir(${JSON.stringify(ia)}, "puertas"); 1`);
+      await esperar(300);
+      await ev(
+        "(() => { const s = $('abLista').querySelector('select[data-abf=mat]'); s.value = 'vidrio'; s.dispatchEvent(new Event('change', { bubbles: true })); return 1; })()"
+      );
+      await clic('#abDlg [data-abf="voltear"]');
+      await clic('#abDlg [data-abf="bisagra"]');
+      const o = await J(
+        `(() => { const o = EPL.abs.find(q => q.id === ${JSON.stringify(ia)}); return { mat: o.mat, s: o.s, bi: o.bi }; })()`
+      );
+      ok(
+        o.mat === "vidrio" && o.s === -1 && o.bi === 1,
+        "hoja de vidrio, volteada y con la bisagra al otro lado " + JSON.stringify(o)
+      );
+      ok(
+        await J(
+          "!$('abLista').querySelector('[data-abtipo=\"p0\"]') === false && !!$('abLista').querySelector('[data-abtipo=\"pm\"]')"
+        ),
+        "la lista de tipos tiene la puerta metálica y el vano sin puerta"
+      );
+      await ev("abCerrar(); 1");
+      await clic('#editor [data-ed3d="3d"]');
+      await esperar(900);
+      const r1 = await J(`(() => { const a = ${van(ia)}; return { mat: a.mat, bi: a.bi, n: a.n[1] }; })()`);
+      ok(
+        r1.mat === "vidrio" && r1.bi === 1 && Math.sign(r1.n) === -Math.sign(r0.a[1]),
+        "en el 3D: de vidrio, la bisagra al otro lado y abre hacia el otro lado " + JSON.stringify([r0.a, r1])
+      );
+      // Al abrir se conserva (validar.js) y lo raro se descarta
+      const v = await J(`(() => {
+        const v = planoValido({ ...JSON.parse(JSON.stringify(EPL)), sha: "b".repeat(40), abs: [...EPL.abs, { id: "raro2", t: "p1", x0: 0, y0: 0, x1: 1, y1: 0, mat: "oro", bi: 7 }] });
+        const a = v.abs.find(q => q.id === ${JSON.stringify(ia)}), r = v.abs.find(q => q.id === "raro2");
+        return [a.mat, a.bi, a.s, r.mat || null, r.bi || null];
+      })()`);
+      ok(
+        JSON.stringify(v) === '["vidrio",1,-1,null,null]',
+        "al abrir se conserva y lo raro se descarta " + JSON.stringify(v)
+      );
+      ok((await J("JSON.stringify(dsD())")) === calc0, "el diseño eléctrico no cambia");
+      await ev("p3Modo(false); EPL.abs = []; EPL.m3 = []; EPL.plantas = []; edCambio(); 1");
     }
   );
 };

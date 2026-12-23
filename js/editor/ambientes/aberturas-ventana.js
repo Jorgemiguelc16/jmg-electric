@@ -33,6 +33,8 @@ const AB_ICO = {
   p2: '<path d="M1 16h2M17 16h2"/><path d="M3 16V9M17 16V9"/><path d="M3 9a7 7 0 0 1 7 7M17 9a7 7 0 0 0-7 7" stroke-dasharray="2 1.5"/>',
   pc: '<path d="M1 14h3M16 14h3M4 12.5h7M9 15.5h7"/><path d="M6 9h8M12 7.5 14 9l-2 1.5"/>',
   pv: '<path d="M1 16h4M15 16h4"/><path d="M5 16V5M6.2 16V5"/><path d="M6 5a10 10 0 0 1 9 11" stroke-dasharray="2 1.5"/>',
+  pm: '<path d="M1 16h4M15 16h4"/><path d="M5 16V5" stroke-width="2"/><path d="M5 5a11 11 0 0 1 10 11" stroke-dasharray="2 1.5"/>',
+  p0: '<path d="M1 16h4M15 16h4M5 13v6M15 13v6"/><path d="M7 16h6" stroke-dasharray="1 1.5"/>',
   pg: '<path d="M1 14h2M17 14h2M3 14h14" stroke-dasharray="2 1.5"/><path d="M3 11v6M17 11v6"/>',
   v: '<path d="M1 7.5h4v5H1M19 7.5h-4v5h4M5 8.5h10M5 10h10M5 11.5h10"/>',
   vb: '<path d="M1 7.5h6v5H1M19 7.5h-6v5h6M7 8.5h6M7 10h6M7 11.5h6"/>',
@@ -106,7 +108,9 @@ function abAlzado(t, m) {
       ])
     );
   };
-  if (t === "p1") d += hoja(a, w - a, -1);
+  if (t === "p1" || t === "pm")
+    d += hoja(a, w - a, m.bi ? 1 : -1) + (t === "pm" ? r(a + 0.08, y0 + 0.15, w - a - 0.08, y1 - 0.25, "mc") : "");
+  else if (t === "p0") d += r(0, y0, w, y1, "va");
   else if (t === "p2")
     d +=
       ln([
@@ -190,8 +194,8 @@ function abPuertasHtml(o, D, nP, nV, capas) {
           "Alto",
           abwNum('data-abf="h"', abAlto(o) > 0 ? abNum(abAlto(o)) : "", 0, "hasta el techo"),
           Number.isFinite(o.h) ? "m · propio" : "m · del tipo"
-        )}${abwProp("Alféizar", abwNum('data-abf="z"', abNum(abAlf(o)), 0), Number.isFinite(o.z) ? "m · propio" : "m · del tipo")}${abwProp("Encima", abEncSel('class="abw-enc" data-abf="enc"', abEnc(o)), o.enc ? "propio" : "del tipo")}</div>` +
-          `<div class="abw-bs">${Number.isFinite(o.h) || Number.isFinite(o.z) || o.enc ? '<button type="button" class="vw-btn" data-abf="tipo">Usar las medidas del tipo</button>' : ""}<button type="button" class="vw-btn" data-abv="${esc(o.id)}">Ver en el plano</button><button type="button" class="vw-btn" data-abf="borrar">Quitar</button><button type="button" class="vw-btn" data-ab="soltar">Soltar</button></div>`,
+        )}${abwProp("Alféizar", abwNum('data-abf="z"', abNum(abAlf(o)), 0), Number.isFinite(o.z) ? "m · propio" : "m · del tipo")}${abwProp("Encima", abEncSel('class="abw-enc" data-abf="enc"', abEnc(o)), o.enc ? "propio" : "del tipo")}${abHoja(o.t) ? abwProp("Hoja", abMatSel('class="abw-enc" data-abf="mat"', abMat(o)), o.mat ? "propio" : "del tipo") : ""}</div>` +
+          `<div class="abw-bs">${Number.isFinite(o.h) || Number.isFinite(o.z) || o.enc ? '<button type="button" class="vw-btn" data-abf="tipo">Usar las medidas del tipo</button>' : ""}${abHoja(o.t) ? `<button type="button" class="vw-btn" data-abf="voltear" title="La hoja abre hacia el otro lado del muro">Voltear la hoja</button>${o.t !== "p2" ? '<button type="button" class="vw-btn" data-abf="bisagra" title="La bisagra al otro extremo de la puerta">Bisagra al otro lado</button>' : ""}` : ""}<button type="button" class="vw-btn" data-abv="${esc(o.id)}">Ver en el plano</button><button type="button" class="vw-btn" data-abf="borrar">Quitar</button><button type="button" class="vw-btn" data-ab="soltar">Soltar</button></div>`,
         "abw-sel"
       )
     : "";
@@ -207,7 +211,7 @@ function abPuertasHtml(o, D, nP, nV, capas) {
     `<div class="abw">` +
     abwNav(
       [
-        ["Puertas", grupo(["p1", "p2", "pc", "pv", "pg"])],
+        ["Puertas", grupo(["p1", "p2", "pm", "pc", "pv", "pg", "p0"])],
         ["Ventanas", grupo(["v", "vb", "vp"])]
       ],
       t,

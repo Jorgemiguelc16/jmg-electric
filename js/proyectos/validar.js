@@ -210,7 +210,10 @@ function planoValido(v) {
               ...(n(o.z) && o.z >= 0 && o.z < 20 ? { z: o.z } : {}),
               ...(o.s === 1 || o.s === -1 ? { s: o.s } : {}),
               // Encima de la abertura (muro, vidrio o nada; aberturas.js, AB_ENC)
-              ...(["muro", "vidrio", "nada"].includes(o.enc) ? { enc: o.enc } : {})
+              ...(["muro", "vidrio", "nada"].includes(o.enc) ? { enc: o.enc } : {}),
+              // Hoja: su material y la bisagra al otro extremo (aberturas.js, AB_MAT)
+              ...(["madera", "metal", "vidrio"].includes(o.mat) ? { mat: o.mat } : {}),
+              ...(o.bi === 1 ? { bi: 1 } : {})
             }))
         }
       : {}),
