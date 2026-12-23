@@ -13,7 +13,7 @@ const CALIBRE_LDS = [
   ["Monofásico", 3, "máximo", "N.° 06", 16, "TW/THW"],
   ["Monofásico", 6, "mínimo", "N.° 10", 6, "TW/THW"],
   ["Monofásico", 6, "máximo", "N.° 06", 16, "TW/THW"],
-  ["Monofásico", 10, "máximo", "N.° 06", 16, "TW/THW"],
+  ["Monofásico", 10, "mínimo", "N.° 06", 16, "TW/THW"],
   ["Trifásico", 10, "mínimo", "N.° 10", 6, "TW/THW"],
   ["Trifásico", 10, "máximo", "N.° 06", 16, "TW/THW"],
   ["Trifásico", 20, "mínimo", "N.° 06", 16, "THW"],
@@ -134,7 +134,9 @@ function bancoMedidores(r) {
   const xA = 20,
     wA = 560,
     yA = 58;
-  titulo(xA, yA, wA, "VISTA EXTERIOR · CAJAS DE LA CONCESIONARIA");
+  // En pared lateral (plano de la concesionaria «… en pared lateral»): la acometida por un tubo de 3" Ø enterrado
+  const lat = bm.ubic === "lateral";
+  titulo(xA, yA, wA, `VISTA EXTERIOR · CAJAS DE LA CONCESIONARIA${lat ? " · EN PARED LATERAL" : ""}`);
   o.push(`<g data-capa="E-DETALLE">`);
   const { caja, abajo, altoF, D, yb, ytop } = bancoFilas(r, M),
     okH = ytop <= bm.hMax + 1e-9;
@@ -181,6 +183,19 @@ function bancoMedidores(r) {
   L(X(bm.tomaA / 2) + 4, Y(bm.tomaS), X(bm.tomaA / 2) + 4, Y0 + 6, 0.8, INK, "3 2");
   T(X(bm.tomaA / 2) + 8, Y(bm.tomaS / 2) - 4, "Acometida", { s: 6.8, f: GR });
   T(X(bm.tomaA / 2) + 8, Y(bm.tomaS / 2) + 5, "subterránea", { s: 6.8, f: GR });
+  // En pared lateral: el tubo de 3" Ø sigue bajo el suelo hasta 0.60 m y va hacia la calle, con su cota
+  const hondo = Y0 + 0.6 * k;
+  if (lat) {
+    const xt = X(bm.tomaA / 2),
+      r3 = Math.max(3, 0.0381 * k);
+    // Se corta en la fila de cotas (Y0 + 14) para no tapar sus textos
+    L(xt - r3, Y0 + 21, xt - r3, hondo - r3, 0.8, INK, "3 2");
+    L(xt + r3, Y0 + 21, xt + r3, hondo + r3, 0.8, INK, "3 2");
+    L(xt - r3, hondo - r3, xA + 14, hondo - r3, 0.8, INK, "3 2");
+    L(xt + r3, hondo + r3, xA + 14, hondo + r3, 0.8, INK, "3 2");
+    cota(X(-0.06) - 26, Y0, X(-0.06) - 26, hondo, "0.60 m", -1);
+    T(xA + 14, hondo + r3 + 11, 'Tubo de 3" Ø centrado bajo la caja toma', { s: 6.8, f: GR });
+  }
   // Cajas de medidores
   abajo.forEach((f, i) => {
     let x = bm.tomaA + bm.sepT;
@@ -271,7 +286,7 @@ function bancoMedidores(r) {
     { s: 7, f: GR }
   );
   o.push(`</g>`);
-  const yFinA = yc + 32;
+  const yFinA = Math.max(yc + 32, lat ? hondo + 30 : 0);
 
   /* ---------- Balance de cargas por fase y asignación de cada suministro ---------- */
   const xB = 600,
@@ -423,7 +438,7 @@ function bancoMedidores(r) {
     `Medidas del banco según la concesionaria (${bm.conc}), editables en Parámetros › Banco de medidores; no las fija el CNE. En la vista 3D, el fondo de las cajas de medidor, los tubos y el muro son esquemáticos.`,
     `La cajuela respeta ${fmt(bm.dist, 2)} m respecto a las instalaciones de gas, agua y desagüe; su fondo es de material noble; se respetan las distancias mínimas de seguridad del CNE.`,
     `Cada suministro se conecta a la fase que le asigna el balance de cargas (departamentos completos a una fase); el interruptor general y su alimentador son los del cálculo (lámina ${ieNum("IE-01")}).`,
-    "Tabla de calibres transcrita de Luz del Sur: se verifica el mínimo del rango cuando la tabla indica uno solo y el máximo cuando lo indica. «Hasta 10 kW» monofásico solo da un máximo y «hasta 20 kW» trifásico da dos mínimos: confirmar con la concesionaria.",
+    "Tabla de calibres transcrita de Luz del Sur: se verifica el mínimo del rango cuando la tabla indica uno solo y el máximo cuando lo indica. «Hasta 20 kW» trifásico da dos mínimos (N.° 06 y N.° 04): confirmar con la concesionaria.",
     "Se deja una reserva de conductor no menor de 450 mm en los puntos de conexión de cada medidor (Regla 040-402(1)(c)).",
     bm.conc !== "Luz del Sur" ? `La tabla de calibres es la de Luz del Sur: verifíquela con la de ${bm.conc}.` : ""
   ].filter(Boolean);

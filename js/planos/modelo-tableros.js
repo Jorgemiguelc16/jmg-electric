@@ -528,16 +528,21 @@ function bancoGeo(r) {
     texto(t, xT, yT, bm.tomaS + bm.tomaH * 0.62 - i * 0.055, bm.tomaA * 0.6, 0.045, { c: PAL.INK, b: 1 })
   );
   texto("Concesionaria", xT, yT, bm.tomaS + 0.05, bm.tomaA * 0.6, 0.025, { c: PAL.GR });
+  // En pared lateral llega por un tubo de 3" Ø (plano de la concesionaria), enterrado a 0.60 m
   cable(
     [
       [xT, -bm.tomaF / 2, 0],
       [xT, -bm.tomaF / 2, bm.tomaS]
     ],
-    0.03,
+    bm.ubic === "lateral" ? 0.0445 : 0.03,
     "#8f9aa6"
   );
   marca("Caja toma F1", [bm.tomaA * 0.3, yT, bm.tomaS + bm.tomaH * 0.8]);
-  marca("Acometida", [xT, -bm.tomaF / 2 - 0.03, bm.tomaS * 0.4]);
+  marca(bm.ubic === "lateral" ? 'Tubo de 3" Ø (0.60 m bajo el suelo)' : "Acometida", [
+    xT,
+    -bm.tomaF / 2 - 0.03,
+    bm.tomaS * 0.4
+  ]);
   abajo.forEach((fila, i) => {
     let x = bm.tomaA + bm.sepT;
     fila.forEach((m, j) => {

@@ -127,7 +127,9 @@ function ctx(p = estado()) {
       base: g("bmBase") === "" ? 0.05 : n("bmBase"),
       hMax: n("bmHmax") || 1.8,
       filas: Math.max(1, Math.round(n("bmFilas") || 2)),
-      dist: g("bmDist") === "" ? 1 : n("bmDist")
+      dist: g("bmDist") === "" ? 1 : n("bmDist"),
+      // En pared lateral (tubo de 3" Ø a 0.60 m bajo el suelo); sin el campo, en el muro frontal (canalizado de 10 × 10 cm)
+      ...(g("bmUbic") === "lateral" ? { ubic: "lateral" } : {})
     },
     // Alturas de montaje desde el NPT (m), para el diagrama de alturas (js/planos/alturas.js)
     alt: {

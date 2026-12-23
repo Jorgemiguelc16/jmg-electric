@@ -368,6 +368,8 @@ const HLP = {
     "Criterio del proyectista. Longitud del tubo que protege el conductor de puesta a tierra entre el pozo y el tablero. Con un conductor de 10 mm² o menos es de tubería metálica (Regla 060-806(3)); con uno mayor, de PVC.",
   bmConc:
     "Dato de la concesionaria. Nombre de la concesionaria cuyas medidas se usan en el banco de medidores (lámina IE-05); se rotula como fuente de las medidas.",
+  bmUbic:
+    'Dato de la concesionaria (planos «Banco de medidores en 2 filas» y «… en pared lateral» de Luz del Sur). En el muro frontal, la acometida llega por un canalizado de 10 × 10 cm centrado bajo la caja toma; en pared lateral, por un tubo de 3" Ø centrado, a 0.60 m bajo el nivel del suelo.',
   bmLrmA: "Dato de la concesionaria. Ancho de la caja de medidor monofásico (LRM) de la concesionaria.",
   bmLrmH: "Dato de la concesionaria. Alto de la caja de medidor monofásico (LRM) de la concesionaria.",
   bmLtrA: "Dato de la concesionaria. Ancho de la caja de medidor trifásico (LTR) de la concesionaria.",

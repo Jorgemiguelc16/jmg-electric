@@ -70,6 +70,23 @@ export default ({
         await ev("!!bancoMedidores(LAST) && !!tableroGeneral(LAST)"),
         "láminas del banco y del tablero general sin errores"
       );
+      // Banco en pared lateral (plano de la concesionaria): la acometida por un tubo de 3" Ø a 0.60 m bajo el suelo
+      ok(
+        !/EN PARED LATERAL|Tubo de 3/.test(await ev("bancoMedidores(LAST).svg")),
+        'banco en el muro frontal (por defecto): sin el tubo de 3" Ø'
+      );
+      await poner("#bmUbic", "lateral");
+      await ev("update(); 1");
+      const lat = await ev("bancoMedidores(LAST).svg");
+      ok(
+        /EN PARED LATERAL/.test(lat) &&
+          /Tubo de 3(&quot;|")/.test(lat) &&
+          /0\.60 m/.test(lat) &&
+          !!(await ev("bancoGeo(LAST)")),
+        'banco en pared lateral: la lámina rotula el tubo de 3" Ø a 0.60 m bajo el suelo y el 3D se arma'
+      );
+      await poner("#bmUbic", "frontal");
+      await ev("update(); 1");
       // Medidor trifásico en el tipo B, desde el editor de departamentos
       await ev("tipos[1].fases = '3'; update(); 1");
       ok(
