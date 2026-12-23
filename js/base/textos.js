@@ -207,7 +207,7 @@ const GLOSARIO = [
 const FAQ = [
   [
     "Nunca la he usado, ¿por dónde empiezo?",
-    "Por la Parte I del manual: diseña una casa completa en 16 pasos, con una imagen en cada uno. En Guía y manual puede descargar un plano para practicar."
+    "Por la Parte I del manual: diseña una casa completa en 17 pasos, con una imagen en cada uno. En Guía y manual puede descargar un plano para practicar."
   ],
   [
     "¿Cómo cambio la potencia de muchas luminarias a la vez?",
@@ -255,6 +255,10 @@ const FAQ = [
   ]
 ];
 const NOVEDADES = [
+  [
+    "v3.6.0",
+    "Vista 3D del edificio dentro del editor (2D | 3D en la barra de estado), con su propia cinta: los pisos con sus losas, las salidas a su altura de montaje y las tuberías como las mide el cálculo, empotradas en la losa, el contrapiso y los muros (con «Rayos X» se ven a través de los muros), cajas de paso y octogonales, tomacorriente de piso, resaltar un circuito o un sistema, cubo de vistas, barra de navegación, enfocar un ambiente y guardar imagen. Muros y columnas para el 3D: un clic dentro del muro del plano lo toma entero, o en diagonal, inclinado, por el eje o punto por punto (curvos), con muro bajo y mampara de vidrio, columnas rectangulares y circulares; o automáticos del plano. Puertas y ventanas: se toman del plano (revisando cada una antes de agregarla) o se marcan con dos clics; diez tipos con su alzado acotado y medidas editables, lo de encima (muro, sobreluz o nada), hoja de madera, metálica o de vidrio, voltear la hoja y bisagra al otro lado. Zonas especiales: ascensor y ducto que atraviesan todos los pisos (con puerta y cabina) y escalera con sus peldaños. Alinear pisos automático por el plano, simulación de noche y mapa de iluminancia. Todo esto es solo dibujo: no cambia el cálculo. Láminas por sistema (alumbrado; tomacorrientes y cargas especiales; comunicaciones y seguridad) y «Separar por sistemas». Botón LONGITUDES para ocultar o filtrar las longitudes en la pantalla. Revisión del diseño: el alumbrado por su carga como el cálculo (070-3000(3)), aviso de luminarias y tomacorrientes mezclados, «Poner caja» y «Unir a la caja» para las derivaciones, y «Voltear» para los tomacorrientes con la forma anterior (ahora con el círculo en el muro). Ventanas Propiedades (con el alzado del montaje), Tablero, Revisión, Datos del proyecto y Muros, puertas y ventanas con estilo de programa de dibujo, y botón de maximizar en todas las que se mueven. Caja octogonal honda en las salidas empotradas (criterio, Parámetros › Materiales) y banco de medidores en pared lateral (tubo de 3 pulgadas, Luz del Sur). El plano que falta en un navegador se trae solo de la nube. Editor más rápido en edificios grandes y deshacer más liviano."
+  ],
   [
     "v3.5.1",
     "La plataforma se muda a su nueva dirección, jmg-electric.web.app (el sitio de pruebas, a jmg-electric-beta.web.app): se ingresa con la misma cuenta y los proyectos de la nube aparecen solos, con sus planos. En la dirección anterior, un aviso lleva a la nueva y permite descargar el respaldo de lo guardado en ese navegador para restaurarlo allá. Corrección en la tabla de calibres de Luz del Sur del banco de medidores: el suministro monofásico de hasta 10 kW pide como mínimo el conductor N.° 06 (16 mm²), como dicen las láminas de la concesionaria (antes decía «máximo»). Aviso de derechos de autor en el ingreso y en Acerca de."

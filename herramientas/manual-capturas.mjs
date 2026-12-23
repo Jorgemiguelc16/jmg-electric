@@ -144,6 +144,8 @@ await ev(`(() => {
     v1: s("tomaPA", 6.2, 7.6, 180, "C-6"), te: s("terma", 5.9, 6.2, 180, "C-7", { p: 1500 })
   };
   edCambio(); plVer(-1.6, -1.4, 12.6, 9.6);
+  // Todos con el círculo en el muro y las líneas hacia el ambiente, como se colocan ahora
+  dsVoltearTomas(dsTomasAlReves().map(e => e.id));
   return 1;
 })()`);
 // Ajustar distribución de la sala y una conmutación en el pasadizo (se cierran o se deshacen para las demás fotos)
@@ -182,13 +184,45 @@ await foto("g-conmutaciones", [
 ]);
 await ev("cmCerrar(); edHist(-1); edHist(-1); plVer(-1.6, -1.4, 12.6, 9.6); 1");
 // Con las tuberías trazadas solas (se deshacen después)
-await ev("tuAplicar(tuPropuesta().filter(x => x.si)); edCambio(); p3Modo(true); 1");
+await ev("window.HV0 = ED.hist.atras.length; tuAplicar(tuPropuesta().filter(x => x.si)); edCambio(); p3Modo(true); 1");
 await esperar(1500);
 await foto("g-planta-3d", [
   ["#p3Rib", 1],
   ["#p3Vista .p3-nav", 2]
 ]);
-await ev("p3Modo(false); edHist(-1); 1");
+// Puertas y ventanas tomadas del plano; el 3D con los muros del plano, con Rayos X y con el mapa de iluminancia
+// (las puertas se quitan después, para que no salgan en las demás fotos)
+await ev(
+  "p3Modo(false); DS_SEL.clear(); edCambio(); window.AB0 = JSON.stringify(EPL.abs || []); abPrevEmpezar(abDelPlano()); abPrevAceptar(); abAbrir(null, 'puertas'); 1"
+);
+await esperar(700);
+await foto("g-3d-puertas", [
+  ["#abDlg .abw-nav", 1],
+  ["#abDlg .abw-fig", 2],
+  ["#abDlg .abw-props", 3],
+  ['#abDlg [data-ab="plano"]', 4]
+]);
+await ev("abCerrar(); P3.muros = 'plano'; P3.rx = true; p3Modo(true); 1");
+await esperar(1500);
+await foto("g-3d-rayosx");
+// Con las luminarias del tipo L1 (sin tipo no aportan flujo); luego vuelven a quedar sin tipo, como en la guía
+await ev(
+  "P3.rx = false; P3.luz = 'lux'; window.LT1 = dsD().els.filter(e => e.k === 'luz'); LT1.forEach(e => (e.lt = 'L1')); edCambio(); p3Render(true); 1"
+);
+await esperar(1500);
+await foto("g-3d-lux");
+await ev(
+  "P3.luz = 'dia'; P3.muros = 'dib'; p3Modo(false); EPL.abs = JSON.parse(AB0); LT1.forEach(e => delete e.lt); while (ED.hist.atras.length > HV0) edHist(-1); 1"
+);
+// Ventana Propiedades de un tomacorriente (doble clic)
+await ev("elAbrir(A.t2.id); 1");
+await esperar(500);
+await foto("g-propiedades", [
+  ["#elC .elw-ficha", 1],
+  ["#elC .elw-mont", 2],
+  ["#elC .elw-g", 3]
+]);
+await ev("elCerrar(); DS_SEL.clear(); edCambio(); 1");
 await cinta("insertar");
 await foto("g-insertar", [
   ['#editor [data-pl="biblio"]', 1],

@@ -116,7 +116,7 @@ B+=paso("Revisar el diseño",{
  haga:["Pulse <b>Inicio › Revisar diseño</b>.","Lea cada observación (2). El botón <b>Ver</b> (3) la muestra en el plano.","Corrija y vuelva a revisar hasta no tener avisos."],
  vera:"Las observaciones de seguridad van primero y en rojo; luego los avisos y al final las notas. Las notas son solo información.",
  no:"«1 baño sin ducha reconocida» es una nota del ejemplo. Elija en el plano las líneas de la ducha y use clic derecho › <b>Es una ducha o tina</b>: así se mide la distancia a los tomacorrientes. El número de salidas por circuito (1) es un límite que puede cambiar.",
- fig:["g-revision","Revisión del diseño, sin avisos y con dos notas."]});
+ fig:["g-revision","Revisión del diseño: los criterios editables (1), las observaciones por gravedad (2) y el botón Ver (3)."]});
 
 B+=paso("Ver el cálculo",{
  haga:["Pulse <b>Láminas › Datos para el cálculo</b>.","Compruebe que diga <b>Sí: con este diseño</b> (1).","Elija el tablero (2): verá cada circuito con sus salidas, su largo y su caída de tensión (4).","En <b>Ver en el plano</b> (3) puede elegir un circuito y verlo resaltado."],
@@ -129,6 +129,12 @@ B+=paso("Escribir los cables en el plano",{
  haga:["En <b>Datos para el cálculo › Resumen</b>, baje hasta el final.","Pulse <b>Escribir en el plano los conductores y diámetros del cálculo</b>."],
  vera:"Cada tubería muestra sus cables, su sección y su diámetro.",
  no:"Si después cambia el diseño, pulse el botón otra vez."});
+
+B+=paso("Ver la casa en 3D",{
+ haga:["En la barra de estado, abajo a la derecha, pulse <b>3D</b>. La cinta cambia por la del 3D (1).","Arrastre para girar la casa; la rueda del mouse acerca y aleja. La barra de la derecha y el cubo de vistas (2) también la mueven.","Para ver las tuberías dentro de los muros, en la pestaña <b>Mostrar</b> marque <b>Rayos X</b>.","Para seguir dibujando, pulse <b>Plano 2D</b> o <b>2D</b> en la barra de estado."],
+ vera:"La casa con sus pisos y sus muros, las salidas a su altura de montaje y las tuberías por el techo, el piso y los muros, como las mide el cálculo.",
+ no:`Para que se vea como la obra, tome las puertas y ventanas del plano y dibuje los muros en <b>Vista › Puertas y ventanas</b> y <b>Muros y columnas</b> (ver ${refCap("Vista 3D del edificio")}). Nada de esto cambia el cálculo.`,
+ fig:["g-planta-3d","La casa de ejemplo en 3D: la cinta del 3D (1) y la barra para moverse (2)."]});
 
 B+=paso("Hacer la lámina en PDF",{
  haga:["Pulse <b>Láminas › Láminas</b>.","Deje el papel (1) y la escala (2) en <b>Automático</b>.","En «Qué va en la lámina» (3), elija la planta.","Pulse <b>Imprimir o guardar PDF</b> (4).","En la ventana del navegador, en <b>Destino</b>, elija <b>Guardar como PDF</b>."],
@@ -175,6 +181,14 @@ B+=tbl(["Quiero…","Camino"],[
  ["Quitar del todo una capa de arquitectura","<b>Inicio › Capas</b>, elíjala y pulse <b>Eliminar</b>. Se recupera con <b>Restaurar eliminadas</b>."],
  ["Ver el diseño sin las áreas","<b>Dibujo</b> › desmarque <b>Mostrar las áreas</b>. El cálculo no cambia."],
  ["Quitar números que estorban","<b>Dibujo › Longitud › No mostrar</b>, o clic derecho en una tubería › <b>Ocultar sus etiquetas</b>."],
+ ["Una lámina de alumbrado y otra de tomacorrientes","<b>Láminas › Láminas</b> › <b>Separar por sistemas</b>, o elija el <b>Contenido</b> de cada lámina."],
+ ["Ocultar las longitudes mientras diseño","Botón <b>LONGITUDES</b> de la barra de estado; su <b>▾</b> elige por sistema o por circuito. Las láminas no cambian."],
+ ["Ver el diseño en 3D","<b>3D</b> en la barra de estado. Para volver, <b>2D</b>."],
+ ["Ver las tuberías dentro de los muros","En el 3D, <b>Mostrar › Rayos X</b>."],
+ ["Poner las puertas y ventanas en el 3D","<b>Vista › Puertas y ventanas</b> › <b>Tomar del plano…</b>; revise las resaltadas y pulse <span class=\"k\">Intro</span>."],
+ ["Levantar los muros como en el plano","<b>Vista › Muros y columnas</b>: un clic dentro de cada muro del plano lo toma entero."],
+ ["Marcar un ascensor, una escalera o un ducto","<b>Vista › Ascensor</b>, <b>Escalera</b> o <b>Ducto</b> y un clic dentro de su contorno."],
+ ["Ver cómo ilumina cada ambiente","En el 3D, <b>Luz › Mapa de iluminancia</b> o <b>Noche</b>."],
  ["Una lámina con todos los pisos","<b>Láminas › Láminas</b> › Qué va en la lámina › <b>Todo el diseño eléctrico</b>."],
  ["Una lámina por piso","<b>Láminas › Una por planta</b>."],
  ["Cambiar el plano del arquitecto por uno nuevo","<b>Inicio › Actualizar arquitectura</b>. El diseño no se pierde."]]);
@@ -208,8 +222,12 @@ B+=tbl(["Lo que pasa","Por qué","Qué hacer"],[
  ["El cálculo no cambia al dibujar","El proyecto usa los datos escritos","<b>Láminas › Datos para el cálculo</b> › elija <b>Sí: con este diseño</b>."],
  ["Dice «pendiente»","Falta un dato","Pase el mouse por encima: dice cuál falta."],
  ["Dice REVISAR en rojo","Algo no cumple la norma","<b>Resultados › Verificaciones</b>: lea cuál y pulse <b>Ir a…</b>"],
+ ["La Revisión dice «tomacorriente con las líneas contra el muro»","Se colocó con la forma anterior","Pulse <b>Voltear</b>: queda con el círculo en el muro, en el mismo punto."],
+ ["La Revisión dice «derivación sin caja» o «tubería que pasa por una caja sin unirse a ella»","Una tubería se deriva de otra sin caja, o pasa por encima de una caja","Pulse <b>Poner caja</b> o <b>Unir a la caja</b>: las tuberías conservan su circuito, conductores y diámetro."],
+ ["En el 3D los pisos no quedan uno encima del otro","Los puntos base de las plantas no coinciden","<b>Inicio › Alinear pisos</b>."],
+ ["El editor dice que falta el plano","El plano DXF no está en este navegador","Espere: se trae solo de la nube. El diseño está a salvo; si la nube no tiene el plano, ábralo otra vez desde su computadora."],
  ["El PDF sale girado o cortado","Se imprimió con una impresora","En <b>Destino</b>, elija <b>Guardar como PDF</b>."],
- ["No encuentro mi proyecto","Está en otra cuenta, otro navegador o en el sitio de pruebas","Ingrese con la misma cuenta. El sitio oficial y el de pruebas guardan por separado."],
+ ["No encuentro mi proyecto","Está en otra cuenta, otro navegador, en la dirección anterior o en el sitio de pruebas","Ingrese con la misma cuenta en <b>jmg-electric.web.app</b>: los proyectos de la nube aparecen solos. Los que solo estaban en el navegador de la dirección anterior se pasan con <b>Descargar respaldo</b> y <b>Restaurar</b>. El sitio oficial y el de pruebas guardan por separado."],
  ["La pantalla se ve rara después de una actualización","El navegador usa archivos viejos","Pulse <span class=\"k\">Ctrl</span> + <span class=\"k\">F5</span>."]]);
 B+=`<p>¿Sigue sin salir? Escriba desde <b>Soporte</b>, en el menú de inicio. Cuente qué quería hacer, qué pulsó y qué apareció; una captura de pantalla ayuda mucho.</p>`;
 B+=fin;

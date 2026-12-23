@@ -191,7 +191,7 @@ const RHO_CU = 0.0175,
   IMIN_UNI = 40,
   IMIN_DPTO = 25;
 const SQ3 = Math.sqrt(3),
-  VERSION = "v3.5.1";
+  VERSION = "v3.6.0";
 /* Sitio de pruebas (jmg-electric-beta.web.app; antes jorgemiguelc16.github.io/jmg-electric-beta/, y la copia local
    localhost:8080/jmg-electric-beta/): el mismo código que el oficial, pero guarda sus proyectos aparte, con sus propios
    nombres en el navegador (en la dirección vieja los dos sitios compartían el almacenamiento: el mismo dominio) */
