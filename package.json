@@ -28,7 +28,8 @@
     "edificio": "node herramientas/edificio-prueba.mjs",
     "huella-3d": "node herramientas/edificio-prueba.mjs 3 2 --huella-3d",
     "verificar": "node herramientas/verificar.mjs",
-    "subir-version": "node herramientas/version.mjs"
+    "subir-version": "node herramientas/version.mjs",
+    "preparar-sitio": "node herramientas/preparar-sitio.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

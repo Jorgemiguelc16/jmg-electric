@@ -52,10 +52,18 @@ Entre cambio y cambio: `npm run mapa -- texto` (dónde está algo: pantalla, fun
 
 ## Publicar
 
-- **Sitio de pruebas** (rama `diseno` → remoto `beta`, carpeta `/jmg-electric-beta/`): `npm run subir-version -- 3.5.0-bN`
-  (todas las `?v=` de `index.html`), commit, `git checkout diseno && git merge --ff-only orden`, volver a `orden`, `git push beta diseno:main`.
-- **Oficial** (`origin/main`, tags `vX.Y.Z`): solo con aprobación; antes actualizar manual (`manual/`), PDF, `NOVEDADES`
-  y ayudas de cada criterio nuevo; versión con `npm run subir-version -- X.Y.Z` (`?v=`, `package.json`, `VERSION`).
+- **Sitio de pruebas** (rama `diseno`): `npm run subir-version -- 3.5.0-bN` (todas las `?v=` de `index.html`), commit,
+  `git checkout diseno && git merge --ff-only orden`, volver a `orden`; publicar en `jmg-electric-beta.web.app`.
+- **Oficial** (rama `main`, tags `vX.Y.Z`): solo con aprobación; antes actualizar manual (`manual/`), PDF, `NOVEDADES`
+  y ayudas de cada criterio nuevo; versión con `npm run subir-version -- X.Y.Z` (`?v=`, `package.json`, `VERSION`);
+  publicar en `jmg-electric.web.app`.
+- **Firebase Hosting** (proyecto `jmg-electric-c3904`, destinos `beta` y `oficial` en `.firebaserc`):
+  `npm run preparar-sitio -- diseno --probar` (o `main`) arma `sitio/` solo con lo de la plataforma (nada de
+  herramientas, pruebas ni guías; aviso de derechos en cada .js/.css) y lo prueba; luego
+  `npx firebase deploy --only hosting:beta` (u `hosting:oficial`). Necesita `npx firebase login` (lo hace Jorge).
+- **Mudanza (en curso)**: los sitios viejos de GitHub Pages (`origin/main`, `beta` → `jorgemiguelc16.github.io`) muestran
+  el aviso de mudanza (`js/interfaz/mudanza.js`) hasta que Jorge ponga privados los repositorios; después solo Firebase.
+- `BETA` se reconoce por la dirección (`sitioBeta`: `jmg-electric-beta.*` o la ruta `/jmg-electric-beta/`).
 - Trabajo diario en la rama `orden`.
 
 ## Seguridad (pendiente)

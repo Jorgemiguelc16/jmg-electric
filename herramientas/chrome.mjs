@@ -10,7 +10,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const esperar = ms => new Promise(r => setTimeout(r, ms));
 
-export async function abrirApp() {
+/* op (opcional): url, otra dirección en vez de index.html de esta carpeta (el sitio armado, npm run preparar-sitio);
+   antes(cdp), lo que se hace antes de cargarla (activar la red o la consola); alEvento(d), cada aviso de Chrome */
+export async function abrirApp(op = {}) {
   const CHROME =
     process.env.CHROME ||
     [
@@ -50,6 +52,7 @@ export async function abrirApp() {
   ws.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.id && pend[d.id]) pend[d.id](d);
+    else if (d.method && op.alEvento) op.alEvento(d);
   };
   const cdp = (method, params = {}) =>
     new Promise(r => {
@@ -66,7 +69,8 @@ export async function abrirApp() {
   const J = async expr => JSON.parse(await ev(`JSON.stringify(${expr})`));
   // Carga la plataforma
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
-  await cdp("Page.navigate", { url: pathToFileURL(join(raiz, "index.html")).href });
+  if (op.antes) await op.antes(cdp);
+  await cdp("Page.navigate", { url: op.url || pathToFileURL(join(raiz, "index.html")).href });
   for (let i = 0; i < 80; i++) {
     await esperar(250);
     try {

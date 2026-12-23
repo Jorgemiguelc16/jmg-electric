@@ -1,1 +1,8 @@
-{ "projects": { "default": "jmg-electric-c3904" } }
+{
+  "projects": { "default": "jmg-electric-c3904" },
+  "targets": {
+    "jmg-electric-c3904": {
+      "hosting": { "oficial": ["jmg-electric"], "beta": ["jmg-electric-beta"] }
+    }
+  }
+}

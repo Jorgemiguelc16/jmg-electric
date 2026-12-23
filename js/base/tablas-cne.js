@@ -192,9 +192,11 @@ const RHO_CU = 0.0175,
   IMIN_DPTO = 25;
 const SQ3 = Math.sqrt(3),
   VERSION = "v3.5.0";
-// Sitio de pruebas (jorgemiguelc16.github.io/jmg-electric-beta/): el mismo código que el oficial, pero guarda sus
-// proyectos aparte (los dos sitios comparten el almacenamiento del navegador porque están en el mismo dominio)
-const BETA = typeof location !== "undefined" && location.pathname.includes("/jmg-electric-beta/");
+/* Sitio de pruebas (jmg-electric-beta.web.app; antes jorgemiguelc16.github.io/jmg-electric-beta/, y la copia local
+   localhost:8080/jmg-electric-beta/): el mismo código que el oficial, pero guarda sus proyectos aparte, con sus propios
+   nombres en el navegador (en la dirección vieja los dos sitios compartían el almacenamiento: el mismo dominio) */
+const sitioBeta = (ruta, host) => ruta.includes("/jmg-electric-beta/") || /^jmg-electric-beta\./.test(host),
+  BETA = typeof location !== "undefined" && sitioBeta(location.pathname, location.hostname);
 const SIST = {
   mono220: { tri: false, V: 220, kI: 1, K: 2, n: 2, txt: "1φ 220 V", nom: "Monofásico 220 V", fases: ["—"] },
   tri220: {

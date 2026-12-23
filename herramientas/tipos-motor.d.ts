@@ -4,6 +4,6 @@
    - localStorage: los niveles de iluminación recordados en este navegador (luxRecordado y luxRecordar,
      js/calculo/iluminacion.js), siempre dentro de try;
    - estado(): el proyecto abierto, solo como valor por defecto de ctx() cuando la interfaz no pasa el proyecto. */
-declare const location: { pathname: string } | undefined;
+declare const location: { pathname: string; hostname: string } | undefined;
 declare const localStorage: { getItem(k: string): string | null; setItem(k: string, v: string): void };
 declare function estado(): Record<string, any>;
