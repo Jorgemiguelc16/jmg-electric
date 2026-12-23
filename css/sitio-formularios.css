@@ -505,3 +505,26 @@ dl.spec dd {
   padding: 5px 10px;
   margin-left: 6px;
 }
+
+/* Antes escritos en línea en index.html (style=""): las mismas medidas */
+.svg-defs {
+  position: absolute;
+}
+.hint.hint-carga {
+  padding: 16px;
+}
+#openMsg {
+  margin: 0 0 12px;
+}
+.hint.hint-sep {
+  margin-top: 12px;
+}
+.hint.hint-firma {
+  font-size: 13px;
+}
+.two.two-sep {
+  margin-top: 22px;
+}
+.fs.fs-0 {
+  padding: 0;
+}

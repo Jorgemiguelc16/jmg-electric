@@ -32,6 +32,15 @@
   mk("line", { x1: 40, y1: 850, x2: 560, y2: 850, "stroke-dasharray": "4 6" }, o);
 })();
 
+/* Foto del creador: si no carga, sus iniciales (antes, onerror escrito en index.html). Puede haber fallado antes de
+   que este archivo se cargue: entonces se cambia de una vez */
+document.querySelectorAll("img.avatar.foto").forEach(img => {
+  const iniciales = () =>
+    img.replaceWith(Object.assign(document.createElement("div"), { className: "avatar", textContent: "JMG" }));
+  if (img.complete && !img.naturalWidth) iniciales();
+  else img.addEventListener("error", iniciales);
+});
+
 /* ================= Contenido estático ================= */
 {
   const li = t =>

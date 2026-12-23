@@ -82,7 +82,8 @@
     <link rel="stylesheet" href="css/plano-oscuro.css?v=3.5.0-b6" />
   </head>
   <body class="sin-acceso">
-    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <!-- Dibujos que se reusan con <use>: las letras del logo -->
+    <svg width="0" height="0" class="svg-defs" aria-hidden="true">
       <defs>
         <g id="jmg-letras" fill="#ffc800">
           <path d="M159 623H307V733H445V285H594V872H159Z" />
@@ -141,6 +142,7 @@
       </g>
     </svg>
 
+    <!-- ================= Sitio: inicio, proyectos, cuenta, normas, guía y ajustes (js/interfaz/sitio.js, js/interfaz/inicio.js) ================= -->
     <div class="page">
       <header class="jtop">
         <button type="button" class="jtop-marca" data-go="inicio" title="Ir al inicio"
@@ -571,7 +573,7 @@
               ><h2>Administración</h2
               ><p>Su panel de trabajo: cuentas, agenda, pendientes y notas. Solo usted lo ve.</p></div
             >
-            <div id="admCuerpo"><p class="hint" style="padding: 16px">Cargando…</p></div>
+            <div id="admCuerpo"><p class="hint hint-carga">Cargando…</p></div>
           </section>
 
           <!-- ================= ACERCA DE ================= -->
@@ -617,12 +619,7 @@
                   <h2>Creador</h2>
                   <div class="body">
                     <div class="creator">
-                      <img
-                        class="avatar foto"
-                        src="foto.png"
-                        alt="Jorge Miguel Condori Huayllani"
-                        onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'avatar',textContent:'JMG'}))"
-                      />
+                      <img class="avatar foto" src="foto.png" alt="Jorge Miguel Condori Huayllani" />
                       <div
                         ><p class="name">Jorge Miguel Condori Huayllani</p
                         ><p class="role">Fundador de JMG Projects &amp; Energy · Creador de JMG - ELECTRIC</p
@@ -814,9 +811,9 @@
                 ></div
               >
             </div>
-            <p class="hint" id="openMsg" style="margin: 0 0 12px"></p>
+            <p class="hint" id="openMsg"></p>
             <div class="card"><div class="tbl-wrap" id="projList"></div></div>
-            <p class="hint" style="margin-top: 12px"
+            <p class="hint hint-sep"
               >Los proyectos quedan en este navegador y, con su cuenta aprobada, también en la nube. Para guardar una
               copia de todos, use «Descargar respaldo»; para llevar uno solo a otra persona, «Exportar» y luego
               «Importar archivo».</p
@@ -1004,7 +1001,7 @@
               ><h2>Normas aplicadas</h2><p>Marco normativo que sustenta cada resultado de la plataforma.</p></div
             >
             <div class="norms" id="normsList"></div>
-            <div class="two" style="margin-top: 22px">
+            <div class="two two-sep">
               <div class="card"
                 ><h2>Criterios de cálculo adoptados</h2><div class="body"><ol class="docs" id="critList"></ol></div
               ></div>
@@ -1086,7 +1083,7 @@
                 longitudes en las ventanas de datos.</p
               >
             </div>
-            <div class="two" style="margin-top: 22px">
+            <div class="two two-sep">
               <div class="card"
                 ><h2>Glosario</h2><div class="body"><dl class="gloss" id="glossList"></dl></div
               ></div>
@@ -1114,7 +1111,7 @@
                   <div class="body">
                     <p class="eyebrow">JMG Projects &amp; Energy</p>
                     <h3>Jorge Miguel Condori Huayllani</h3>
-                    <p class="hint" style="font-size: 13px">Fundador · Creador de JMG - ELECTRIC</p>
+                    <p class="hint hint-firma">Fundador · Creador de JMG - ELECTRIC</p>
                     <ul class="contact-list">
                       <li
                         ><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
@@ -1149,7 +1146,7 @@
               <div class="card"
                 ><h2>Enviar un mensaje</h2
                 ><div class="body">
-                  <div class="fs" style="padding: 0">
+                  <div class="fs fs-0">
                     <div class="row">
                       <label
                         >Tipo de mensaje<select id="sp_tipo"
@@ -1272,6 +1269,7 @@
 
     <!-- ================= JMG - ELECTRIC 2.0 · Aplicación del proyecto ================= -->
     <div class="app" id="ws" hidden data-mode="uni">
+      <!-- Barra de título: proyecto, guardado, deshacer y cuenta (js/interfaz/app.js) -->
       <header class="ap-title">
         <span class="jmg-mono ap-logo"
           ><svg viewBox="140 265 1640 625" role="img" aria-label="JMG"><use href="#jmg-letras" /></svg
@@ -1352,6 +1350,7 @@
           ><button type="button" data-act="salir">Salir</button></div
         >
       </header>
+      <!-- Pestañas de la cinta (js/interfaz/app.js) -->
       <nav class="ap-tabs"
         ><button type="button" class="tb file" data-tab-r="archivo">Archivo</button
         ><button type="button" class="tb on" data-tab-r="proyecto">Proyecto</button
@@ -1363,6 +1362,7 @@
         ><button type="button" class="tb" data-tab-r="herr">Herramientas</button
         ><button type="button" class="tb" data-tab-r="ayuda">Ayuda</button></nav
       >
+      <!-- Cinta de opciones del proyecto (js/interfaz/app.js y los archivos de cada botón) -->
       <div class="ap-ribbon"
         ><div class="rib" data-rib="archivo" hidden
           ><div class="rgrp"
@@ -2855,6 +2855,7 @@
           ></div
         ></div
       >
+      <!-- Explorador del proyecto, hoja de resultados y panel (js/interfaz/app.js, js/interfaz/panel.js) -->
       <div class="ap-main">
         <aside class="ap-pane ap-left"
           ><div class="ph"
@@ -2902,7 +2903,9 @@
           <div class="pr-sum" id="wsSum" hidden></div>
         </aside>
       </div>
+      <!-- Barra de estado (js/interfaz/app.js) -->
       <footer class="ap-status" id="wsStatus"></footer>
+      <!-- Datos del cálculo: los campos del proyecto, ocultos aquí; los muestran sus ventanas y el panel (js/proyectos/proyectos.js, KEYS) -->
       <div id="park" hidden data-calc>
         <fieldset id="fs-proy"
           ><legend>Datos del proyecto</legend
@@ -4038,10 +4041,13 @@
             <div class="confirm" id="resetBox"></div> </div
         ></fieldset>
       </div>
+      <!-- Exportar: aviso, abrir un .json y Excel (js/exportar/excel.js, js/proyectos/archivo.js) -->
       <p class="exp-msg" id="expMsg" hidden></p>
       <input type="file" id="fileOpen" accept=".json,application/json" hidden />
+      <!-- Botones ocultos de exportar, que llaman la cinta y los atajos (js/exportar/descargas.js) -->
       <button type="button" id="btnXlsx" hidden>Excel</button><button type="button" id="btnPrint" hidden>PDF</button
       ><button type="button" id="btnSave" hidden>JSON</button>
+      <!-- Editor de diseño sobre el plano, a pantalla completa (js/editor/plano/plano-archivo.js y js/editor/) -->
       <div class="ed" id="editor" hidden role="dialog" aria-modal="true" aria-label="Editor de diseño"
         ><header class="ap-title ed-tit"
           ><span class="jmg-mono ap-logo"
@@ -6977,6 +6983,7 @@
         >
       </div>
     </div>
+    <!-- Planos para AutoCAD (DXF): qué láminas y con qué colores (js/exportar/descargas.js) -->
     <div class="welcome vw-ov" id="dxfDlg" hidden>
       <div class="vw dx-box" role="dialog" aria-modal="true" aria-labelledby="dxfT">
         <div class="vw-bar"
@@ -7052,6 +7059,7 @@
         >
       </div>
     </div>
+    <!-- Estilo del expediente técnico en PDF (js/exportar/descargas.js) -->
     <div class="welcome" id="pdfDlg" hidden>
       <div class="wl-box" role="dialog" aria-modal="true" aria-labelledby="pdfT">
         <button class="wl-x" type="button" data-pd="close" aria-label="Cerrar">×</button>
@@ -7087,7 +7095,7 @@
         >
       </div>
     </div>
-    <!-- Administrador de capas del editor de diseño (js/editor/capas.js) -->
+    <!-- Administrador de capas del editor de diseño (js/editor/plano/capas.js) -->
     <div class="welcome vw-ov" id="capasDlg" hidden>
       <div class="vw ca-box" role="dialog" aria-modal="true" aria-labelledby="caT">
         <div class="vw-bar"
@@ -7188,7 +7196,7 @@
         >
       </div>
     </div>
-    <!-- Tablero del editor de diseño: nombre y circuitos (js/editor/diseno-*.js) -->
+    <!-- Tablero del editor de diseño: nombre y circuitos (js/editor/dibujo/tablero.js) -->
     <div class="welcome vw-ov" id="tabDlg" hidden>
       <div class="vw ta-box" role="dialog" aria-modal="true" aria-labelledby="taT">
         <div class="vw-bar"
@@ -7274,7 +7282,7 @@
         >
       </div>
     </div>
-    <!-- Editor de un símbolo: relleno, tamaño, letra y grosor (criterio del proyectista; js/editor/diseno-*.js) -->
+    <!-- Editor de un símbolo: relleno, tamaño, letra y grosor (criterio del proyectista; js/editor/dibujo/diseno-cinta.js) -->
     <div class="welcome vw-ov" id="simDlg" hidden>
       <div class="vw si-box" role="dialog" aria-modal="true" aria-labelledby="siT">
         <div class="vw-bar"
@@ -7323,7 +7331,7 @@
         >
       </div>
     </div>
-    <!-- Atajos de teclado del editor (js/editor/plano-*.js) -->
+    <!-- Atajos de teclado del editor (js/editor/plano/plano-comandos.js) -->
     <div class="welcome vw-ov" id="atjDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="atjT">
         <div class="vw-bar"
@@ -7386,7 +7394,7 @@
         >
       </div>
     </div>
-    <!-- Tipos de luminaria del proyecto (js/editor/ (plantas-areas.js … repartir-pasos.js)) -->
+    <!-- Tipos de luminaria del proyecto (js/editor/calculo/luminarias.js) -->
     <div class="welcome vw-ov" id="lumDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="luT">
         <div class="vw-bar"
@@ -7441,7 +7449,7 @@
         >
       </div>
     </div>
-    <!-- Cambios de la arquitectura al actualizarla (js/editor/ (plantas-areas.js … repartir-pasos.js)) -->
+    <!-- Cambios de la arquitectura al actualizarla (js/editor/plano/arquitectura.js) -->
     <div class="welcome vw-ov" id="cmpDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="cmT">
         <div class="vw-bar"
@@ -7469,7 +7477,7 @@
         >
       </div>
     </div>
-    <!-- Capas de muros para detectar los ambientes (js/editor/ (plantas-areas.js … repartir-pasos.js)) -->
+    <!-- Capas de muros para detectar los ambientes (js/editor/ambientes/plantas-areas.js) -->
     <div class="welcome vw-ov" id="murDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="muT">
         <div class="vw-bar"
@@ -7496,7 +7504,7 @@
         >
       </div>
     </div>
-    <!-- Datos del diseño para el cálculo (js/editor/ (plantas-areas.js … repartir-pasos.js)) -->
+    <!-- Datos del diseño para el cálculo (js/editor/calculo/datos-calculo.js) -->
     <div class="welcome vw-ov" id="dcDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="dcT">
         <div class="vw-bar"
@@ -7528,7 +7536,7 @@
         >
       </div>
     </div>
-    <!-- Metrado del diseño (js/editor/ (plantas-areas.js … repartir-pasos.js)) -->
+    <!-- Metrado del diseño (js/editor/calculo/cuadro-metrado.js) -->
     <div class="welcome vw-ov" id="metDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="metT">
         <div class="vw-bar"
@@ -7554,7 +7562,7 @@
         >
       </div>
     </div>
-    <!-- Plantillas y versiones del diseño (js/editor/ (plantas-areas.js … repartir-pasos.js)) -->
+    <!-- Plantillas y versiones del diseño (js/editor/dibujo/bloques-plantillas.js) -->
     <div class="welcome vw-ov" id="plaDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="plaT">
         <div class="vw-bar"
@@ -7625,6 +7633,7 @@
         >
       </div>
     </div>
+    <!-- Versiones del diseño: compararlas o restaurarlas (js/editor/dibujo/bloques-plantillas.js) -->
     <div class="welcome vw-ov" id="verDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="verT">
         <div class="vw-bar"
@@ -7653,7 +7662,7 @@
         >
       </div>
     </div>
-    <!-- Lámina del diseño eléctrico para imprimir o guardar en PDF (js/editor/laminas.js) -->
+    <!-- Lámina del diseño eléctrico para imprimir o guardar en PDF (js/editor/laminas/laminas-ventana.js) -->
     <div class="welcome vw-ov" id="lamDlg" hidden>
       <div class="vw la-box" role="dialog" aria-modal="true" aria-labelledby="laT">
         <div class="vw-bar"
@@ -7758,7 +7767,7 @@
         >
       </div>
     </div>
-    <!-- Propiedades de un elemento del diseño, con doble clic (js/editor/diseno-*.js) -->
+    <!-- Propiedades de un elemento del diseño, con doble clic (js/editor/dibujo/propiedades-ventana.js) -->
     <div class="welcome vw-ov" id="elDlg" hidden>
       <div class="vw el-box" role="dialog" aria-modal="true" aria-labelledby="elT">
         <div class="vw-bar"
@@ -7778,7 +7787,7 @@
         >
       </div>
     </div>
-    <!-- Revisión del diseño (js/editor/diseno-*.js) -->
+    <!-- Revisión del diseño (js/editor/revision/revision.js) -->
     <div class="welcome vw-ov" id="revDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="revT">
         <div class="vw-bar"
@@ -7824,7 +7833,7 @@
         >
       </div>
     </div>
-    <!-- Potencias del diseño (js/editor/potencias.js) -->
+    <!-- Potencias del diseño (js/editor/calculo/potencias.js) -->
     <div class="welcome vw-ov" id="poDlg" hidden>
       <div class="vw" role="dialog" aria-modal="true" aria-labelledby="poT">
         <div class="vw-bar"
@@ -7892,7 +7901,7 @@
         >
       </div>
     </div>
-    <!-- Buscar y reemplazar en el diseño (js/editor/seleccion.js) -->
+    <!-- Buscar y reemplazar en el diseño (js/editor/dibujo/seleccion.js) -->
     <div class="welcome vw-ov" id="brDlg" hidden>
       <div class="vw br-box" role="dialog" aria-modal="true" aria-labelledby="brT">
         <div class="vw-bar"
@@ -7966,7 +7975,7 @@
         >
       </div>
     </div>
-    <!-- Biblioteca de símbolos de la Norma DGE del editor de diseño (js/editor/diseno-*.js) -->
+    <!-- Biblioteca de símbolos de la Norma DGE del editor de diseño (js/editor/dibujo/biblioteca.js) -->
     <div class="welcome vw-ov" id="bibDlg" hidden>
       <div class="vw bi-box" role="dialog" aria-modal="true" aria-labelledby="biT">
         <div class="vw-bar"
@@ -8002,8 +8011,8 @@
       </div>
     </div>
     <!-- Ambientes e iluminación: una sola ventana con dos pestañas. «Ambientes del diseño»: cada área con su tipo, piso,
-     área, iluminancia y reglas del CNE (js/editor/ (plantas-areas.js … repartir-pasos.js)); «Niveles de iluminación»: la EM.010 por uso, el criterio
-     del proyectista y los ambientes propios, y la elección del tipo de un ambiente (js/editor/iluminacion-ventana.js) -->
+     área, iluminancia y reglas del CNE (js/editor/ambientes/ambientes.js); «Niveles de iluminación»: la EM.010 por uso, el criterio
+     del proyectista y los ambientes propios, y la elección del tipo de un ambiente (js/editor/ambientes/iluminacion-ventana.js) -->
     <div class="welcome vw-ov" id="ambDlg" hidden>
       <div class="vw rev-box am-box" role="dialog" aria-modal="true" aria-labelledby="amT">
         <div class="vw-bar"
@@ -8119,6 +8128,7 @@
     </div>
     <!-- Colocar luminarias: matriz uniforme y centrada en cada ambiente con las luminarias que pide el cálculo de
      iluminación, con vista previa en el plano (js/editor/ambientes/luminarias-auto.js) -->
+    <!-- Colocar luminarias en los ambientes elegidos (js/editor/ambientes/colocar-ventana.js) -->
     <div class="welcome vw-ov" id="lcDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="lcT">
         <div class="vw-bar"
@@ -8160,6 +8170,7 @@
     </div>
     <!-- Ajustar distribución de luminarias de un ambiente: forma, separaciones y tipos, con vista previa en el plano y
      el resultado del cálculo de iluminación al instante (js/editor/ambientes/distribucion-ventana.js) -->
+    <!-- Ajustar distribución de las luminarias de un ambiente (js/editor/ambientes/distribucion-ventana.js) -->
     <div class="welcome vw-ov ad-ov" id="adDlg" hidden>
       <div class="vw ad-box" role="dialog" aria-modal="false" aria-labelledby="adT">
         <div class="vw-bar"
@@ -8191,6 +8202,7 @@
     </div>
     <!-- Conmutaciones: interruptores de tres y cuatro vías que encienden las mismas luminarias, con su revisión y
      sugerencias; sin fondo oscuro para elegir en el plano (js/editor/ambientes/conmutaciones.js) -->
+    <!-- Conmutaciones: interruptores de tres y cuatro vías (js/editor/ambientes/conmutaciones.js) -->
     <div class="welcome vw-ov ad-ov" id="cmDlg" hidden>
       <div class="vw ad-box" role="dialog" aria-modal="false" aria-labelledby="cnT">
         <div class="vw-bar"
@@ -8213,6 +8225,7 @@
     </div>
     <!-- Colocar tomacorrientes: en cada ambiente de vivienda, los que pide el CNE-Utilización (Regla 150-702), pegados
      al muro, con vista previa en el plano (js/editor/ambientes/tomacorrientes-auto.js) -->
+    <!-- Colocar tomacorrientes (CNE-U 150-702; js/editor/ambientes/colocar-ventana.js) -->
     <div class="welcome vw-ov" id="ctDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="ctT">
         <div class="vw-bar"
@@ -8252,6 +8265,7 @@
     </div>
     <!-- Colocar interruptores (diseño automático B3a): en cada ambiente con luminarias, su interruptor junto a la
      puerta y su letra de encendido (js/editor/ambientes/interruptores-auto.js) -->
+    <!-- Colocar interruptores (js/editor/ambientes/colocar-ventana.js) -->
     <div class="welcome vw-ov" id="itDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="itT">
         <div class="vw-bar"
@@ -8292,6 +8306,7 @@
     </div>
     <!-- Asignar circuitos (diseño automático B3b): reparte las salidas en circuitos de los tableros dibujados
      (js/editor/ambientes/circuitos-auto.js) -->
+    <!-- Asignar circuitos (Regla 070-3000; js/editor/ambientes/colocar-ventana.js) -->
     <div class="welcome vw-ov" id="acDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="acT">
         <div class="vw-bar"
@@ -8331,6 +8346,7 @@
     </div>
     <!-- Trazar tuberías (diseño automático B4): une las salidas de cada circuito desde el tablero
      (js/editor/ambientes/tuberias-auto.js) -->
+    <!-- Trazar tuberías (js/editor/ambientes/colocar-ventana.js) -->
     <div class="welcome vw-ov" id="tuDlg" hidden>
       <div class="vw rev-box" role="dialog" aria-modal="true" aria-labelledby="tuT">
         <div class="vw-bar"
@@ -8368,6 +8384,7 @@
         >
       </div>
     </div>
+    <!-- Confirmar una acción: confirmar() (js/interfaz/app.js) -->
     <div class="welcome" id="cfmDlg" hidden>
       <div class="wl-box cf-box" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmTxt">
         <button class="wl-x" type="button" data-cf="no" aria-label="Cerrar">×</button>
@@ -8380,6 +8397,7 @@
         >
       </div>
     </div>
+    <!-- Bienvenida (js/interfaz/inicio.js) -->
     <div class="welcome" id="welcome" hidden>
       <div class="wl-box" role="dialog" aria-modal="true" aria-labelledby="wlT">
         <button class="wl-x" type="button" data-wl="close" aria-label="Cerrar">×</button>
@@ -8427,6 +8445,7 @@
         >
       </div>
     </div>
+    <!-- Ingresar a la cuenta (js/cuenta/acceso.js) -->
     <div class="acceso" id="acceso" role="dialog" aria-modal="true" aria-labelledby="accT">
       <div class="acc-foto"
         ><div class="acc-lema">

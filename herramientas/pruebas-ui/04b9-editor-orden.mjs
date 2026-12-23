@@ -1,9 +1,9 @@
-/* Pruebas de la interfaz · Deshacer incremental (js/proyectos/historial.js): cada paso guarda solo lo que cambió y
+/* Pruebas de la interfaz · Orden del código (etapas E2 a E5). Deshacer incremental (js/proyectos/historial.js): cada paso guarda solo lo que cambió y
    deshacer y rehacer devuelven exactamente el mismo estado. Copia del diseño de cada cambio (edSnapTurno): se hace
    pocas veces y nunca queda vieja. Las versiones rápidas (fmt, vectores del 3D, muro más cercano) dan lo mismo que
-   las de antes.
+   las de antes. Sin eventos escritos en index.html: la foto del creador que no carga deja sus iniciales.
    Se cargan desde herramientas/pruebas-ui.mjs, en el orden del nombre del archivo; reciben los ayudantes comunes. */
-export default ({ prueba, ev, J, ejemplo, OX, OY, abrirPlano }) => {
+export default ({ prueba, ev, J, esperar, ejemplo, OX, OY, abrirPlano }) => {
   prueba(
     "Deshacer incremental: cada paso guarda solo lo que cambió, deshacer y rehacer vuelven al mismo texto, la huella de un plano viejo se encuentra",
     async ok => {
@@ -151,6 +151,20 @@ export default ({ prueba, ev, J, ejemplo, OX, OY, abrirPlano }) => {
       ok(
         r.mu === 0 && r.cerca > 100,
         `muro más cercano: ${r.cerca} puntos cerca de un muro, el mismo lado que revisándolos todos (${r.mu} distintos)`
+      );
+    }
+  );
+  prueba(
+    "Sin eventos escritos en index.html: la foto del creador que no carga deja sus iniciales (js/interfaz/sitio.js)",
+    async ok => {
+      ok(await ev("!!document.querySelector('.creator img.avatar.foto')"), "la foto del creador está en la página");
+      await ev("document.querySelector('.creator img.avatar.foto').src = 'no-existe.png'; 1");
+      await esperar(400);
+      ok(
+        await ev(
+          "(() => { const d = document.querySelector('.creator .avatar'); return d.tagName === 'DIV' && d.textContent === 'JMG'; })()"
+        ),
+        "con la foto rota quedan las iniciales «JMG»"
       );
     }
   );
