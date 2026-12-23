@@ -223,6 +223,16 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
     tubs = els.filter(t => t.t === "tub" && Array.isArray(t.pts) && t.pts.length >= 4),
     nivel = new Map(),
     tol = 0.01 / f,
+    // Ambientes de cada piso (por su nivel z), filtrados una vez para todas las tuberías y cajas
+    ambZ = new Map(),
+    ambDeZ = z => {
+      if (!ambZ.has(z))
+        ambZ.set(
+          z,
+          G.amb.filter(a => Math.abs(a.z - z) < 1e-6)
+        );
+      return ambZ.get(z);
+    },
     // Lo del piso, en el contrapiso (o apenas sobre él con Rayos X); lo del techo, en la losa (o bajo ella)
     zv = z => (z <= 0 ? (P3.rx ? 0.03 : -0.03) : z >= hT - 1e-6 ? (P3.rx ? hT : hT + 0.04) : z),
     P3D = (x, y, u, z) => [(x - u.bx) * f, (y - u.by) * f, u.q.z + zv(z)],
@@ -231,11 +241,7 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
       if (!s || h === null || h >= hT - 0.01 || h < 0.05) return null;
       const x = (s.x - u.bx) * f,
         y = (s.y - u.by) * f,
-        w = p3MuroCerca(
-          x,
-          y,
-          G.amb.filter(a => Math.abs(a.z - u.q.z) < 1e-6)
-        );
+        w = p3MuroCerca(x, y, ambDeZ(u.q.z));
       return w && [w.q[0] - w.n[0] * 0.04, w.q[1] - w.n[1] * 0.04];
     },
     m = { h: 0, v: 0 };
@@ -331,11 +337,7 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
       ...(nv ? { nv, zb: u.q.z, hT } : {}),
       ...(nv === "pared"
         ? {
-            muro: p3MuroCerca(
-              p[0],
-              p[1],
-              G.amb.filter(a => Math.abs(a.z - u.q.z) < 1e-6)
-            )
+            muro: p3MuroCerca(p[0], p[1], ambDeZ(u.q.z))
           }
         : {})
     });
@@ -371,12 +373,35 @@ function p3Tuberias(G, { f, hT, alt, ubic }) {
   );
   return m;
 }
-// Lado de contorno más cercano a (x, y) a menos de 0.45 m: { q (punto en el muro), d (dirección), n (hacia adentro) }
+/* Rectángulo y sentido de cada contorno (se calculan una vez: el modelo se arma de nuevo con contornos nuevos, así
+   que nunca quedan viejos) */
+const P3_POLI = new WeakMap();
+function p3Poli(P) {
+  let o = P3_POLI.get(P);
+  if (!o || o.n !== P.length) {
+    const r = [Infinity, Infinity, -Infinity, -Infinity];
+    P.forEach(([x, y]) => {
+      if (x < r[0]) r[0] = x;
+      if (y < r[1]) r[1] = y;
+      if (x > r[2]) r[2] = x;
+      if (y > r[3]) r[3] = y;
+    });
+    o = { r, n: P.length, s: t3AreaSig(P) > 0 ? 1 : -1 };
+    P3_POLI.set(P, o);
+  }
+  return o;
+}
+/* Lado de contorno más cercano a (x, y) a menos de 0.45 m: { q (punto en el muro), d (dirección), n (hacia adentro) }.
+   Un contorno cuyo rectángulo está más lejos que lo mejor hallado no puede tener un lado más cerca (el punto del lado
+   está dentro del rectángulo): se salta, con el mismo resultado */
 function p3MuroCerca(x, y, amb) {
   let r = null,
     dm = 0.45;
   amb.forEach(({ P }) => {
-    const s = t3AreaSig(P) > 0 ? 1 : -1;
+    const o = p3Poli(P),
+      b = o.r;
+    if (Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])) >= dm) return;
+    const s = o.s;
     P.forEach((a, i) => {
       const b = P[(i + 1) % P.length],
         L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -428,11 +453,18 @@ function p3Modelo() {
     puertas = solido ? p3Puertas() : [],
     lim = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z: Infinity, zt: -Infinity },
     // Ascensores, ductos y escaleras (js/editor/ambientes/zonas-3d.js)
-    Z = zn3Zonas(A, pisos, f);
+    Z = zn3Zonas(A, pisos, f),
+    // Planta de cada elemento, calculada una vez (antes, una vez por cada planta que se ve)
+    plDe = new Map(),
+    plEl = el => {
+      let v = plDe.get(el);
+      if (v === undefined) plDe.set(el, (v = dpPlantaEl(el)));
+      return v;
+    };
   vis.forEach(q => {
     q.plantas.forEach(({ i, bx, by }) => {
       G.plz[i] = { bx, by };
-      const mias = A.filter(a => i < 0 || dpPlantaEl(a) === i),
+      const mias = A.filter(a => i < 0 || plEl(a) === i),
         M = (x, y) => [(x - bx) * f, (y - by) * f],
         P = a => {
           const r = [],
@@ -550,7 +582,7 @@ function p3Modelo() {
         });
       // Salidas a su altura de montaje: lo del techo, bajo el techo; lo demás, en el muro más cercano
       sims.forEach(s => {
-        if (i >= 0 && dpPlantaEl(s) !== i) return;
+        if (i >= 0 && plEl(s) !== i) return;
         const h = alt(s);
         if (h === null || !Number.isFinite(h)) return;
         const [x, y] = M(s.x, s.y),
@@ -591,7 +623,7 @@ function p3Modelo() {
   const U = new Map();
   vis.forEach(q => q.plantas.forEach(({ i, bx, by }) => U.set(i, { q, bx, by })));
   const mt = P3.tub
-      ? p3Tuberias(G, { f, hT, alt, ubic: el => U.get(EPL.plantas.length ? dpPlantaEl(el) : -1) || null })
+      ? p3Tuberias(G, { f, hT, alt, ubic: el => U.get(EPL.plantas.length ? plEl(el) : -1) || null })
       : null,
     nS = G.sims.length;
   // Varios pisos: la columna de referencia (los puntos base) y un aviso si un piso no queda exacto encima del otro

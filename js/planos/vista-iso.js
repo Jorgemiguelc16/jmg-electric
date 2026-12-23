@@ -2,11 +2,16 @@
    Dibuja en líneas (proyección axonométrica) los modelos en metros de los tableros y del banco de medidores
    (js/planos/modelo-tableros.js) y del electrodo de puesta a tierra (js/planos/tierra-vistas.js). Solo usa polígonos,
    líneas y textos, que el DXF conserva. La vista que se gira con el mouse está en js/ventanas/visor-3d.js. */
-// Vectores: resta, producto cruz, producto escalar y unitario (también los usa el visor 3D)
-const t3res = (a, b) => a.map((x, i) => x - b[i]);
+// Vectores: resta, producto cruz, producto escalar y unitario (también los usa el visor 3D, millones de veces en un
+// edificio: con tres componentes, sin map; las mismas operaciones y el mismo resultado)
+const t3res = (a, b) => (a.length === 3 ? [a[0] - b[0], a[1] - b[1], a[2] - b[2]] : a.map((x, i) => x - b[i]));
 const t3cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const t3esc = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const t3uni = a => {
+  if (a.length === 3) {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  }
   const l = Math.hypot(...a) || 1;
   return a.map(x => x / l);
 };

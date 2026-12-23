@@ -1,6 +1,7 @@
 /* Pruebas de la interfaz · Deshacer incremental (js/proyectos/historial.js): cada paso guarda solo lo que cambió y
    deshacer y rehacer devuelven exactamente el mismo estado. Copia del diseño de cada cambio (edSnapTurno): se hace
-   pocas veces y nunca queda vieja.
+   pocas veces y nunca queda vieja. Las versiones rápidas (fmt, vectores del 3D, muro más cercano) dan lo mismo que
+   las de antes.
    Se cargan desde herramientas/pruebas-ui.mjs, en el orden del nombre del archivo; reciben los ayudantes comunes. */
 export default ({ prueba, ev, J, ejemplo, OX, OY, abrirPlano }) => {
   prueba(
@@ -98,6 +99,59 @@ export default ({ prueba, ev, J, ejemplo, OX, OY, abrirPlano }) => {
       );
       ok(r.alDia, "lo agregado sin edCambio en la misma tarea está en la copia que lee la revisión");
       ok(r.limpio, "lo agregado se quita (para las pruebas siguientes)");
+    }
+  );
+  prueba(
+    "Más rápido con el mismo resultado: fmt, los vectores del 3D y el muro más cercano dan lo mismo que antes",
+    async ok => {
+      const r = await J(`(() => {
+      let s = 12345;
+      const az = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      // fmt: el mismo texto que toLocaleString (la versión de antes)
+      const viejo = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString("es-PE", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false }) : "—";
+      let fm = 0;
+      [0, -0, 1.005, 2.675, 1e21, NaN, -Infinity, 0.045].concat(Array.from({ length: 3000 }, () => (az() - 0.5) * 10 ** Math.floor(az() * 12 - 4)))
+        .forEach(x => [0, 1, 2, 3, 6].forEach(d => (fm += fmt(x, d) === viejo(x, d) ? 0 : 1)));
+      // Vectores: lo mismo que con map
+      let ve = 0;
+      for (let i = 0; i < 2000; i++) {
+        const a = [az() * 9 - 4, az() * 9 - 4, az() * 9 - 4], b = [az(), az(), az()];
+        const r1 = t3res(a, b), r0 = a.map((x, j) => x - b[j]), l = Math.hypot(...a) || 1, u0 = a.map(x => x / l), u1 = t3uni(a);
+        if (r1.some((x, j) => x !== r0[j]) || u1.some((x, j) => x !== u0[j])) ve++;
+      }
+      // Muro más cercano: lo mismo que revisar todos los lados de todos los contornos
+      const bruto = (x, y, amb) => {
+        let r = null, dm = 0.45;
+        amb.forEach(({ P }) => {
+          const sg = t3AreaSig(P) > 0 ? 1 : -1;
+          P.forEach((a, i) => {
+            const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            if (L < 0.05) return;
+            const d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], u = Math.max(0.05, Math.min(L - 0.05, (x - a[0]) * d[0] + (y - a[1]) * d[1])),
+              q = [a[0] + d[0] * u, a[1] + d[1] * u], g = Math.hypot(x - q[0], y - q[1]);
+            if (g < dm) { dm = g; r = { q, d, n: [-d[1] * sg, d[0] * sg] }; }
+          });
+        });
+        return r;
+      };
+      const amb = Array.from({ length: 60 }, () => {
+        const x = az() * 40, y = az() * 40, w = 0.5 + az() * 5, h = 0.5 + az() * 5;
+        return { P: az() < 0.5 ? [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] : [[x, y], [x, y + h], [x + w, y + h], [x + w * 0.6, y]] };
+      });
+      let mu = 0, cerca = 0;
+      for (let i = 0; i < 3000; i++) {
+        const x = az() * 46 - 3, y = az() * 46 - 3, a = JSON.stringify(p3MuroCerca(x, y, amb)), b = JSON.stringify(bruto(x, y, amb));
+        if (a !== b) mu++;
+        if (b !== "null") cerca++;
+      }
+      return { fm, ve, mu, cerca };
+    })()`);
+      ok(r.fm === 0, `fmt: 15 040 números con el mismo texto que toLocaleString (${r.fm} distintos)`);
+      ok(r.ve === 0, `vectores del 3D: resta y unitario iguales a los de antes (${r.ve} distintos)`);
+      ok(
+        r.mu === 0 && r.cerca > 100,
+        `muro más cercano: ${r.cerca} puntos cerca de un muro, el mismo lado que revisándolos todos (${r.mu} distintos)`
+      );
     }
   );
 };

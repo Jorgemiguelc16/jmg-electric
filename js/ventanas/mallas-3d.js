@@ -5,10 +5,26 @@
 function t3Malla() {
   const v = [],
     put = (p, n, c, k) => v.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], k),
-    // Triángulo con la normal de cada vértice, ordenado para que mire hacia afuera
+    /* Triángulo con la normal de cada vértice, ordenado para que mire hacia afuera. g = (b − a) × (c − a) y la suma
+       de g · n de los tres vértices, escritos sin arreglos intermedios (las mismas operaciones que t3cruz, t3res y
+       t3esc, en el mismo orden: el mismo resultado) */
     triN = (a, b, c, na, nb, nc, col, k) => {
-      const g = t3cruz(t3res(b, a), t3res(c, a)),
-        s = t3esc(g, na) + t3esc(g, nb) + t3esc(g, nc) >= 0;
+      const u0 = b[0] - a[0],
+        u1 = b[1] - a[1],
+        u2 = b[2] - a[2],
+        w0 = c[0] - a[0],
+        w1 = c[1] - a[1],
+        w2 = c[2] - a[2],
+        g0 = u1 * w2 - u2 * w1,
+        g1 = u2 * w0 - u0 * w2,
+        g2 = u0 * w1 - u1 * w0,
+        s =
+          g0 * na[0] +
+            g1 * na[1] +
+            g2 * na[2] +
+            (g0 * nb[0] + g1 * nb[1] + g2 * nb[2]) +
+            (g0 * nc[0] + g1 * nc[1] + g2 * nc[2]) >=
+          0;
       put(a, na, col, k);
       put(s ? b : c, s ? nb : nc, col, k);
       put(s ? c : b, s ? nc : nb, col, k);
