@@ -634,7 +634,7 @@ export default ({
       );
       ok(
         await J(
-          "!$('abLista').querySelector('[data-abtipo=\"p0\"]') === false && !!$('abLista').querySelector('[data-abtipo=\"pm\"]')"
+          "!!$('abLista').querySelector('[data-abtipo=\"p0\"]') && !!$('abLista').querySelector('[data-abtipo=\"pm\"]')"
         ),
         "la lista de tipos tiene la puerta metálica y el vano sin puerta"
       );
